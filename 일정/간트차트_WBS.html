@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>독거노인 돌봄 AI 에이전트 — 간트차트 · WBS</title>
+<meta name="claude:search" content="2주짜리 팀 프로젝트의 실행 계획 페이지입니다. 단계별 완료 기준, 담당자별 할 일 카드, 팀원 사이 주고받기 흐름도, 날짜별 간트차트, WBS 표, 위험과 대비책을 한 페이지에 담았습니다. 담당자 버튼으로 작업을 걸러 볼 수 있습니다. 프로젝트 일정표, 실행 계획표, 작업 분류 체계라고도 합니다.">
+<meta name="color-scheme" content="light">
+<style>
+  :root{
+    --ink:#1a1a1a; --sub:#5f6368; --line:#e3e5e8; --bg:#f6f7f9; --card:#fff;
+    --red:#c62828; --today:#ff7043;
+    --c-all:#8a8f98;  --c-all-l:#d7dade;
+    --c-shin:#2f6fb0; --c-shin-l:#bcd6f0;
+    --c-jung:#3d8b3d; --c-jung-l:#c3e3bf;
+    --c-lee:#c0661c;  --c-lee-l:#f6cfab;
+    --c-kwon:#7b4aa0; --c-kwon-l:#dcc8ea;
+    --c-ji:#b08900;   --c-ji-l:#f5e19a;
+  }
+  *{box-sizing:border-box;min-width:0}
+  html{scroll-padding-top:56px}
+  body{margin:0;font-family:"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:var(--ink);background:var(--bg);font-size:14px;line-height:1.55;overflow-x:clip}
+  header{background:#111;color:#fff;padding:28px max(4vw,16px) 20px}
+  header h1{margin:0 0 6px;font-size:clamp(19px,2.4vw,24px);letter-spacing:-.3px;text-wrap:balance}
+  header p{margin:0;color:#c9ccd1;font-size:13px}
+  .keydates{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+  .kd{background:#222;border:1px solid #333;border-radius:8px;padding:8px 12px;font-size:12px;color:#ddd}
+  .kd b{display:block;color:#fff;font-size:15px}
+  .kd.hot{border-color:var(--red);background:#2a1414}
+  .kd.hot b{color:#ff8a80}
+  .kd.dday{background:#fff;color:#111;border-color:#fff}
+  .kd.dday b{color:var(--red);font-size:18px}
+  nav{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--line);padding:0 max(4vw,16px);display:flex;gap:2px;overflow-x:auto}
+  nav a{padding:12px 12px;color:var(--sub);text-decoration:none;font-weight:600;border-bottom:3px solid transparent;white-space:nowrap;flex:none}
+  nav a:hover,nav a.on{color:var(--ink)}
+  nav a.on{border-bottom-color:var(--ink)}
+  main{padding:24px max(4vw,16px) 60px;max-width:1500px;margin:0 auto}
+  section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px clamp(14px,2vw,24px);margin-bottom:24px}
+  h2{margin:0 0 4px;font-size:18px}
+  .desc{color:var(--sub);margin:0 0 16px;font-size:13px}
+
+  /* 완료 기준 */
+  .gates{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+  .gate{border:1px solid var(--line);border-radius:10px;padding:14px 16px;position:relative}
+  .gate .d{font-size:12px;color:var(--red);font-weight:700}
+  .gate h3{margin:2px 0 10px;font-size:16px}
+  .gate ul{margin:0;padding:0;list-style:none}
+  .gate li{padding:5px 0 5px 24px;position:relative;font-size:13px;border-top:1px dashed #eee}
+  .gate li::before{content:"";position:absolute;left:2px;top:9px;width:13px;height:13px;border:1.5px solid #9aa0a6;border-radius:3px}
+  .gate .scope{margin-top:10px;font-size:12px;color:var(--sub)}
+  .today-box{background:#fff4ef;border:1px solid #ffcab5;border-radius:10px;padding:12px 16px;margin-bottom:16px;font-size:13px}
+  .today-box b{color:#d84315}
+  .today-box ol{margin:6px 0 0;padding-left:20px}
+
+  /* 내 할 일 */
+  .people{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px}
+  .pc{border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+  .pc h3{margin:0;padding:11px 14px;color:#fff;font-size:15px}
+  .pc h3 small{display:block;font-weight:400;font-size:12px;opacity:.9}
+  .pc .sub{padding:8px 14px;font-size:12px;color:var(--sub);background:#fafbfc;border-bottom:1px solid var(--line)}
+  .pc ol{list-style:none;margin:0;padding:6px 0}
+  .pc li{padding:8px 14px;border-bottom:1px solid #f0f1f3;font-size:13px;display:grid;grid-template-columns:76px minmax(0,1fr);gap:4px}
+  .pc li:last-child{border-bottom:none}
+  .pc li .when{font-weight:700;color:var(--sub);font-size:12px;white-space:nowrap;padding-top:1px}
+  .pc li.now{background:#fff4ef}
+  .pc li.now .when{color:#d84315}
+  .pc li.done{color:#9aa0a6}
+  .pc li.crit .nm{font-weight:700;color:var(--red)}
+  .pc li .how{display:block;color:var(--sub);font-size:12px;margin-top:3px}
+  .pc li .out{display:block;font-size:12px;margin-top:2px;color:#37474f}
+  .pc li .out::before{content:"→ "}
+
+  /* 흐름도 */
+  .scroll{overflow-x:auto}
+  .flow svg{display:block;width:100%;min-width:980px;height:auto}
+  .flow text{font-family:inherit}
+
+  .filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 13px;font-size:12.5px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-family:inherit;color:var(--ink);min-height:36px}
+  .chip i{width:10px;height:10px;border-radius:50%;display:inline-block}
+  .chip.on{background:#111;color:#fff;border-color:#111}
+  .chip:focus-visible{outline:2px solid #2f6fb0;outline-offset:2px}
+
+  /* Gantt */
+  .gwrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+  table.g{border-collapse:collapse;width:100%;min-width:1100px}
+  .g th,.g td{border-bottom:1px solid var(--line);padding:0;font-size:12.5px}
+  .g thead th{background:#fafbfc;font-weight:600}
+  .g .id{width:44px;text-align:center;color:var(--sub);padding:7px 4px}
+  .g .nm{width:330px;padding:7px 10px;text-align:left}
+  .g .who{width:130px;padding:7px 8px;text-align:left;white-space:nowrap}
+  .g .day{width:62px;text-align:center;border-left:1px solid var(--line);position:relative}
+  .g .day.gap{border-left:3px double #b9bdc3}
+  .g thead .day{padding:6px 0 4px;line-height:1.25}
+  .g thead .day small{display:block;color:var(--sub);font-weight:400}
+  .g thead .day.today{color:var(--today)}
+  .g td.day.today{background:rgba(255,112,67,.07)}
+  .g .ms-row th{padding:4px 2px;height:28px;background:#fff;border-bottom:none}
+  .ms{display:inline-block;background:var(--red);color:#fff;border-radius:4px;font-size:10.5px;padding:2px 5px;white-space:nowrap;font-weight:600}
+  .g tr.grp td{background:#f3f4f6;font-weight:700;padding:7px 10px;font-size:13px}
+  .bar{position:absolute;left:3px;right:3px;top:7px;bottom:7px;border-radius:4px}
+  .bar.mid{left:-1px;right:-1px;border-radius:0}
+  .bar.start{right:-1px;border-top-right-radius:0;border-bottom-right-radius:0}
+  .bar.end{left:-1px;border-top-left-radius:0;border-bottom-left-radius:0}
+  .bar.done{opacity:.45}
+  .dia{position:absolute;left:50%;top:50%;width:14px;height:14px;background:var(--red);transform:translate(-50%,-50%) rotate(45deg);border-radius:2px}
+  tr.key td.nm{color:var(--red);font-weight:700}
+  .tag{display:inline-block;font-size:11px;border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:1px;font-weight:400}
+  .tag.done{background:#e8f5e9;color:#2e7d32}
+  .tag.doing{background:#fff3e0;color:#e65100}
+  .tag.new{background:#e3f2fd;color:#1565c0}
+  .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:1px}
+  tr.hide{display:none}
+
+  /* WBS */
+  .tree{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin-bottom:22px}
+  .node{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .node h3{margin:0;padding:10px 14px;font-size:14px;color:#fff;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .node h3 span{font-size:11.5px;font-weight:400;opacity:.9;text-align:right}
+  .node ul{list-style:none;margin:0;padding:8px 14px 12px}
+  .node li{padding:4px 0;font-size:12.5px;border-bottom:1px dashed #eee;display:flex;gap:8px}
+  .node li:last-child{border-bottom:none}
+  .node li b{color:var(--sub);font-weight:600;min-width:28px}
+  table.w{border-collapse:collapse;width:100%;font-size:12.5px}
+  .w th{background:#111;color:#fff;font-weight:600;padding:8px 10px;text-align:left}
+  .w td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+  .w tr.l1 td{background:#f3f4f6;font-weight:700}
+  .w td.c{text-align:center;white-space:nowrap}
+  .w .dep{color:var(--sub);white-space:nowrap}
+
+  table.r{border-collapse:collapse;width:100%;font-size:13px}
+  .r th{background:#111;color:#fff;font-weight:600;padding:8px 10px;text-align:left}
+  .r td{border-bottom:1px solid var(--line);padding:9px 10px;vertical-align:top}
+  .r td:first-child{font-weight:700;white-space:nowrap}
+
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--sub);margin-top:12px}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .legend i{width:22px;height:10px;border-radius:3px;display:inline-block}
+  .note{background:#f1f8e9;border:1px solid #c5e1a5;border-radius:8px;padding:10px 14px;font-size:12.5px;margin-top:16px}
+
+  @media(max-width:600px){
+    table.w,table.r{font-size:12.5px}
+    .stack thead{display:none}
+    .stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}
+    .stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start !important;white-space:normal !important}
+    .stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--sub);font-weight:600}
+    .stack td:empty{display:none}
+  }
+  @media print{ nav,.filters{display:none} body{background:#fff} section{border:none;padding:0;page-break-after:always} }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>독거노인 돌봄 AI 에이전트 — 실행 계획 (간트차트 · WBS)</h1>
+  <p>2026.12.7(월) ~ 12.18(금) · 대구 · 생활지원사 페이지 + 전담복지사 페이지 · 기준 문서: new_project.md</p>
+  <div class="keydates" id="keydates">
+    <div class="kd"><b>12/9 수</b>기술 스택 결정</div>
+    <div class="kd"><b>12/10 목 오전</b>태그 구조 공유</div>
+    <div class="kd hot"><b>12/11 금</b>인터뷰 마감 · 1차 시연</div>
+    <div class="kd"><b>12/14 월</b>중간 발표</div>
+    <div class="kd hot"><b>12/17 목</b>최종 제출</div>
+    <div class="kd hot"><b>12/18 금</b>최종 발표 · 심사</div>
+  </div>
+</header>
+
+<nav id="nav">
+  <a href="#overview" class="on">완료 기준</a>
+  <a href="#people">내 할 일</a>
+  <a href="#flow">주고받기 흐름</a>
+  <a href="#gantt">간트차트</a>
+  <a href="#wbs">WBS</a>
+  <a href="#risk">위험·대비</a>
+</nav>
+
+<main>
+  <section id="overview">
+    <h2>단계마다 "여기까지 되면 통과"</h2>
+    <p class="desc">시연 날마다 아래 항목이 화면에서 실제로 돌아가야 합니다. 실제 작업일은 12/9~12/16, 엿새뿐이라 1차 시연은 최소 범위로 고정했습니다.</p>
+    <div class="today-box" id="todayBox"></div>
+    <div class="gates">
+      <div class="gate"><div class="d">12/11 (금)</div><h3>1차 시제품 시연</h3>
+        <ul>
+          <li>음성 메모 1건(미리 녹음한 파일도 가능) → 글 → 태그 결과가 화면에 나온다</li>
+          <li>더미 어르신 데이터로 "이번 주 먼저 챙길 어르신" 목록이 나온다</li>
+          <li>생활지원사 화면이 휴대폰 크기에서 열린다</li>
+          <li>인터뷰 결과가 팀에 공유됐다</li>
+        </ul>
+        <div class="scope">아직 안 해도 되는 것: 프로그램 추천, 5-4 기능, 업무일지 초안</div>
+      </div>
+      <div class="gate"><div class="d">12/14 (월)</div><h3>중간 발표</h3>
+        <ul>
+          <li>5-5 흐름 1~5가 한 번에 이어진다: 메모 → 태그·업무일지 → 우선순위 → 추천 → 전담복지사 결정</li>
+          <li>연계 7가지 추천이 데이터로 돌아간다 (더미 6종 + 사회참여 실제 데이터)</li>
+          <li>인터뷰에서 확인한 내용이 시나리오에 반영됐다</li>
+          <li>서비스 이름이 정해졌다</li>
+        </ul>
+        <div class="scope">아직 안 해도 되는 것: 5-4 기능 3개</div>
+      </div>
+      <div class="gate"><div class="d">12/17 (목)</div><h3>최종 제출</h3>
+        <ul>
+          <li>5-4 기능 3개가 동작한다: 인수인계 한 장 요약, 방문 전 알림, 재사정 초안</li>
+          <li>12/15 사용 확인 결과를 반영하고 수정 전후를 기록했다</li>
+          <li>발표 장표, 시연 영상, 설계도, GitHub 링크를 냈다</li>
+          <li>실제 완성 내용을 반영한 최종 기획안을 냈다</li>
+        </ul>
+        <div class="scope">12/18: 오전 리허설·자료 점검, 오후 외부 발표와 현장 심사</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="people">
+    <h2>내 할 일</h2>
+    <p class="desc">자기 카드만 보면 됩니다. 주황색 줄은 오늘 할 일이고, <b style="color:var(--red)">빨간 글씨</b>는 다른 사람이 기다리는 일이라 마감을 꼭 지켜야 합니다. "→"는 결과를 넘겨줄 사람이나 산출물입니다.</p>
+    <div class="people" id="peopleCards"></div>
+  </section>
+
+  <section id="flow" class="flow">
+    <h2>누가 누구에게 무엇을 넘기나</h2>
+    <p class="desc">가로는 날짜, 세로는 사람입니다. 화살표는 결과물을 넘기는 것이고, 빨간 화살표가 늦어지면 받는 사람의 작업이 멈춥니다. 빨간 띠는 시연·발표 날입니다.</p>
+    <div class="scroll"><svg id="flowSvg" role="img" aria-label="담당자별 결과물 주고받기 흐름도"></svg></div>
+  </section>
+
+  <section id="gantt">
+    <h2>간트차트</h2>
+    <p class="desc">담당자를 누르면 그 사람의 작업과 팀 공통 작업만 보입니다. 주황색 열은 오늘, 빨간 마름모는 꼭 지켜야 하는 마감입니다. <span class="tag new">추가</span>는 기준 문서를 보고 새로 넣은 작업입니다.</p>
+    <div class="filters" id="filters"></div>
+    <div class="gwrap"><table class="g" id="gtable"></table></div>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <section id="wbs">
+    <h2>WBS (작업 분류 체계)</h2>
+    <p class="desc">작업을 8개 묶음으로 나눴습니다. 선행 작업이 끝나야 그 작업을 시작할 수 있습니다.</p>
+    <div class="tree" id="tree"></div>
+    <div class="scroll"><table class="w stack" id="wtable"></table></div>
+    <div class="note"><b>연계처 정리</b> · 추천 범위는 연계 7가지입니다(5-3). 그중 사회참여는 실제 데이터(복지관 21곳, 경로당)를 쓰고, 나머지 6종(생활·주거·건강·특화·장기요양·통합돌봄)을 더미로 만듭니다. 그래서 "7가지"와 "6종"은 서로 맞는 말입니다.</div>
+  </section>
+
+  <section id="risk">
+    <h2>위험과 대비</h2>
+    <p class="desc">일이 틀어질 때 누가 무엇을 할지 미리 정해 둡니다. "미정" 항목은 담당자가 정하고, 다른 사람이 임의로 채우지 않습니다(기준 문서 0절).</p>
+    <div class="scroll"><table class="r stack">
+      <thead><tr><th>위험</th><th>미리 할 일</th><th>터지면</th></tr></thead>
+      <tbody>
+        <tr><td>인터뷰 대상을 못 구함</td><td>오늘(12/9) 대구 수행기관 여러 곳에 동시에 연락. 전화 인터뷰도 허용</td><td>12/11까지 못 하면 그 사실을 공유하고 2-3은 "확인 필요"로 둡니다. 발표에서는 한계로 밝힙니다</td></tr>
+        <tr><td>기술 스택 결정이 늦어짐</td><td>12/9 안에 신은혜·정채은·권혜림이 결정. 기준은 "12/11까지 만들 수 있는가"</td><td>1차 시연 범위를 음성 → 태그 하나로 줄입니다</td></tr>
+        <tr><td>태그 구조가 늦어져 정채은·지해나가 기다림</td><td>12/10 오전에 임시본 공유: 대분류 4개 + 식사량 예시 + 기록 예시 1건</td><td>소분류는 나중에 보완하고, 더미데이터와 우선순위는 임시본으로 시작합니다</td></tr>
+        <tr><td>음성 인식이 안 되거나 느림</td><td>더미 음성 메모를 미리 녹음하고, 글 입력도 받게 만듭니다</td><td>시연은 녹음 파일이나 글 입력으로 진행합니다</td></tr>
+        <tr><td>엿새 안에 기능이 다 안 됨</td><td>1차 시연 범위를 최소로 고정하고, 5-4 기능은 중간 발표 뒤에 만듭니다</td><td>5-4 기능 3개 중 되는 것만 시연하고, 나머지는 설계도로 보여 줍니다</td></tr>
+        <tr><td>개인정보 질문 (11절 4번)</td><td>시연은 가상 데이터만 쓰고, 실제 어르신 정보와 음성은 쓰지 않습니다</td><td>저장·처리 방식에 대한 답을 2.5에서 준비합니다</td></tr>
+        <tr><td>PHQ-9 문항 저작권 (11절 7번)</td><td>척도 문항을 화면에 그대로 넣으려면 저자 승인이 필요합니다(사업안내 114쪽)</td><td>넣기 전에 팀에서 확인합니다</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+</main>
+
+<script>
+{
+const DAYS = [7,8,9,10,11,14,15,16,17,18];
+const WD = {7:'월',8:'화',9:'수',10:'목',11:'금',14:'월',15:'화',16:'수',17:'목',18:'금'};
+const MS = {8:'기획안 초안',10:'기획안 보완',11:'1차 시연',14:'중간 발표',15:'사용 확인',17:'최종 제출',18:'최종 발표'};
+const now = new Date();
+const TODAY = (now.getFullYear()===2026 && now.getMonth()===11 && DAYS.includes(now.getDate())) ? now.getDate() : null;
+
+const PEOPLE = {
+  '팀 전체':{c:'var(--c-all)',l:'var(--c-all-l)',role:'공통'},
+  '신은혜':{c:'var(--c-shin)',l:'var(--c-shin-l)',role:'에이전트 A · 생활지원사 페이지'},
+  '정채은':{c:'var(--c-jung)',l:'var(--c-jung-l)',role:'에이전트 B · 전담복지사 페이지'},
+  '이재훈':{c:'var(--c-lee)',l:'var(--c-lee-l)',role:'인터뷰 → (12/14부터) 시나리오 보조'},
+  '권혜림':{c:'var(--c-kwon)',l:'var(--c-kwon-l)',role:'UI·UX'},
+  '지해나':{c:'var(--c-ji)',l:'var(--c-ji-l)',role:'가상 시나리오·더미데이터'},
+};
+
+// st: done|doing  key: 꼭 지킬 마감  crit: 다른 사람이 기다리는 일  nw: 기준 문서를 보고 추가
+const WBS = [
+  {id:'1', name:'기획·관리', who:'팀 전체', items:[
+    {id:'1.1', name:'팀 구성, 주제 후보 선정', who:'팀 전체', s:7, e:7, out:'역할분담, 주제 후보', st:'done'},
+    {id:'1.2', name:'기획안 초안 발표, 주제 확정', who:'팀 전체', s:8, e:8, out:'기획안 초안', st:'done', dep:'1.1'},
+    {id:'1.3', name:'기준 문서(new_project.md) 정리, 역할 재배정', who:'팀 전체', s:9, e:9, out:'new_project.md, 역할분담', st:'doing', dep:'1.2'},
+    {id:'1.4', name:'기술 스택 결정 (언어·프레임워크·AI 모델)', who:'신은혜·정채은·권혜림', s:9, e:9, out:'기술 스택 → 팀 전체', key:true, crit:true, nw:true,
+      how:'음성 → 글 변환 방법까지 포함해 정합니다. 기준은 "12/11까지 만들 수 있는가"이고, 정하면 new_project.md 8절에 적습니다'},
+    {id:'1.5', name:'보완 기획안 작성 (8개 항목)', who:'팀 전체', s:10, e:10, out:'보완한 기획안', dep:'1.3', nw:true,
+      how:'항목별 작성자(안): 대상·문제와 사용 확인 방법은 이재훈, 데이터는 지해나, 에이전트 역할은 신은혜·정채은, 이용 흐름은 권혜림, 일정은 이 페이지 링크'},
+    {id:'1.6', name:'서비스 이름 정하기', who:'팀 전체', s:11, e:11, out:'서비스 이름 (8절 미정 항목)', nw:true},
+    {id:'1.7', name:'바꾼 내용과 이유 기록', who:'팀 전체', s:10, e:17, out:'변경 기록 (최종 기획안에 반영)', nw:true,
+      how:'기획안 제출 규칙("구현 중: 변경한 내용과 이유를 기록")에 따라, 무언가 바꿀 때마다 한 줄씩 적습니다'},
+  ]},
+  {id:'2', name:'현장 조사 (인터뷰)', who:'이재훈', items:[
+    {id:'2.1', name:'질문지 최종본 확정, 인터뷰 대상 연락', who:'이재훈', s:9, e:9, out:'질문지, 대상 명단', st:'doing', crit:true,
+      how:'9절 8문항으로 질문지를 완성합니다. 오늘 안에 대구 수행기관 여러 곳에 동시에 연락하고, 전화 인터뷰도 괜찮습니다'},
+    {id:'2.2', name:'생활지원사·전담복지사 인터뷰 진행', who:'이재훈', s:10, e:11, out:'인터뷰 기록', dep:'2.1',
+      how:'직군마다 1명 이상 인터뷰합니다. 녹음 동의를 받고, 답은 9절 번호대로 정리합니다'},
+    {id:'2.3', name:'인터뷰 마감: 결과 공유, "확인 필요" 수정', who:'이재훈', s:11, e:11, out:'2-3·9절 수정 → 팀 전체', dep:'2.2', key:true, crit:true,
+      how:'답을 new_project.md 2-3 표에 반영하고 팀 채팅에 요약합니다. 못 구했으면 그 사실을 공유합니다'},
+    {id:'2.4', name:'사용 확인 참여자 섭외 (인터뷰 대상자 활용)', who:'이재훈', s:14, e:14, out:'12/15 참여자', dep:'2.3'},
+    {id:'2.5', name:'예상 질문 답변 정리 (11절)', who:'이재훈', s:16, e:17, out:'발표 Q&A 자료', nw:true,
+      how:'11절의 3번(왜 정부 시스템에 기능을 추가하지 않나)과 4번(개인정보)은 아직 답이 비어 있습니다'},
+  ]},
+  {id:'3', name:'에이전트 A · 생활지원사 페이지', who:'신은혜', items:[
+    {id:'3.1', name:'참고 자료 읽기 (서식 제10호, 사업안내 9·52·79·108~120쪽)', who:'신은혜', s:9, e:9, out:'', st:'doing'},
+    {id:'3.2', name:'태그 구조 확정 (소분류, 변화한 점·체크해야 할 점 형식)', who:'신은혜', s:9, e:10, out:'태그 구조 → 정채은, 지해나 (12/10 오전)', dep:'3.1', key:true, crit:true,
+      how:'대분류 4개(5-1)는 이미 정해졌습니다. 소분류는 2-4의 ④ 분류표, ⑤ 검사 항목, ⑦ 사후관리 5항목을 근거로 정하고, 기록 예시 1건과 함께 공유합니다'},
+    {id:'3.3', name:'데이터 형식 합의 (필드 이름·값·예시 1건)', who:'신은혜·정채은·지해나', s:10, e:10, out:'데이터 형식표', dep:'3.2', crit:true, nw:true,
+      how:'이 표 하나대로 지해나는 더미데이터를 만들고 정채은은 계산합니다'},
+    {id:'3.4', name:'음성 → 글 → 태그 변환 구현', who:'신은혜', s:10, e:11, out:'1차 시연 기능', dep:'1.4, 3.2',
+      how:'마이크 문제에 대비해 미리 녹음한 파일과 글 입력으로도 돌아가게 만듭니다'},
+    {id:'3.5', name:'어르신 DB 저장, 업무일지 초안 (서식 제10호 업무내용)', who:'신은혜', s:11, e:14, out:'어르신별 기록, 업무일지 초안', dep:'3.4, 7.2'},
+    {id:'3.6', name:'화면 연동, 오류 수정', who:'신은혜', s:15, e:16, out:'수정 목록 반영', dep:'8.3'},
+  ]},
+  {id:'4', name:'에이전트 B · 전담복지사 페이지', who:'정채은', items:[
+    {id:'4.1', name:'참고 자료 읽기 (사업안내 5~6·35~36·54~60·78·116~120쪽, 서식 제4·7호)', who:'정채은', s:9, e:9, out:'', st:'doing'},
+    {id:'4.2', name:'우선순위 계산 방식 설계', who:'정채은', s:10, e:10, out:'계산 규칙 (8절 미정 항목)', dep:'3.2',
+      how:'5-2 원칙대로 "평소와 달라진 정도"를 여러 태그로 조합합니다(예: 식사량 2주 연속 "소량"). 왜 위에 올랐는지 이유 한 줄도 보여 줍니다'},
+    {id:'4.3', name:'이번 주 우선순위 agent 구현', who:'정채은', s:10, e:11, out:'1차 시연 기능', dep:'4.2, 3.3'},
+    {id:'4.4', name:'프로그램 추천 agent (연계 7가지) 구현', who:'정채은', s:11, e:14, out:'추천 + 추천 이유', dep:'7.4',
+      how:'5-3 표의 연계 7가지를 다룹니다. 사회참여는 복지관 21곳과 경로당 실제 데이터를 씁니다. 결정은 전담복지사가 하므로 추천 이유를 꼭 보여 줍니다'},
+    {id:'4.5', name:'화면 연동, 오류 수정', who:'정채은', s:15, e:16, out:'수정 목록 반영', dep:'8.3'},
+  ]},
+  {id:'5', name:'함께 넣을 기능 (5-4)', who:'신은혜·정채은', items:[
+    {id:'5.1', name:'5-4 기능 3개 배치 결정', who:'신은혜·정채은', s:10, e:10, out:'배치안 (8절 미정 항목)', nw:true,
+      how:'3개 기능을 누가 맡고 어느 페이지에 둘지 정해 new_project.md 8절에 적습니다'},
+    {id:'5.2', name:'방문 전 알림', who:'신은혜·정채은', s:14, e:15, out:'"지난번 무릎이 아프다고 하셨어요" 알림', dep:'5.1, 3.5', nw:true},
+    {id:'5.3', name:'인수인계 한 장 요약', who:'신은혜·정채은', s:14, e:15, out:'어르신별 요약 한 장', dep:'5.1, 3.5', nw:true},
+    {id:'5.4', name:'재사정 초안', who:'신은혜·정채은', s:15, e:16, out:'재사정 초안', dep:'5.1, 3.5', nw:true},
+  ]},
+  {id:'6', name:'UI·UX', who:'권혜림', items:[
+    {id:'6.1', name:'화면 구성 설계', who:'권혜림', s:9, e:10, out:'화면 구성안', st:'doing',
+      how:'생활지원사 화면은 휴대폰 기준으로 짭니다(이동 중 사용 가능성). 흐름은 녹음 → 결과 확인 → 저장입니다'},
+    {id:'6.2', name:'생활지원사 페이지 구현', who:'권혜림', s:10, e:11, out:'1차 시연 화면', dep:'1.4, 6.1'},
+    {id:'6.3', name:'전담복지사 페이지 구현 (우선순위 목록·추천)', who:'권혜림', s:11, e:14, out:'중간 발표 화면', dep:'6.2'},
+    {id:'6.4', name:'5-4 기능 화면 추가', who:'권혜림', s:14, e:15, out:'알림·요약·재사정 화면', dep:'5.1', nw:true},
+    {id:'6.5', name:'사용 확인 결과 반영, UI 수정', who:'권혜림', s:15, e:16, out:'개선 화면', dep:'8.3'},
+    {id:'6.6', name:'발표 장표·설계도 디자인', who:'권혜림', s:16, e:17, out:'발표 장표, 설계도'},
+  ]},
+  {id:'7', name:'가상 시나리오 · 더미데이터', who:'지해나', items:[
+    {id:'7.1', name:'시나리오 인물·기간·데이터 양 결정', who:'지해나', s:9, e:9, out:'시나리오 설정안', st:'doing',
+      how:'근거 숫자는 생활지원사 1명당 어르신 약 15명, 전담복지사 1명당 생활지원사 약 16명, 재사정 연 1회입니다. 정한 내용은 new_project.md에 적습니다'},
+    {id:'7.2', name:'어르신 더미데이터 작성', who:'지해나', s:10, e:11, out:'어르신 데이터 → 신은혜, 정채은', dep:'3.3, 7.1', crit:true},
+    {id:'7.3', name:'더미 음성 메모 대본·녹음 (30초)', who:'지해나', s:10, e:11, out:'시연용 음성 파일 → 신은혜', dep:'7.1', nw:true,
+      how:'식사량이나 상태 변화가 드러나는 대본을 써서 직접 녹음합니다. 실제 어르신 정보는 쓰지 않습니다'},
+    {id:'7.4', name:'연계처 더미데이터 6종', who:'지해나', s:11, e:11, out:'연계처 데이터 → 정채은', dep:'3.3', crit:true,
+      how:'생활·주거·건강·특화·장기요양·통합돌봄 6종입니다. 사회참여는 실제 데이터라 빠집니다'},
+    {id:'7.5', name:'실제 데이터 결합 (복지관 21곳, 경로당: 7절 파일)', who:'지해나', s:14, e:14, out:'사회참여 데이터 → 정채은', dep:'7.4'},
+    {id:'7.6', name:'인터뷰 결과 반영, 시나리오 보완', who:'지해나·이재훈', s:14, e:16, out:'최종 시나리오·데이터', dep:'2.3'},
+    {id:'7.7', name:'시연 대본 작성, 시연 영상 제작', who:'지해나', s:16, e:17, out:'시연 영상', dep:'7.6'},
+  ]},
+  {id:'8', name:'검증 · 발표', who:'팀 전체', items:[
+    {id:'8.1', name:'1차 시제품 시연', who:'팀 전체', s:11, e:11, out:'1차 시제품, 피드백', dep:'3.4, 4.3, 6.2, 7.2', key:true},
+    {id:'8.2', name:'전체 흐름 연결, 중간 발표', who:'팀 전체', s:14, e:14, out:'중간 시제품, 수정 목록', dep:'3.5, 4.4, 6.3', key:true},
+    {id:'8.3', name:'사용 확인 (생활지원사·전담복지사 또는 동료)', who:'팀 전체', s:15, e:15, out:'오류·불편 사항', dep:'2.4, 8.2'},
+    {id:'8.4', name:'피드백 반영, 오류 수정', who:'팀 전체', s:16, e:16, out:'수정 전후 확인 결과', dep:'8.3'},
+    {id:'8.5', name:'GitHub 정리 (README, 실행 방법, 데이터 출처)', who:'신은혜·정채은', s:16, e:17, out:'GitHub 링크', nw:true},
+    {id:'8.6', name:'최종 결과물 제출', who:'팀 전체', s:17, e:17, out:'장표, 시연 영상, 설계도, GitHub, 최종 기획안', dep:'8.4', key:true},
+    {id:'8.7', name:'오전 리허설·자료 점검, 오후 외부 발표·심사', who:'팀 전체', s:18, e:18, out:'최종 발표, 회고록, 보고서', dep:'8.6', key:true},
+  ]},
+];
+
+const owners = w => w.split('·').map(x=>x.trim());
+const color = w => PEOPLE[owners(w)[0]] || PEOPLE['팀 전체'];
+const idx = d => DAYS.indexOf(d);
+const fmt = d => `12/${d}(${WD[d]})`;
+const span = t => t.s===t.e ? fmt(t.s) : `${fmt(t.s)}~${fmt(t.e)}`;
+const workdays = t => idx(t.e)-idx(t.s)+1;
+const ALL = WBS.flatMap(g=>g.items);
+const isNow = t => TODAY!==null && TODAY>=t.s && TODAY<=t.e;
+
+/* D-day */
+if (TODAY!==null){
+  const dd = 17 - TODAY;
+  document.getElementById('keydates').insertAdjacentHTML('afterbegin',
+    `<div class="kd dday"><b>${dd>0?'D-'+dd:dd===0?'D-day':'제출 완료'}</b>최종 제출까지</div>`);
+}
+
+/* 오늘 할 일 요약 */
+{
+  const box = document.getElementById('todayBox');
+  if (TODAY===null){ box.style.display='none'; }
+  else {
+    const due = ALL.filter(t=>t.e===TODAY && t.st!=='done');
+    box.innerHTML = `<b>오늘(${fmt(TODAY)}) 끝내야 하는 일 ${due.length}건</b><ol>` +
+      due.map(t=>`<li>${t.crit?'<b>':''}${t.name}${t.crit?'</b>':''} — ${t.who}</li>`).join('') + '</ol>';
+  }
+}
+
+/* 내 할 일 */
+{
+  const names = Object.keys(PEOPLE).filter(n=>n!=='팀 전체');
+  document.getElementById('peopleCards').innerHTML = names.map(n=>{
+    const p = PEOPLE[n];
+    const mine = ALL.filter(t=>owners(t.who).includes(n)).sort((a,b)=>a.e-b.e||a.s-b.s);
+    const crit = mine.filter(t=>t.crit && t.st!=='done').length;
+    return `<div class="pc"><h3 style="background:${p.c}">${n}<small>${p.role}</small></h3>
+      <div class="sub">내 작업 ${mine.length}개 · 다른 사람이 기다리는 일 ${crit}개 · 팀 공통 일정(시연·발표)은 모두 참여</div><ol>` +
+      mine.map(t=>{
+        const cls = [t.st==='done'?'done':'', isNow(t)?'now':'', t.crit?'crit':''].join(' ');
+        const other = owners(t.who).filter(x=>x!==n);
+        return `<li class="${cls}"><span class="when">~${fmt(t.e)}</span><div><span class="nm">${t.name}</span>${other.length?` <span style="color:var(--sub);font-size:12px">(${other.join('·')}${((other.at(-1).slice(-1).charCodeAt(0)-0xAC00)%28)?'과':'와'} 함께)</span>`:''}` +
+          (t.out?`<span class="out">${t.out}</span>`:'') + (t.how?`<span class="how">${t.how}</span>`:'') + '</div></li>';
+      }).join('') + '</ol></div>';
+  }).join('');
+}
+
+/* 흐름도 */
+{
+  const s = document.getElementById('flowSvg');
+  const FD = [9,10,11,14,15,16,17,18];
+  const LANES = ['팀 전체','이재훈','지해나','신은혜','정채은','권혜림'];
+  const LW = 104, CW = 150, TOP = 54, LH = 76, NW = 100, NH = 44;
+  const W = LW + CW*FD.length + 10, H = TOP + LH*LANES.length + 8;
+  const X = d => { const i = FD.indexOf(Math.floor(d)); return LW + CW*(i + (d - Math.floor(d))); };
+  const Y = l => TOP + LH*l + LH/2;
+  const N = {
+    T1:[0,9.55,'기술 스택 결정'],
+    I1:[1,9.4,'질문지·연락'], I2:[1,11.55,'인터뷰 결과'], I3:[1,14.5,'사용 확인 섭외'], I4:[1,15.55,'시나리오 보조'], I5:[1,17.0,'예상 질문 답'],
+    D1:[2,9.4,'시나리오 설정'], D2:[2,11.0,'어르신 더미·음성'], D3:[2,11.68,'연계처 더미'], D4:[2,15.5,'시나리오 보완'], D5:[2,17.4,'시연 영상'],
+    A1:[3,10.25,'태그 구조'], A2:[3,11.25,'음성 → 태그'], A3:[3,14.45,'DB·업무일지'], A4:[3,15.55,'5-4 기능'], A5:[3,17.0,'GitHub'],
+    B1:[4,10.9,'우선순위 규칙'], B2:[4,11.65,'우선순위 목록'], B3:[4,14.45,'추천 agent'], B4:[4,15.55,'5-4 기능'],
+    U1:[5,10.35,'화면 구성안'], U2:[5,11.5,'생활지원사 화면'], U3:[5,14.45,'전담복지사 화면'], U4:[5,15.55,'5-4 화면'], U5:[5,17.4,'장표·설계도'],
+  };
+  const E = [
+    ['A1','B1',1,'태그 구조'], ['A1','D2',1,'데이터 형식'], ['D3','B3',1,'연계처 데이터'], ['I2','D4',0,'현장 사례'],
+    ['D2','A3',0,''], ['I3','I4',0,''], ['B2','B3',0,''], ['A2','A3',0,''], ['U2','U3',0,''], ['D1','D2',0,''], ['I1','I2',0,''], ['B1','B2',0,''], ['A1','A2',0,''], ['U1','U2',0,''],
+  ];
+  const GATES = {11:'1차 시연',14:'중간 발표',15:'사용 확인',17:'최종 제출',18:'최종 발표'};
+  let h = `<defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#9aa0a6"/></marker>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#c62828"/></marker></defs>`;
+  FD.forEach((d,i)=>{
+    const x = LW + CW*i;
+    if (GATES[d]) h += `<rect x="${x}" y="${TOP-6}" width="${CW}" height="${H-TOP+6}" fill="#c62828" opacity=".06"/>`;
+    if (d===TODAY) h += `<rect x="${x}" y="${TOP-6}" width="${CW}" height="${H-TOP+6}" fill="#ff7043" opacity=".09"/>`;
+    if (d===14) h += `<line x1="${x}" x2="${x}" y1="6" y2="${H}" stroke="#9aa0a6" stroke-width="2" stroke-dasharray="3 3"/>`;
+    h += `<text x="${x+CW/2}" y="18" text-anchor="middle" font-size="13" font-weight="700" fill="${d===TODAY?'#e64a19':'#1a1a1a'}">12/${d} ${WD[d]}${d===TODAY?' · 오늘':''}</text>`;
+    if (GATES[d]) h += `<rect x="${x+CW/2-36}" y="26" width="72" height="18" rx="4" fill="#c62828"/><text x="${x+CW/2}" y="39" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">${GATES[d]}</text>`;
+  });
+  LANES.forEach((n,l)=>{
+    const y = TOP + LH*l;
+    h += `<rect x="0" y="${y}" width="${W}" height="${LH}" fill="${l%2?'#fafbfc':'transparent'}" opacity=".9"/>`;
+    h += `<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="#e3e5e8"/>`;
+    h += `<circle cx="14" cy="${y+LH/2}" r="5" fill="${PEOPLE[n].c}"/><text x="26" y="${y+LH/2+5}" font-size="13" font-weight="700" fill="#1a1a1a">${n}</text>`;
+  });
+  E.forEach(([a,b,crit,lab])=>{
+    const [la,da] = N[a], [lb,db] = N[b];
+    const x1 = X(da)+NW/2, y1 = Y(la), x2 = X(db)-NW/2, y2 = Y(lb);
+    const dx = Math.max(30,(x2-x1)/2);
+    const col = crit ? '#c62828' : '#b5b9bf';
+    h += `<path d="M${x1},${y1} C${x1+dx},${y1} ${x2-dx},${y2} ${x2-2},${y2}" fill="none" stroke="${col}" stroke-width="${crit?2.4:1.4}" ${crit?'':'stroke-dasharray="4 3"'} marker-end="url(#${crit?'arr':'ar'})"/>`;
+    if (lab){
+      const mx = (x1+x2)/2, my = (y1+y2)/2, w = lab.length*12+12;
+      h += `<rect x="${mx-w/2}" y="${my-9}" width="${w}" height="18" rx="9" fill="#fff" stroke="${col}"/><text x="${mx}" y="${my+4}" text-anchor="middle" font-size="11" font-weight="700" fill="${crit?'#c62828':'#5f6368'}">${lab}</text>`;
+    }
+  });
+  h += `<line x1="${X(15.55)}" x2="${X(15.55)}" y1="${Y(3)+NH/2}" y2="${Y(4)-NH/2}" stroke="#5f6368" stroke-width="1.5" stroke-dasharray="2 2"/>`;
+  Object.values(N).forEach(([l,d,lab])=>{
+    const p = PEOPLE[LANES[l]], x = X(d), y = Y(l);
+    h += `<rect x="${x-NW/2}" y="${y-NH/2}" width="${NW}" height="${NH}" rx="8" fill="${l===0?'#fff':p.l}" stroke="${p.c}" stroke-width="1.5"/>`;
+    h += `<text x="${x}" y="${y+4}" text-anchor="middle" font-size="12" font-weight="600" fill="#1a1a1a">${lab}</text>`;
+  });
+  s.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  s.innerHTML = h;
+}
+
+/* 간트 */
+{
+  const g = document.getElementById('gtable');
+  const dcls = d => `day${d===14?' gap':''}${d===TODAY?' today':''}`;
+  let h = '<thead><tr class="ms-row"><th></th><th></th><th></th>';
+  DAYS.forEach(d => h += `<th class="day${d===14?' gap':''}">${MS[d]?`<span class="ms">${MS[d]}</span>`:''}</th>`);
+  h += '</tr><tr><th class="id">ID</th><th class="nm">작업</th><th class="who">담당</th>';
+  DAYS.forEach(d => h += `<th class="${dcls(d)}">12/${d}<small>${WD[d]}${d===TODAY?' · 오늘':''}</small></th>`);
+  h += '</tr></thead><tbody>';
+  WBS.forEach(grp => {
+    h += `<tr class="grp"><td class="id">${grp.id}</td><td colspan="2">${grp.name}</td>`;
+    DAYS.forEach(d => h += `<td class="${dcls(d)}"></td>`);
+    h += '</tr>';
+    grp.items.forEach(t => {
+      const c = color(t.who);
+      const tag = (t.st==='done'?'<span class="tag done">완료</span>':t.st==='doing'?'<span class="tag doing">진행</span>':'') + (t.nw?'<span class="tag new">추가</span>':'');
+      h += `<tr class="task${t.key?' key':''}" data-who="${t.who}"><td class="id">${t.id}</td><td class="nm">${t.key?'★ ':''}${t.name}${tag}</td><td class="who"><span class="dot" style="background:${c.c}"></span>${t.who}</td>`;
+      DAYS.forEach(d => {
+        let inner = '';
+        if (d>=t.s && d<=t.e){
+          const cls = t.s===t.e ? '' : d===t.s ? 'start' : d===t.e ? 'end' : 'mid';
+          inner = `<div class="bar ${cls}${t.st==='done'?' done':''}" style="background:${c.l};border:1.5px solid ${c.c}" title="${t.id} ${t.name} · ${span(t)}"></div>`;
+          if (t.key && d===t.e) inner += '<div class="dia"></div>';
+        }
+        h += `<td class="${dcls(d)}">${inner}</td>`;
+      });
+      h += '</tr>';
+    });
+  });
+  g.innerHTML = h + '</tbody>';
+
+  const f = document.getElementById('filters');
+  const names = ['전체', ...Object.keys(PEOPLE)];
+  f.innerHTML = names.map(n => `<button class="chip${n==='전체'?' on':''}" data-n="${n}">${n!=='전체'?`<i style="background:${PEOPLE[n].c}"></i>`:''}${n}</button>`).join('');
+  f.addEventListener('click', e => {
+    const b = e.target.closest('.chip'); if(!b) return;
+    f.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on', x===b));
+    const n = b.dataset.n;
+    g.querySelectorAll('tr.task').forEach(tr => {
+      const ws = owners(tr.dataset.who);
+      tr.classList.toggle('hide', !(n==='전체' || ws.includes(n) || (n!=='팀 전체' && ws.includes('팀 전체'))));
+    });
+    g.querySelectorAll('tr.grp').forEach(tr => {
+      let nx = tr.nextElementSibling, any = false;
+      while (nx && nx.classList.contains('task')){ if(!nx.classList.contains('hide')) any = true; nx = nx.nextElementSibling; }
+      tr.classList.toggle('hide', !any);
+    });
+  });
+  document.getElementById('legend').innerHTML =
+    Object.entries(PEOPLE).map(([n,p]) => `<span><i style="background:${p.l};border:1.5px solid ${p.c}"></i>${n} · ${p.role}</span>`).join('') +
+    '<span><i style="background:#ccc;opacity:.45"></i>흐린 막대 = 완료</span>';
+}
+
+/* WBS */
+{
+  document.getElementById('tree').innerHTML = WBS.map(g => {
+    const c = color(g.who);
+    return `<div class="node"><h3 style="background:${c.c}">${g.id}. ${g.name}<span>${g.who}</span></h3><ul>` +
+      g.items.map(t=>`<li><b>${t.id}</b><span>${t.key?'★ ':''}${t.name}</span></li>`).join('') + `</ul></div>`;
+  }).join('');
+  let h = '<thead><tr><th>ID</th><th>작업</th><th>담당</th><th>기간</th><th>일수</th><th>선행 작업</th><th>산출물·전달</th></tr></thead><tbody>';
+  WBS.forEach(g => {
+    const s = Math.min(...g.items.map(t=>t.s)), e = Math.max(...g.items.map(t=>t.e));
+    h += `<tr class="l1"><td class="c">${g.id}</td><td>${g.name}</td><td>${g.who}</td><td class="c">${span({s,e})}</td><td></td><td></td><td></td></tr>`;
+    g.items.forEach(t => {
+      const c = color(t.who);
+      h += `<tr><td class="c">${t.id}</td><td${t.key?' style="color:var(--red);font-weight:700"':''}>${t.key?'★ ':''}${t.name}</td>
+        <td style="white-space:nowrap"><span class="dot" style="background:${c.c}"></span>${t.who}</td>
+        <td class="c">${span(t)}</td><td class="c">${workdays(t)}일</td>
+        <td class="dep">${t.dep||'—'}</td><td>${t.out||'—'}</td></tr>`;
+    });
+  });
+  document.getElementById('wtable').innerHTML = h + '</tbody>';
+}
+
+/* 모바일 표 라벨 */
+document.querySelectorAll('.stack').forEach(tb=>{
+  const hs = [...tb.querySelectorAll('thead th')].map(th=>th.textContent);
+  tb.querySelectorAll('tbody tr').forEach(tr=>[...tr.cells].forEach((td,i)=>td.dataset.l = hs[i]||''));
+});
+
+/* nav */
+const links = [...document.querySelectorAll('nav a')];
+const io = new IntersectionObserver(es => es.forEach(en => {
+  if (en.isIntersecting) links.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#'+en.target.id));
+}), {rootMargin:'-30% 0px -60% 0px'});
+document.querySelectorAll('main section').forEach(sec => io.observe(sec));
+}
+</script>
+</body>
+</html>
