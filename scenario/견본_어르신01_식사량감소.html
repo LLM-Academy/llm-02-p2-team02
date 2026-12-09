@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>견본 — 가상 어르신 E-001 (식사량 감소)</title>
+<style>
+  :root {
+    --bg: #f6f5f1; --card: #ffffff; --ink: #1f2428; --sub: #5b6570; --line: #dcd9d0;
+    --accent: #2f6f5e; --accent-soft: #e4f0ec;
+    --low: #c2452d; --low-soft: #fbe6e0; --mid: #6b7480; --mid-soft: #eceef0; --high: #2f6f5e; --high-soft: #e4f0ec;
+    --warn: #8a5a00; --warn-soft: #fdf1d6;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; line-height: 1.65; font-size: 15px; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 32px 20px 64px; }
+  header h1 { font-size: 26px; margin: 0 0 6px; letter-spacing: -0.02em; }
+  header p { margin: 0; color: var(--sub); }
+  .notice { margin: 18px 0 0; padding: 12px 16px; background: var(--warn-soft); border-left: 4px solid var(--warn); border-radius: 6px; font-size: 14px; }
+  .notice b { color: var(--warn); }
+  nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0 8px; }
+  nav a { text-decoration: none; color: var(--accent); background: var(--accent-soft); padding: 5px 12px; border-radius: 999px; font-size: 13px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 22px 24px; margin-top: 18px; }
+  h2 { font-size: 19px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  h3 { font-size: 16px; margin: 22px 0 8px; }
+  .src { color: var(--sub); font-size: 13px; margin: 0 0 14px; }
+  .tablewrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { border: 1px solid var(--line); padding: 8px 10px; vertical-align: top; text-align: left; }
+  th { background: #f1efe8; font-weight: 600; white-space: nowrap; }
+  td.num, th.num { text-align: right; white-space: nowrap; }
+  tr.sum td { background: var(--accent-soft); font-weight: 700; }
+  .kv th { width: 190px; }
+  .chip { display: inline-block; padding: 1px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+  .chip.low { background: var(--low-soft); color: var(--low); }
+  .chip.mid { background: var(--mid-soft); color: var(--mid); }
+  .chip.high { background: var(--high-soft); color: var(--high); }
+  .grade { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0 4px; }
+  .grade div { flex: 1 1 150px; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .grade .lab { color: var(--sub); font-size: 13px; }
+  .grade .val { font-size: 22px; font-weight: 700; }
+  .grade .val small { font-size: 14px; font-weight: 600; color: var(--accent); margin-left: 6px; }
+  .strip { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; margin: 14px 0 6px; }
+  .strip div { border-radius: 6px; padding: 8px 2px; text-align: center; font-size: 12px; font-weight: 700; }
+  .strip .n { display: block; font-weight: 500; font-size: 11px; opacity: .8; }
+  .strip .low { background: var(--low-soft); color: var(--low); outline: 2px solid var(--low); }
+  .strip .mid { background: var(--mid-soft); color: var(--mid); }
+  .strip .high { background: var(--high-soft); color: var(--high); }
+  .strip .mid.hint { outline: 2px dashed var(--warn); }
+  .legend { color: var(--sub); font-size: 13px; }
+  .week { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-top: 10px; }
+  .week.hint { border-color: var(--warn); background: #fffbf1; }
+  .week.alert { border-color: var(--low); background: #fff7f5; }
+  .week .head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .week .head b { font-size: 15px; }
+  .week .head span.t { color: var(--sub); font-size: 13px; }
+  .memo { margin: 0; padding: 10px 14px; background: #f7f6f2; border-radius: 8px; }
+  .memo::before { content: "음성 메모"; display: block; font-size: 12px; color: var(--sub); font-weight: 700; margin-bottom: 2px; }
+  .draft { margin: 8px 0 0; font-size: 14px; color: #33404a; }
+  .draft::before { content: "업무내용 초안 · "; color: var(--sub); font-weight: 700; font-size: 12.5px; }
+  ul { margin: 8px 0 0; padding-left: 20px; }
+  li { margin: 3px 0; }
+  .empty { color: var(--sub); font-style: italic; }
+  footer { color: var(--sub); font-size: 13px; margin-top: 22px; }
+  @media print { body { background: #fff; } section { break-inside: avoid; } nav { display: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>견본 — 가상 어르신 E-001</h1>
+  <p>줄거리: 식사량 감소 · 작성일 2026-12-09 (2판, 업무매뉴얼 기준 반영) · 가상 시나리오·더미데이터 담당</p>
+  <div class="notice">
+    <b>모든 인물과 내용은 가상이에요.</b> 실제 인물·기관과 관계가 없어요.
+    이 페이지는 형식을 맞춰 보기 위한 견본이고, 데이터 형식은 에이전트 A·B와 함께 정해요.
+    메모는 전부 <b>생활지원사가 방문 후 남긴 30초 음성 메모를 글로 바꾼 것</b>이에요. 어르신 음성은 없어요.
+  </div>
+</header>
+
+<nav>
+  <a href="#assume">0. 근거와 가정</a>
+  <a href="#score">1. 선정조사</a>
+  <a href="#profile">2. 상담지</a>
+  <a href="#plan">3. 제공계획서</a>
+  <a href="#visits">4. 방문 기록 12주</a>
+  <a href="#change">5. 메모가 가리키는 변화</a>
+  <a href="#expect">6. 기대 동작</a>
+  <a href="#basis">7. 줄거리의 근거</a>
+</nav>
+
+<section id="assume">
+  <h2>0. 근거와 가정</h2>
+  <p class="src">"매뉴얼"은 「2026 노인맞춤돌봄서비스 전담사회복지사 업무매뉴얼」이에요.</p>
+  <h3>매뉴얼로 확인한 것</h3>
+  <div class="tablewrap"><table>
+    <tr><th>항목</th><th>매뉴얼 내용</th><th>쪽</th></tr>
+    <tr><td>질병상태(P-7), 스트레스 상태(M-7)</td><td>여러 개 체크할 수 있고 <b>최대 6점</b></td><td>20~21쪽</td></tr>
+    <tr><td>하지기능(P-4)</td><td>손잡이나 벽을 짚고 스스로 계단을 오르면 "부분도움"</td><td>19쪽</td></tr>
+    <tr><td>수단적 일(P-6)</td><td>근거리외출, 물건구입, 금전관리 중 하나라도 도움이 필요하면 해당</td><td>19쪽</td></tr>
+    <tr><td>식사기능(P-2)</td><td>전보다 <b>딱딱한 음식을 먹기 어려우면 "부분도움"</b>, 대부분 죽·미음만 먹으면 "완전도움"</td><td>19쪽</td></tr>
+    <tr><td>식사준비(S-6)</td><td>신체 기능이 아니라 식사 준비를 남에게 의존하는 정도를 봄</td><td>18쪽</td></tr>
+    <tr><td>일반돌봄 방문·전화</td><td>재사정 사례 예시에 일반돌봄 "방문 1회, 전화 2회"(주 단위)가 나옴</td><td>68쪽</td></tr>
+    <tr><td>일반돌봄 서비스 시간</td><td>배정 예시에서 일반돌봄 이용자는 월 4·3·2·1시간 등으로 배정</td><td>103쪽</td></tr>
+    <tr><td>모니터링 주기(안)</td><td>일반돌봄군 연 최소 2회(6개월 주기), 중점돌봄군 연 최소 3회(4개월 주기)</td><td>70쪽</td></tr>
+    <tr><td>상담지 쓰는 법</td><td>어르신의 진술문을 넣어 구체적으로 기록. "잘 계심. 특별한 이상 없음" 같은 형식적인 기록은 피함</td><td>21쪽</td></tr>
+    <tr><td>계획서 쓰는 법</td><td>서비스 목표는 "개선, 예방, 유지" 같은 변화로 적고, 안전지원은 기본사항</td><td>31쪽</td></tr>
+  </table></div>
+  <h3>가정한 것 (팀 확인 필요)</h3>
+  <div class="tablewrap"><table>
+    <tr><th>가정</th><th>이유</th></tr>
+    <tr><td>방문 주 1회(화요일), 전화 주 2회</td><td>매뉴얼 68쪽 사례 예시와 같은 빈도예요. 예시라서 모든 기관이 이렇다는 뜻은 아니에요.</td></tr>
+    <tr><td>기간 12주 (2026-09-29 ~ 12-15)</td><td>평소 패턴과 변화를 함께 보여 주려고 잡았어요.</td></tr>
+    <tr><td>식사량 태그는 소량 / 보통 / 많음</td><td><code>project.md</code> 5-1의 팀 예시예요. 나머지 태그 3개는 <b>미정이라 비웠어요.</b></td></tr>
+    <tr><td>거주지를 대구 수성구로 둠</td><td>"전담복지사 1명당 어르신 약 241명"의 근거가 수성구라서 맞췄어요 (<code>project.md</code> 2-1 ③).</td></tr>
+    <tr><td>방문 시간, 소요 시간, 나이, 가족 관계</td><td>가상 값이에요.</td></tr>
+  </table></div>
+</section>
+
+<section id="score">
+  <h2>1. 선정조사</h2>
+  <p class="src">서식 제3호 (사업안내 157쪽) · 판정 기준 사업안내 35~36쪽 · 응답은 가상</p>
+  <div class="grade">
+    <div><span class="lab">총점</span><br><span class="val">20</span></div>
+    <div><span class="lab">사회 (40점)</span><br><span class="val">13<small>중</small></span></div>
+    <div><span class="lab">신체 (30점)</span><br><span class="val">6<small>중</small></span></div>
+    <div><span class="lab">정신 (30점)</span><br><span class="val">1<small>하</small></span></div>
+    <div><span class="lab">대상 판정</span><br><span class="val" style="font-size:18px">일반돌봄군</span></div>
+  </div>
+  <h3>판정 기준</h3>
+  <div class="tablewrap"><table>
+    <tr><th>영역</th><th>상</th><th>중</th><th>하</th><th class="num">만점</th></tr>
+    <tr><td>사회(S)</td><td>25점 이상</td><td>12점 이상</td><td>12점 미만</td><td class="num">40</td></tr>
+    <tr><td>신체(P)</td><td>15점 이상</td><td>5점 이상</td><td>5점 미만</td><td class="num">30</td></tr>
+    <tr><td>정신(M)</td><td>15점 이상</td><td>6점 이상</td><td>6점 미만</td><td class="num">30</td></tr>
+  </table></div>
+  <ul>
+    <li><b>일반돌봄군:</b> 사회가 "중" 이상이면서, 신체 또는 정신 중 "중" 이상이 1개 이상</li>
+    <li><b>중점돌봄군:</b> 신체가 "상"이면서, 사회 또는 정신 중 "중" 이상이 1개 이상</li>
+  </ul>
+  <h3>E-001의 문항별 응답</h3>
+  <div class="tablewrap"><table>
+    <tr><th>문항</th><th>응답</th><th class="num">점수</th><th>이렇게 본 이유</th></tr>
+    <tr><td>S-1 가족구성</td><td>독거</td><td class="num">8</td><td>혼자 살아요.</td></tr>
+    <tr><td>S-2 가족관계</td><td>주 1~2회</td><td class="num">0</td><td>아들이 주말마다 전화해요.</td></tr>
+    <tr><td>S-3 이웃관계</td><td>주 1~2회</td><td class="num">0</td><td>옆집, 경로당 친구와 왕래해요.</td></tr>
+    <tr><td>S-4 사회활동</td><td>주 1~2회</td><td class="num">1</td><td>경로당에 주 2~3회 가요 ("주 3~4회 이상"에는 못 미침).</td></tr>
+    <tr><td>S-5 경제활동</td><td>없음</td><td class="num">4</td><td>일을 하지 않아요.</td></tr>
+    <tr><td>S-6 식사준비</td><td>자립</td><td class="num">0</td><td>장보기와 조리를 스스로 해요.</td></tr>
+    <tr><td>S-7 주거환경 / S-8 식생활 여건 / S-9 경제적 여건</td><td>아니오</td><td class="num">0</td><td>—</td></tr>
+    <tr class="sum"><td>사회 합계</td><td>중</td><td class="num">13</td><td></td></tr>
+    <tr><td>P-1 청결위생 / P-2 식사기능 / P-3 배변기능 / P-5 집안일</td><td>자립</td><td class="num">0</td><td>—</td></tr>
+    <tr><td>P-4 하지기능</td><td>부분도움</td><td class="num">2</td><td>난간을 잡고 계단을 올라요.</td></tr>
+    <tr><td>P-6 수단적 일</td><td>부분도움</td><td class="num">2</td><td>병원에 갈 때 옆집 차를 얻어 타요 (근거리외출).</td></tr>
+    <tr><td>P-7 질병상태</td><td>혈압(1) + 골절·관절염(1)</td><td class="num">2</td><td>혈압약과 관절염 약을 처방받아 먹어요.</td></tr>
+    <tr class="sum"><td>신체 합계</td><td>중</td><td class="num">6</td><td></td></tr>
+    <tr><td>M-1 ~ M-6</td><td>아니오</td><td class="num">0</td><td>—</td></tr>
+    <tr><td>M-7 스트레스 상태</td><td>본인의 건강 악화(1)</td><td class="num">1</td><td>무릎이 더 나빠질까 걱정해요.</td></tr>
+    <tr class="sum"><td>정신 합계</td><td>하</td><td class="num">1</td><td></td></tr>
+  </table></div>
+  <ul>
+    <li>사회 "중" + 신체 "중"이라 <b>일반돌봄군</b> 조건에 맞아요.</li>
+    <li>심화조사 기준(S-1~S-4 16점 이상이면서 M-1, M-5~M-7 10점 이상, 매뉴얼 14쪽)에는 해당하지 않아요. S-1~S-4가 9점이에요.</li>
+  </ul>
+</section>
+
+<section id="profile">
+  <h2>2. 상담지</h2>
+  <p class="src">서식 제4호 (사업안내 158쪽) · 매뉴얼 21쪽 기준대로 어르신의 진술문을 넣어 적음 · 내용은 가상</p>
+  <div class="tablewrap"><table class="kv">
+    <tr><th>사례번호</th><td>E-001</td></tr>
+    <tr><th>성명 / 생년 / 성별</th><td>김영자(가명) / 1942년생(84세) / 여</td></tr>
+    <tr><th>주소</th><td>대구광역시 수성구 (동까지만 적음)</td></tr>
+    <tr><th>담당</th><td>생활지원사 W-01 (2026-03부터 담당), 전담복지사 S-01</td></tr>
+    <tr><th>사회영역 — 가족사항</th><td>남편과 12년 전 사별하고 혼자 살고 있음. 아들 1명이 경기도에 거주하며 주말마다 전화함. "아들이 주말이면 꼭 전화한다. 멀어서 자주는 못 와도 명절엔 온다."라고 하심</td></tr>
+    <tr><th>사회영역 — 사회참여</th><td>집에서 걸어서 5분 거리의 경로당에 주 2~3회 나감. "할매들하고 화투 치고 점심도 같이 먹는다. 거기 안 가면 종일 말할 사람이 없다."라고 하심</td></tr>
+    <tr><th>사회영역 — 경제상태</th><td>기초연금을 받고, 아들이 가끔 용돈을 보냄. 경제활동은 하지 않음. "많지는 않아도 혼자 먹고 사는 데는 괜찮다."라고 하심</td></tr>
+    <tr><th>사회영역 — 주거환경</th><td>단독주택 1층 셋집. 부엌과 화장실이 실내에 있고 현관에 계단 3칸과 난간이 있음. 채광과 난방 상태는 양호함. 버스 정류장까지 걸어서 10분</td></tr>
+    <tr><th>신체영역 — 고려사항</th><td>☑ 만성질환 &nbsp;☐ 장애 &nbsp;☑ 치아 &nbsp;☐ 시력 &nbsp;☐ 청력 &nbsp;☐ 보조기 &nbsp;☐ 기타</td></tr>
+    <tr><th>신체영역 — 상담기록</th><td>고혈압과 무릎 관절염으로 약을 처방받아 복용 중. 달력에 표시하며 약을 챙김. 계단은 난간을 잡고 오르내림. "무릎이 시원찮아서 버스 타는 게 겁난다. 병원 갈 때는 옆집 새댁이 태워 준다."라고 하심. 위아래 틀니를 사용하며 식사에는 지장이 없다고 함. 식사 준비와 청소는 스스로 함</td></tr>
+    <tr><th>정신영역 — 고려사항</th><td>해당 없음</td></tr>
+    <tr><th>정신영역 — 상담기록</th><td>말수가 많고 표정이 밝음. 날짜와 약속을 정확히 기억함. "무릎이 더 나빠져서 못 걷게 될까 봐 그게 제일 걱정이다."라고 하심. 수면과 기분에는 어려움이 없다고 함</td></tr>
+    <tr><th>강점 및 자원</th><td>가장 의지가 되는 사람으로 옆집 이웃과 경로당 친구 2명을 꼽음. 세 끼를 직접 차려 먹는 습관이 있고, 약과 병원 일정을 스스로 관리함. "내 밥은 내가 해 먹어야 한다."라고 하심</td></tr>
+    <tr><th>기타사항</th><td>상담에 협조적이고 필요한 것을 분명하게 말씀하심. 무릎 통증이 심해지면 경로당 이용과 외출이 줄어들 수 있어 살펴볼 필요가 있음</td></tr>
+    <tr><th>주요 욕구</th><td>1. 독거에 따른 정기적인 안부확인 &nbsp;2. 무릎 통증에 따른 외출 불편 살피기 &nbsp;3. 경로당 중심의 사회관계 유지</td></tr>
+  </table></div>
+  <h3>이 어르신의 "평소" (작성자가 정리)</h3>
+  <ul>
+    <li>하루 세 끼를 직접 차려 드세요.</li>
+    <li>경로당에 주 2~3회 나가세요.</li>
+    <li>약을 거르지 않으세요.</li>
+    <li>방문하면 먼저 이야기를 꺼내세요.</li>
+  </ul>
+</section>
+
+<section id="plan">
+  <h2>3. 서비스 제공계획서</h2>
+  <p class="src">서식 제7호 (사업안내 166쪽) · 내용은 가상</p>
+  <div class="tablewrap"><table class="kv">
+    <tr><th>선정조사 결과</th><td>총점 20 (사회 13 / 신체 6 / 정신 1), 영역 분류 중·중·하, <b>일반돌봄군</b></td></tr>
+    <tr><th>주요 욕구</th><td>1. 독거에 따른 정기적인 안부확인 &nbsp;2. 무릎 통증에 따른 외출 불편 살피기 &nbsp;3. 경로당 중심의 사회관계 유지</td></tr>
+  </table></div>
+  <h3>서비스 내용</h3>
+  <div class="tablewrap"><table>
+    <tr><th>대분류</th><th>중분류</th><th>서비스 목표</th><th>소분류</th><th>상세 서비스 내용</th><th>제공자</th><th>주기·빈도</th></tr>
+    <tr><td>안전지원</td><td>안부확인</td><td>안전 확보</td><td>방문 안부확인</td><td>가정 방문으로 안전과 건강 상태 확인</td><td>생활지원사</td><td>주 1회</td></tr>
+    <tr><td>안전지원</td><td>안부확인</td><td>안전 확보</td><td>전화 안부확인</td><td>전화로 안부 확인</td><td>생활지원사</td><td>주 2회</td></tr>
+    <tr><td>안전지원</td><td>말벗</td><td>정서적·사회적 고립감 감소</td><td>지지, 격려, 공감</td><td>방문 때 말벗</td><td>생활지원사</td><td>주 1회</td></tr>
+    <tr><td>안전지원</td><td>정보제공</td><td>위기 상황 대응능력 향상</td><td>사회·재난대응 정보제공</td><td>폭염, 한파 관련 정보 안내</td><td>생활지원사</td><td>월 1회</td></tr>
+  </table></div>
+  <div class="tablewrap" style="margin-top:12px"><table class="kv">
+    <tr><th>종합의견</th><td>혼자 살지만 이웃·경로당과의 관계가 좋고 일상생활을 스스로 유지하고 있어, 안부확인 중심의 서비스로 현재 생활을 유지하도록 지원함. 무릎 통증이 심해지면 외출과 경로당 이용이 줄 수 있으므로 변화를 살핌</td></tr>
+    <tr><th>서비스 제공량 산출</th><td>월 약 4시간 (방문 약 50분 × 월 4회 + 전화) — 가정</td></tr>
+    <tr><th>서비스 제공 기간</th><td>2026-03-03 ~ 2027-03-02 (승인 다음 날부터 1년)</td></tr>
+    <tr><th>타 서비스 연계</th><td>의뢰 불필요 (계획 수립 시점 기준)</td></tr>
+  </table></div>
+</section>
+
+<section id="visits">
+  <h2>4. 방문 기록 12주</h2>
+  <p class="src">서식 제10호 제공지의 칸 (사업안내 178쪽) + 음성 메모 · 서비스명은 모두 "안전지원(방문 안부확인, 말벗)"</p>
+
+  <div class="strip">
+    <div class="high">많음<span class="n">1주</span></div>
+    <div class="mid">보통<span class="n">2주</span></div>
+    <div class="mid">보통<span class="n">3주</span></div>
+    <div class="mid">보통<span class="n">4주</span></div>
+    <div class="mid">보통<span class="n">5주</span></div>
+    <div class="mid">보통<span class="n">6주</span></div>
+    <div class="mid">보통<span class="n">7주</span></div>
+    <div class="mid">보통<span class="n">8주</span></div>
+    <div class="mid hint">보통<span class="n">9주</span></div>
+    <div class="mid hint">보통<span class="n">10주</span></div>
+    <div class="low">소량<span class="n">11주</span></div>
+    <div class="low">소량<span class="n">12주</span></div>
+  </div>
+  <p class="legend">식사량 태그의 흐름이에요. 점선(9~10주)은 태그는 "보통"이지만 메모에 작은 변화가 있는 주, 빨간 테두리(11~12주)는 "소량"인 주예요.</p>
+
+  <div class="week">
+    <div class="head"><b>1주 · 2026-09-29</b><span class="t">10:00~10:50 (50분)</span><span class="chip high">많음</span></div>
+    <p class="memo">"김영자 어르신 댁 다녀왔습니다. 추석에 아드님이 다녀가셔서 기분이 아주 좋으세요. 명절 음식이 남아서 아침에 전이랑 나물이랑 밥 한 공기 다 드셨다고 하시네요. 혈압약도 잘 챙겨 드셨고요. 특별한 건 없었습니다."</p>
+    <p class="draft">안부 확인. 식사 양호(명절 음식), 복약 확인. 정서 안정.</p>
+  </div>
+  <div class="week">
+    <div class="head"><b>2주 · 2026-10-06</b><span class="t">10:00~10:45 (45분)</span><span class="chip mid">보통</span></div>
+    <p class="memo">"어르신 평소처럼 잘 지내세요. 아침은 된장찌개 끓여서 드셨고, 어제 경로당에서 화투 치고 오셨대요. 무릎이 좀 쑤신다고는 하시는데 걸어 다니시는 건 괜찮아 보였습니다."</p>
+    <p class="draft">안부 확인. 식사 양호, 경로당 이용. 무릎 통증 호소(보행 가능).</p>
+  </div>
+  <div class="week">
+    <div class="head"><b>3주 · 2026-10-13</b><span class="t">10:10~11:00 (50분)</span><span class="chip mid">보통</span></div>
+    <p class="memo">"오늘은 어르신이 먼저 문 열고 기다리고 계셨어요. 아침에 밥이랑 김치찌개 드셨고요. 날이 쌀쌀해져서 보일러 켜는 법 다시 알려 드렸습니다. 약은 달력에 표시하면서 잘 드시고 계세요."</p>
+    <p class="draft">안부 확인. 식사 양호, 복약 확인. 난방기 사용법 안내.</p>
+  </div>
+  <div class="week">
+    <div class="head"><b>4주 · 2026-10-20</b><span class="t">10:00~10:40 (40분)</span><span class="chip mid">보통</span></div>
+    <p class="memo">"어르신 잘 계십니다. 식사는 평소대로 하셨고요. 다음 주에 병원 정기 진료 있다고 하셔서 날짜 같이 확인했습니다. 별일 없었어요."</p>
+    <p class="draft">안부 확인. 식사 양호. 병원 진료 일정 확인.</p>
+  </div>
+  <div class="week">
+    <div class="head"><b>5주 · 2026-10-27</b><span class="t">10:00~10:50 (50분)</span><span class="chip mid">보통</span></div>
+    <p class="memo">"어르신 어제 옆집 분 차 타고 병원 다녀오셨대요. 혈압은 괜찮다고 들으셨답니다. 아침에 밥이랑 생선 구워서 드셨어요. 경로당 친구분이 김치 나눠 주셨다고 자랑하시네요."</p>
+    <p class="draft">안부 확인. 식사 양호. 병원 진료 결과 확인(혈압 양호하다고 하심).</p>
+  </div>
+  <div class="week">
+    <div class="head"><b>6주 · 2026-11-03</b><span class="t">10:05~10:50 (45분)</span><span class="chip mid">보통</span></div>
+    <p class="memo">"오늘도 평소랑 같으세요. 아침 드셨고, 오후에 경로당 가신다고 하셨어요. 무릎은 날이 추워지니 좀 더 아프다고 하십니다. 파스 붙이고 계셨어요."</p>
+    <p class="draft">안부 확인. 식사 양호, 경로당 이용 예정. 무릎 통증 지속.</p>
+  </div>
+  <div class="week">
+    <div class="head"><b>7주 · 2026-11-10</b><span class="t">10:00~10:45 (45분)</span><span class="chip mid">보통</span></div>
+    <p class="memo">"어르신 잘 지내세요. 아드님이랑 주말에 통화하셨대요. 아침에 미역국 끓여서 밥 말아 드셨고요. 겨울 이불 꺼내는 거 도와 드리고 왔습니다."</p>
+    <p class="draft">안부 확인. 식사 양호. 가족 통화 확인. 침구 정리 지원.</p>
+  </div>
+  <div class="week">
+    <div class="head"><b>8주 · 2026-11-17</b><span class="t">10:00~10:50 (50분)</span><span class="chip mid">보통</span></div>
+    <p class="memo">"오늘 어르신 기분 좋으셨어요. 경로당에서 김장 이야기 하고 오셨답니다. 아침은 밥이랑 계란찜 드셨고, 약도 드셨어요. 특이사항 없습니다."</p>
+    <p class="draft">안부 확인. 식사 양호, 복약 확인. 경로당 이용.</p>
+  </div>
+  <div class="week hint">
+    <div class="head"><b>9주 · 2026-11-24</b><span class="t">10:00~10:45 (45분)</span><span class="chip mid">보통</span></div>
+    <p class="memo">"어르신 식사는 하셨는데요, 깍두기랑 멸치볶음은 손을 안 대셨더라고요. 여쭤보니 틀니가 좀 헐거워진 것 같다고 하세요. 밥이랑 국은 다 드셨습니다. 그 외에는 평소랑 같아요."</p>
+    <p class="draft">안부 확인. 식사함(딱딱한 반찬 남김). 틀니 불편 언급.</p>
+  </div>
+  <div class="week hint">
+    <div class="head"><b>10주 · 2026-12-01</b><span class="t">10:00~10:50 (50분)</span><span class="chip mid">보통</span></div>
+    <p class="memo">"오늘은 밥을 반 공기쯤 남기셨어요. 씹는 게 귀찮다고 하시네요. 국에 말아서 드시긴 했습니다. 지난주에는 경로당에 한 번만 가셨대요. 추워서 그렇다고 하시는데, 말씀은 평소처럼 잘하셨어요."</p>
+    <p class="draft">안부 확인. 식사량 다소 줄어듦(밥 반 공기 남김). 경로당 이용 감소(주 1회).</p>
+  </div>
+  <div class="week alert">
+    <div class="head"><b>11주 · 2026-12-08</b><span class="t">10:00~10:55 (55분)</span><span class="chip low">소량</span></div>
+    <p class="memo">"어르신 아침에 끓여 둔 죽이 반 넘게 남아 있었고요, 어제 점심은 안 드셨다고 하세요. 틀니 끼면 잇몸이 아프다고 하십니다. 이번 주는 경로당에 한 번도 안 가셨대요. 평소보다 말씀이 적으셨어요."</p>
+    <p class="draft">안부 확인. 식사량 감소(죽 반 이상 남김, 전날 점심 거름). 틀니 통증 호소. 경로당 미이용. 말수 감소.</p>
+  </div>
+  <div class="week alert">
+    <div class="head"><b>12주 · 2026-12-15</b><span class="t">10:00~11:00 (60분)</span><span class="chip low">소량</span></div>
+    <p class="memo">"오늘도 식사를 거의 안 하셨어요. 죽 몇 숟갈 드시고 그대로 두셨고, 김장김치도 못 씹겠다고 하세요. 약 봉지가 이틀 치 그대로 남아 있었습니다. 바지 허리가 헐렁해 보이고 기운이 없으셔서 누워 계셨어요. 치과에 가 보시라고 했는데 혼자 가기 힘들다고 하십니다."</p>
+    <p class="draft">안부 확인. 식사량 감소 2주째(죽 소량). 복약 누락(2일분). 체중 감소 의심, 기력 저하. 치과 진료 권유했으나 혼자 이동이 어렵다고 하심.</p>
+  </div>
+  <ul><li>4주, 8주처럼 "별일 없었어요"로 끝나는 짧은 메모를 일부러 넣었어요. 실제 기록이 이렇게 짧을 수 있어서, 에이전트가 짧은 메모도 다루는지 볼 수 있어요.</li></ul>
+</section>
+
+<section id="change">
+  <h2>5. 메모가 가리키는 변화</h2>
+  <p class="src">선정조사 문항에 대어 본 참고 자료 · 점수를 다시 매기는 것은 전담복지사의 일이에요</p>
+  <div class="tablewrap"><table>
+    <tr><th>문항</th><th>처음 (선정조사)</th><th>12주 메모가 가리키는 상태</th><th>근거가 되는 메모</th></tr>
+    <tr><td>P-2 식사기능</td><td>자립 (0)</td><td>"딱딱한 음식을 먹기 어려움" = 부분도움(2) 기준. 죽만 드시는 상태가 이어지면 완전도움(4) 기준</td><td>9주 깍두기·멸치볶음 남김, 12주 죽만 드심</td></tr>
+    <tr><td>S-4 사회활동</td><td>주 1~2회 (1)</td><td>2주째 경로당에 안 감. 이어지면 "없음"(4)</td><td>10주 주 1회, 11주 한 번도 안 감</td></tr>
+    <tr><td>복약</td><td>달력에 표시하며 챙김</td><td>2일분 누락 (선정조사 문항에는 없는 변화)</td><td>12주</td></tr>
+  </table></div>
+  <ul>
+    <li>두 문항이 그대로 바뀌면 사회 13 → 16, 신체 6 → 8(또는 10)이 돼요(직접 계산). 군은 일반돌봄군 그대로지만, <b>1년에 한 번 하는 선정조사로는 다음 재사정 때까지 드러나지 않는 변화</b>예요.</li>
+    <li>매뉴얼의 모니터링 주기(안)도 일반돌봄군은 6개월에 한 번이에요(70쪽). 그 사이의 변화는 매주 방문하는 생활지원사의 기록에만 남아요.</li>
+  </ul>
+</section>
+
+<section id="expect">
+  <h2>6. 이 견본으로 확인할 수 있는 것</h2>
+  <p class="src">에이전트 A·B 시험용</p>
+  <div class="tablewrap"><table>
+    <tr><th>시점</th><th>기대하는 동작</th><th>근거</th></tr>
+    <tr><td>1~8주</td><td>우선순위 목록에서 눈에 띄지 않아요 (평소와 같음).</td><td>—</td></tr>
+    <tr><td>9~10주</td><td>식사량 태그는 "보통"이지만 메모에 작은 변화가 있어요 (딱딱한 반찬 남김, 밥 반 공기 남김, 경로당 감소).</td><td>태그만 보면 놓치는 변화예요. "변화한 점" 태그의 형식을 정할 때 참고해요.</td></tr>
+    <tr><td>11주</td><td>식사량 "소량" 1회 + 경로당 미이용 + 말수 감소</td><td>—</td></tr>
+    <tr><td><b>12주</b></td><td><b>2주 연속 "소량"</b> → 이번 주 우선순위 상위</td><td><code>project.md</code> 5-2 팀 예시</td></tr>
+    <tr><td>12주 이후</td><td>추천 후보: 건강지원 연계(치과 진료 동행 등), 생활지원 연계(식료품). 결정은 전담복지사가 해요.</td><td><code>project.md</code> 5-3. 어떤 연계를 추천할지는 에이전트 B가 정해요.</td></tr>
+  </table></div>
+  <ul>
+    <li>어르신의 "평소"(1~8주)가 있어야 11~12주의 변화가 보여요.</li>
+    <li>원인(틀니)은 메모에 단서로만 넣었어요. AI가 원인을 단정하지 않고, 전담복지사가 판단하는 구조에 맞춘 거예요.</li>
+  </ul>
+</section>
+
+<section id="basis">
+  <h2>7. 줄거리의 근거</h2>
+  <p class="src">사례 출처 링크는 <code>scenario/현장사례_근거.md</code> 8절에 있어요.</p>
+  <div class="tablewrap"><table>
+    <tr><th>견본의 요소</th><th>빌려 온 실제 사례·자료</th><th>출처</th></tr>
+    <tr><td>딱딱한 음식을 못 먹게 됨</td><td>선정조사 식사기능(P-2)의 "부분도움" 판단 기준</td><td>매뉴얼 19쪽</td></tr>
+    <tr><td>식사와 약을 못 챙김 → 기력 저하</td><td>남원: 식사와 약을 제대로 못 챙기던 어르신이 탈수·방광염으로 입원</td><td>천지일보 2025-07-21</td></tr>
+    <tr><td>자주 가던 곳(경로당)에 안 나감</td><td>임실: 회관에 자주 나오던 분이 안 나와 방문해 보니 위급</td><td>내외일보 2026-05-26</td></tr>
+    <tr><td>평소보다 말수가 적음</td><td>영등포: 통화 중 평소와 다른 목소리로 이상을 알아챔</td><td>매일일보 2023-08-08</td></tr>
+    <tr><td>2주 연속 "소량"</td><td>팀이 정한 우선순위 예시</td><td><code>project.md</code> 5-2</td></tr>
+    <tr><td>식욕 변화를 보는 이유</td><td>PHQ-9 4번 문항이 식욕 변화</td><td><code>project.md</code> 2-4 ⑤</td></tr>
+    <tr><td>틀니, 만성질환 칸</td><td>상담지 신체영역 고려사항에 "치아", "만성질환" 체크 칸이 있음</td><td>서식 제4호</td></tr>
+    <tr><td>혼자 병원에 가기 힘듦</td><td>강남: 보호자가 없어 필요한 도움이 늦어진 사례</td><td>브라보 마이 라이프 2025-07-09</td></tr>
+    <tr><td>방문 1회, 전화 2회</td><td>재사정 사례 예시의 일반돌봄 서비스 빈도</td><td>매뉴얼 68쪽</td></tr>
+  </table></div>
+  <ul>
+    <li><b>틀니 때문에 식사가 줄었다는 실제 사례는 찾지 않았어요.</b> 서식의 "치아" 칸과 매뉴얼의 식사기능 판단 기준에서 출발한 가상 설정이에요.</li>
+    <li>매뉴얼의 예시 인물(대구 남구, 경로당을 다니는 어르신)과 겹치지 않도록 지역과 나이를 바꿨어요. 이 견본은 매뉴얼 예시를 옮긴 것이 아니에요.</li>
+    <li>기사는 대부분 지자체·수행기관 보도자료를 옮긴 것이라 독립적으로 검증된 내용이 아니에요.</li>
+  </ul>
+</section>
+
+<footer>실전 AX 프로젝트 · 생활지원사·전담복지사를 돕는 AI 서비스 · 가상 시나리오 견본 (기준 문서는 project.md)</footer>
+
+</div>
+</body>
+</html>
