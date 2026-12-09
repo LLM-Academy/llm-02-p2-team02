@@ -1,0 +1,217 @@
+/* ==========================================================================
+   [서비스 이름] 공통 스타일 — 디자인 시스템 v1 (제안)
+   모든 화면이 함께 쓰는 파일이에요 (app/layout.tsx 에서 불러와요).
+   - 색·글꼴·간격 값은 이 파일이 기준이에요. 값은 여기서만 고쳐요. (담당: UI·UX 권혜림)
+   - 처음 값은 디자인 시스템 v1 제안(권혜림 로컬 디자인 파일)과 같아요.
+   ========================================================================== */
+
+/* 글꼴: Pretendard (무료, SIL OFL). @import 는 파일 맨 위에 있어야 해요.
+   나중에 next/font/local 로 바꾸면 이 줄을 지우고 --font 첫 이름만 맞추면 돼요. */
+@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css");
+
+/* --------------------------------------------------------------------------
+   1. 디자인 토큰 — 색마다 뜻은 하나씩만
+   -------------------------------------------------------------------------- */
+:root {
+  /* 주색: 신뢰감 있는 파랑 — 주 버튼, 선택됨, 링크, 순위 번호 */
+  --brand-50: #EEF3FF;   /* "이유 한 줄" 바탕, 선택된 줄, 역할 배지 */
+  --brand-100: #DCE6FF;  /* 초점 테두리, 옅은 강조 */
+  --brand-500: #2F64F0;  /* 기본 (흰 바탕 대비 5.0:1) */
+  --brand-600: #2251D6;  /* 눌렀을 때·마우스 올렸을 때 */
+  --brand-700: #1A3FA8;  /* 연한 바탕 위 글자 */
+
+  /* 보조색: 청록 — 완료·저장·결정함 "상태" (버튼은 파랑) */
+  --ok-50: #E4F7F1;
+  --ok-500: #12B48A;     /* 점·막대·아이콘 (글자에는 쓰지 않음) */
+  --ok-600: #0A7D61;     /* 글자 */
+
+  /* 주의: 기록에서 나온 신호 — 식사량 "소량", 녹음 중 */
+  --attn-50: #FDEDF0;
+  --attn-500: #E5484D;
+  --attn-600: #C8344D;   /* 글자 */
+
+  /* 미정: 아직 정해지지 않은 자리 전용. 다른 뜻으로 쓰지 않아요. 항상 점선과 함께 */
+  --todo-50: #FFF4E5;
+  --todo-600: #B35900;
+
+  /* 글자·선·바탕 */
+  --ink: #172033;        /* 본문 글자 */
+  --sub: #5A6577;        /* 보조 글자 */
+  --faint: #8A94A6;      /* 아주 옅은 글자 (꼭 읽어야 하는 글에는 쓰지 않음) */
+  --line: #E3E8F0;       /* 구분선, 카드 테두리 */
+  --line-strong: #CBD3DF;/* 버튼·입력칸 테두리 */
+  --bg: #F3F6FB;         /* 페이지 바탕 */
+  --surface: #FFFFFF;    /* 카드 바탕 */
+  --navy: #14213D;       /* 그림자 색 기준 */
+
+  /* 태그 대분류 표시점 (project.md 5-1 확정 4개). 뜻은 항상 글자로 함께 */
+  --cat-meal: #12B48A;   /* 식사량 */
+  --cat-state: #7A6CF0;  /* 상태 */
+  --cat-change: #F0A23B; /* 변화한 점 */
+  --cat-check: #E5484D;  /* 체크해야 할 점 */
+
+  /* 모서리 */
+  --r-sm: 8px;    /* 배지·표 */
+  --r-md: 12px;   /* 버튼·입력칸 */
+  --r-lg: 16px;   /* 카드 */
+  --r-xl: 24px;   /* 큰 판 */
+  --r-pill: 999px;
+
+  /* 그림자 (2단계만) */
+  --sh-1: 0 1px 2px rgba(20,33,61,.06), 0 1px 1px rgba(20,33,61,.04);  /* 카드 */
+  --sh-2: 0 8px 24px rgba(20,33,61,.08), 0 2px 6px rgba(20,33,61,.05); /* 떠 있는 판 */
+
+  /* 간격 (4의 배수) */
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-6: 24px; --sp-8: 32px;
+
+  /* 글꼴·크기 */
+  --font: "Pretendard Variable", "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --fs-caption: 13px;    /* 보조 글, 칸 제목 */
+  --fs-body-pc: 15px;    /* 전담복지사 PC 본문 */
+  --fs-body: 16px;       /* 생활지원사 휴대폰 본문·입력칸 (16 미만이면 iPhone이 확대함) */
+  --fs-title-m: 18px;    /* 휴대폰 화면 제목 */
+  --fs-title: 24px;      /* 페이지 제목 */
+
+  /* 누르는 크기 */
+  --tap: 48px;           /* 휴대폰 버튼 최소 높이 */
+}
+
+/* --------------------------------------------------------------------------
+   2. 기본
+   -------------------------------------------------------------------------- */
+*, *::before, *::after { box-sizing: border-box; min-width: 0; }
+html, body { margin: 0; }
+body {
+  font: var(--fs-body-pc)/1.55 var(--font);
+  color: var(--ink);
+  background: var(--bg);
+  overflow-x: clip;
+  letter-spacing: -.01em;
+  -webkit-font-smoothing: antialiased;
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--brand-100); outline-offset: 2px; }
+.muted { color: var(--sub); font-size: var(--fs-caption); }
+.num { font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* --------------------------------------------------------------------------
+   3. 공통 부품 — 디자인시스템_v1.html "컴포넌트"와 같은 이름
+   -------------------------------------------------------------------------- */
+
+/* 공통 머리글: 로고 자리 · 서비스 이름 자리 · 역할 배지 */
+.brand { display: flex; align-items: center; gap: 10px; }
+.mark {
+  width: 30px; height: 30px; border-radius: 9px; flex: none;
+  background: linear-gradient(135deg, var(--brand-500), #4F86FF);
+  display: grid; place-items: center;
+  box-shadow: 0 2px 6px rgba(47,100,240,.3);
+}
+.name-slot { /* 서비스 이름이 정해지면 이 클래스를 빼고 이름을 넣어요 */
+  border: 1.5px dashed var(--todo-600); background: var(--todo-50); color: var(--todo-600);
+  border-radius: var(--r-sm); padding: 1px 8px; font-weight: 700; font-size: 13.5px; white-space: nowrap;
+}
+.role {
+  font-size: 12px; font-weight: 700; color: var(--brand-700); background: var(--brand-50);
+  border-radius: var(--r-pill); padding: 3px 10px; white-space: nowrap;
+}
+
+/* 버튼: 주 버튼은 한 화면에 하나 */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: var(--tap); padding: 0 16px; border-radius: var(--r-md);
+  border: 1px solid var(--line-strong); background: var(--surface);
+  font-size: var(--fs-body); font-weight: 700; transition: background .15s, border-color .15s;
+}
+.btn:hover { background: var(--bg); }
+.btn.pri { background: var(--brand-500); border-color: var(--brand-500); color: #fff; }
+.btn.pri:hover { background: var(--brand-600); border-color: var(--brand-600); }
+.btn.danger { background: var(--surface); border-color: #F2C4CC; color: var(--attn-600); } /* 맨 아래, 확인 화면 거침 */
+.btn:disabled { background: #EEF1F5; border-color: #EEF1F5; color: var(--faint); cursor: default; }
+.btn.sm { min-height: 40px; font-size: 14px; border-radius: 10px; }
+.ghost {
+  border: 1px solid var(--line-strong); background: var(--surface); border-radius: 10px;
+  padding: 0 12px; min-height: 38px; color: var(--sub); font-size: 13.5px; font-weight: 600;
+}
+.ghost:hover { background: var(--bg); }
+
+/* 칩 (식사량 소량/보통/많음 — 팀 예시 값) */
+.chip {
+  display: inline-flex; align-items: center; min-height: 40px; padding: 0 18px;
+  border-radius: var(--r-pill); border: 1px solid var(--line-strong); background: var(--surface);
+  font-size: 15px; font-weight: 600;
+}
+.chip.on { background: var(--brand-500); border-color: var(--brand-500); color: #fff; }
+.chip.on.attn { background: var(--attn-600); border-color: var(--attn-600); }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* 태그 대분류 이름표 */
+.cat { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-caption); font-weight: 700; color: var(--sub); }
+.cat i { width: 8px; height: 8px; border-radius: 50%; background: var(--brand-500); }
+.cat.meal i { background: var(--cat-meal); }
+.cat.state i { background: var(--cat-state); }
+.cat.change i { background: var(--cat-change); }
+.cat.check i { background: var(--cat-check); }
+
+/* 상태 배지 */
+.badge { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; border-radius: var(--r-pill); padding: 2px 9px; white-space: nowrap; }
+.badge.ok { background: var(--ok-50); color: var(--ok-600); }
+.badge.attn { background: var(--attn-50); color: var(--attn-600); }
+.badge.gray { background: #EEF1F5; color: var(--sub); }
+.badge.brand { background: var(--brand-50); color: var(--brand-700); }
+
+/* 미정 빈자리 — project.md 8절 "미정" 항목에만 */
+.slot, .alert {
+  border: 1.5px dashed var(--todo-600); background: var(--todo-50);
+  border-radius: var(--r-md); padding: 9px 12px;
+}
+.slot { font-size: 15px; }
+.alert { font-size: 13.5px; }
+.slot small, .alert small { display: block; color: var(--todo-600); font-size: 11.5px; font-weight: 700; margin-bottom: 1px; }
+
+/* 이유 한 줄 — 순위·추천 아래에 항상 */
+.why {
+  display: flex; gap: 6px; align-items: flex-start; font-size: 13.5px;
+  background: var(--brand-50); border-radius: var(--r-sm); padding: 6px 10px;
+}
+.why svg { flex: none; margin-top: 3px; }
+
+/* 카드 */
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--sh-1); }
+
+/* 최근 식사량 막대 (색만으로 뜻을 전하지 않도록 이유 글과 함께) */
+.dots { display: inline-flex; gap: 3px; vertical-align: middle; }
+.dots i { width: 12px; height: 6px; border-radius: 3px; background: var(--line-strong); }
+.dots i.lo { background: var(--attn-500); }
+
+/* 칸 제목, 입력칸 */
+.lab { font-size: var(--fs-caption); font-weight: 700; color: var(--sub); margin-bottom: 6px; }
+textarea, input[type="text"], input[type="email"], input[type="password"] {
+  width: 100%; border: 1px solid var(--line-strong); border-radius: var(--r-md);
+  padding: 11px 12px; font: inherit; font-size: var(--fs-body); line-height: 1.5;
+  background: var(--surface); color: var(--ink);
+}
+textarea { min-height: 96px; resize: vertical; }
+textarea:focus, input:focus { border-color: var(--brand-500); outline: 3px solid var(--brand-100); outline-offset: 0; }
+
+/* --------------------------------------------------------------------------
+   4. 페이지 틀
+   -------------------------------------------------------------------------- */
+.app-header {
+  position: sticky; top: 0; z-index: 10;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 16px; min-height: 56px;
+  background: rgba(255,255,255,.94); backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
+}
+.app-header a { color: inherit; text-decoration: none; }
+.page { max-width: 1240px; margin: 0 auto; padding: var(--sp-6) var(--sp-4) 48px; }
+.page.mobile { max-width: 520px; font-size: var(--fs-body); } /* 생활지원사: 휴대폰 1열 */
+.page h1 { font-size: var(--fs-title); line-height: 1.25; letter-spacing: -.03em; margin: 0 0 6px; }
+.stack { display: flex; flex-direction: column; gap: var(--sp-3); }
+.role-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--sp-3); margin-top: var(--sp-6); }
+.role-card { display: block; padding: 20px; color: inherit; text-decoration: none; transition: border-color .15s; }
+.role-card:hover, .role-card:focus-visible { border-color: var(--brand-500); }
+.role-card b { display: block; font-size: 18px; color: var(--brand-600); margin-bottom: 4px; }
