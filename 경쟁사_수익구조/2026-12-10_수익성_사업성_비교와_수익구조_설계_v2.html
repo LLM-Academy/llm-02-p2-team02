@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>수익성·사업성 비교와 수익구조 설계</title>
+<style>
+@page{size:A4;margin:11mm 14mm}
+:root{--ink:#1c2b2d;--sub:#586a6d;--line:#d9e0e1;--soft:#f3f6f6;--us:#00806a;--us-soft:#e2f2ed;--other:#a9b5b8;--loss:#c2500c;--loss-soft:#fbeee5;color-scheme:light}
+*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{margin:0;background:#fff;color:var(--ink);font:14px/1.6 "Noto Sans KR","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:break-word}
+main{max-width:860px;margin:0 auto;padding:36px 24px 60px}
+h1{font-size:29px;line-height:1.3;margin:0 0 6px;letter-spacing:-.02em;font-weight:800}
+h2{font-size:20px;margin:40px 0 4px;letter-spacing:-.01em;font-weight:800;break-after:avoid}
+h3{font-size:15px;margin:22px 0 8px;font-weight:700;break-after:avoid}
+p{margin:0 0 10px}.lead{color:var(--sub);margin-bottom:14px}
+.part{display:inline-block;font-size:12.5px;font-weight:700;padding:2px 10px;border-radius:20px;background:var(--soft);color:var(--sub);margin-right:8px;vertical-align:3px}
+.part.d{background:var(--us);color:#fff}
+/* 흐름 */
+.flow{display:grid;grid-template-columns:1fr 26px 1fr 26px 1.15fr;align-items:stretch;margin:20px 0 6px}
+.flow>div:not(.ar){background:var(--soft);border-radius:10px;padding:15px 16px}
+.flow .go{background:var(--us)!important;color:#fff}
+.flow small{display:block;font-size:12px;font-weight:700;color:var(--sub);margin-bottom:3px}.flow .go small{color:#c9eadf}
+.flow b{display:block;font-size:16px;line-height:1.4;margin-bottom:5px}.flow p{font-size:13px;margin:0;line-height:1.55}
+.ar{display:flex;align-items:center;justify-content:center;color:var(--us);font-size:20px;font-weight:800}
+/* 표 */
+table{width:100%;border-collapse:collapse;font-size:13px;line-height:1.5}
+th{font-size:12px;color:var(--sub);text-align:left;font-weight:700;padding:7px 9px;border-bottom:1.5px solid var(--ink);vertical-align:bottom}
+td{padding:8px 9px;border-bottom:1px solid var(--line);vertical-align:top}
+tr{break-inside:avoid}tr.us td{background:var(--us-soft);font-weight:600}
+td:first-child{font-weight:700}.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{display:block;font-size:11px;color:var(--sub);font-weight:400}
+.lv{display:inline-block;width:30px;text-align:center;border-radius:5px;font-size:12px;font-weight:700;padding:1px 0}
+.h{background:var(--us);color:#fff}.m{background:#cbe5dd;color:#0d4a3e}.l{background:#fff;color:var(--sub);box-shadow:inset 0 0 0 1px var(--other)}.q{color:var(--sub);font-size:12px}
+.lv.w1{background:var(--loss);color:#fff}.lv.w2{background:#f5d9c6;color:#7a3307}
+/* 막대 */
+.bars{margin:8px 0 4px;break-inside:avoid}.bar{display:grid;grid-template-columns:178px 1fr;align-items:center;gap:12px;margin:7px 0;font-size:13px}
+.bar .nm{text-align:right;line-height:1.35}.bar .nm i{font-style:normal;color:var(--sub);font-size:11.5px;font-weight:400;display:block}
+.trk{display:flex;align-items:center;gap:8px}.trk span{height:20px;background:var(--other);border-radius:0 4px 4px 0;flex:none}.bar.us .trk span{background:var(--us)}.bar.us{font-weight:700}
+.trk em{font-style:normal;font-variant-numeric:tabular-nums;white-space:nowrap}
+.note{font-size:12px;color:var(--sub);margin:6px 0 0}
+.take{background:var(--us-soft);border-radius:8px;padding:11px 15px;margin:14px 0 0;break-inside:avoid}.take b{color:#005f4f}
+/* 연결 */
+.link{display:grid;grid-template-columns:1fr 30px 1fr;margin-top:12px}
+.link>div{padding:11px 14px;margin-bottom:7px;break-inside:avoid}.link .a{background:var(--soft);border-radius:8px}.link .b{background:var(--us-soft);border-radius:8px}.link .b b{color:#005f4f}
+.link .x{display:flex;align-items:center;justify-content:center;padding:0;color:var(--us);font-weight:800;font-size:18px}.link .hd{padding:0 2px;margin-bottom:6px;font-size:12px;font-weight:700;color:var(--sub);background:none}
+.link b{display:block}.link span{font-size:12.5px;color:var(--sub);display:block;line-height:1.5}
+/* 돈 흐름 */
+.money{display:block;width:100%;height:auto;margin:10px 0 2px}
+/* 요금표 */
+.price{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:8px}
+.price>div{border:1px solid var(--line);border-radius:10px;padding:13px 14px;break-inside:avoid}.price .pick{border:2px solid var(--us);padding:12px 13px}
+.price h4{margin:0;font-size:13.5px}.price .w{font-size:21px;font-weight:800;letter-spacing:-.02em;margin:4px 0 5px;white-space:nowrap}.price .w small{font-size:12px;font-weight:500;color:var(--sub);letter-spacing:0}.price p{font-size:12px;color:var(--sub);margin:0;line-height:1.5}
+/* 순서 */
+.step{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;counter-reset:s;margin-top:8px;padding:0;list-style:none}
+.step li{border-top:3px solid var(--us);padding:8px 2px 0;break-inside:avoid;font-size:12.5px;color:var(--sub);line-height:1.5}.step li:nth-child(n+3){border-color:var(--other)}
+.step b{display:block;color:var(--ink);font-size:14px}.step u{text-decoration:none;font-weight:700;color:var(--us);font-size:12px}.step li:nth-child(n+3) u{color:var(--sub)}
+/* 누적 */
+.stack{display:flex;gap:2px;height:42px;margin:8px 0 0;font-size:12.5px;font-weight:700}.stack div{display:flex;align-items:center;justify-content:center;white-space:nowrap}
+.cap{display:flex;gap:2px;font-size:12px;color:var(--sub);margin-top:4px}.cap div{text-align:center;line-height:1.4}
+.neg{color:var(--loss);font-weight:700}.pos{color:var(--us);font-weight:700}
+.two{display:grid;grid-template-columns:1.25fr 1fr;gap:26px;align-items:start;break-inside:avoid}
+ol.todo{padding-left:22px;margin:8px 0}ol.todo li{margin-bottom:6px}ol.todo li::marker{font-weight:800;color:var(--us)}
+.src{border-top:1px solid var(--line);margin-top:26px;padding-top:10px;font-size:11.5px;color:var(--sub);line-height:1.6}
+.wrap{overflow-x:auto}
+@media print{main{padding:0;max-width:none}body{font-size:12.2px;line-height:1.52}h1{font-size:26px}.note{margin-top:4px}h2.pb{break-before:page;margin-top:0}h2{margin-top:20px}.flow{margin:14px 0 0}.flow>div:not(.ar){padding:11px 14px!important}.bar{margin:4px 0}.trk span{height:17px}h3{margin:16px 0 6px}.lead{margin-bottom:8px}.take{margin-top:10px;padding:9px 14px}table{font-size:11.4px;line-height:1.42}td{padding:5px 8px}th{padding:5px 8px}.link>div{padding:8px 13px;margin-bottom:5px}.link .hd{padding:0 2px}.price>div{padding:9px 13px}.wrap{overflow:visible}}
+@media(max-width:680px){.flow,.link,.two{grid-template-columns:1fr}.ar,.link .x{transform:rotate(90deg);padding:4px}.price,.step{grid-template-columns:1fr 1fr}.bar{grid-template-columns:112px 1fr}.wrap table{min-width:600px}.link .hd{display:none}}
+</style></head><body><main>
+
+<h1>수익성·사업성 비교와 수익구조 설계</h1>
+<p class="lead">경쟁사가 어떻게 돈을 버는지 비교하고, 거기서 배운 것으로 우리 요금안을 만들었어요. · 2026-12-10</p>
+
+<div class="flow">
+ <div><small>수익성 비교</small><b>사람 수로 받으면 너무 비싸요</b><p>사람 수로 받는 두 곳의 요금을 대구 평균 기관에 넣어 보면 한 달 59만⁠~⁠79만 원이에요.</p></div>
+ <div class="ar">→</div>
+ <div><small>사업성 비교</small><b>실제 계약이 확인된 쪽은 지자체예요</b><p>다만 안부 확인 서비스예요. 방문 기록 도구를 산 곳은 못 찾았어요.</p></div>
+ <div class="ar">→</div>
+ <div class="go"><small>수익구조 설계</small><b>기관 월 89,000원으로 시작해서 구⁠·⁠군 계약으로 키우기</b><p>구⁠·⁠군은 <span style="white-space:nowrap">어르신 1명당 월 300원</span>을 제안해요. 어르신에게는 받지 않아요.</p></div>
+</div>
+
+<h2><span class="part">비교 1</span>수익성: 누구에게 얼마를 받나</h2>
+<p class="lead">경쟁사의 이익은 거의 공개되지 않아서, <b>요금과 받는 방식</b>을 비교했어요.</p>
+<div class="wrap"><table>
+<tr><th style="width:21%">서비스</th><th style="width:19%">돈을 내는 곳</th><th style="width:31%">요금</th><th>받는 방식</th></tr>
+<tr><td>안심하이<span class="tag">멘토님이 말한 곳</span></td><td>돈을 낸 곳을 못 찾음</td><td>공개 안 됨</td><td>"가격은 고민 중" (2025년 7월)</td></tr>
+<tr><td>케어웍스AI<span class="tag">멘토님이 말한 곳</span></td><td>장기요양 기관</td><td>공개 안 됨</td><td>기관 월정액, 1개월 무료</td></tr>
+<tr><td>CaseNet AI<span class="tag">멘토님이 말한 곳</span></td><td>노인보호전문기관</td><td>월 5만 / 9만 / 20만 원</td><td>기관 월정액 + 사용 시간 한도</td></tr>
+<tr><td>안부드림<span class="tag">우리와 가장 비슷함</span></td><td>가족, 기관</td><td>가족 월 6,900원(출시 특가, 정가 9,900원)</td><td>가족 구독, 기관은 3개월 무료 시범</td></tr>
+<tr><td>와플랫 (NHN)</td><td>지자체</td><td>증평군 1,320만 원, 삼척시 1,925만 원</td><td>지자체와 10개월 계약</td></tr>
+<tr><td>케어하자</td><td>장기요양 기관</td><td>이용자 1명당 월 700원(부가세 별도)</td><td>사람 수만큼</td></tr>
+<tr class="us"><td>우리 (설계)</td><td>수행기관, 구⁠·⁠군</td><td>기관 월 89,000원<br>구⁠·⁠군은 어르신 1명당 월 300원</td><td>기관 월정액 → 구⁠·⁠군 일괄 계약</td></tr>
+</table></div>
+
+<h3>대구 평균 기관 1곳에 공개 요금을 넣어 본 한 달 금액</h3>
+<div class="bars">
+<div class="bar"><div class="nm">케어플래너<i>정가 (지금은 무료)</i></div><div class="trk"><span style="width:5.7%"></span><em>60,000원</em></div></div>
+<div class="bar us"><div class="nm">우리<i>기관 월정액</i></div><div class="trk"><span style="width:8.45%"></span><em>89,000원</em></div></div>
+<div class="bar"><div class="nm">CaseNet AI 입문<i>기관 월정액</i></div><div class="trk"><span style="width:8.54%"></span><em>90,000원</em></div></div>
+<div class="bar"><div class="nm">CaseNet AI Pro<i>기관 월정액</i></div><div class="trk"><span style="width:19%"></span><em>200,000원</em></div></div>
+<div class="bar"><div class="nm">케어하자<i>이용자 수만큼</i></div><div class="trk"><span style="width:55.8%"></span><em>약 588,000원</em></div></div>
+<div class="bar"><div class="nm">마음토스<i>개인 요금 × 직원 수</i></div><div class="trk"><span style="width:75%"></span><em>약 790,000원</em></div></div>
+</div>
+<p class="note">생활지원사 약 53명, 어르신 약 764명 기준. 기능이 서로 달라서 요금을 매기는 방식만 비교했어요. 마음토스의 기관 요금은 따로 물어봐야 해서 실제와 다를 수 있어요.</p>
+<div class="take"><b>배운 점</b> 사람 수로 받는 두 곳의 요금을 넣어 보면 우리보다 약 6.6~8.9배 비싸요. 그래서 기관 크기별 월정액으로 받고, 사용 한도를 둬요.</div>
+
+<h2 class="pb"><span class="part">비교 2</span>사업성: 사업으로 오래갈 수 있나</h2>
+<p class="lead">아래 기준으로 매긴 판단이에요. 발표 전에 팀이 한 번 더 확인해 주세요.</p>
+<div class="wrap"><table>
+<tr><th style="width:16%">서비스</th><th style="width:12%">돈 낼 곳이<br>분명한가</th><th style="width:12%">유료 계약이<br>이어졌나</th><th style="width:23%">지금까지 실적</th><th style="width:12%">우리와<br>겹치는 정도</th><th>한 줄 판단</th></tr>
+<tr><td>안심하이</td><td><span class="lv m">중</span></td><td><span class="q">모름</span></td><td>앱을 돈 내고 쓰는 기관을 못 찾음</td><td><span class="lv w1">상</span></td><td>방문 기록과 복지 추천이 겹침</td></tr>
+<tr><td>케어웍스AI</td><td><span class="lv m">중</span></td><td><span class="q">모름</span></td><td>회사가 소개한 후기 4건</td><td><span class="lv w2">중</span></td><td>복지자원 연결이 겹침. 일부 AI는 출시 전</td></tr>
+<tr><td>CaseNet AI</td><td><span class="lv m">중</span></td><td><span class="q">모름</span></td><td>이용 기관 수 비공개</td><td><span class="lv w2">중</span></td><td>요금은 투명하지만 대상 기관이 적음</td></tr>
+<tr><td>안부드림</td><td><span class="lv m">중</span></td><td><span class="q">모름</span></td><td>생활지원사 앱 시범 운영 (2026년 9월~)</td><td><span class="lv w1">상</span></td><td>우리와 가장 비슷하고 먼저 시작함</td></tr>
+<tr><td>와플랫 (NHN)</td><td><span class="lv h">상</span></td><td><span class="lv m">중</span></td><td>2026년 계약 3건, 업무협약 41곳</td><td><span class="lv w2">중</span></td><td>지자체와 계약. 중심은 어르신 안부 확인</td></tr>
+<tr><td>맞춤돌봄케어</td><td><span class="lv m">중</span></td><td><span class="q">모름</span></td><td>인터뷰한 기관이 쓰는 중</td><td><span class="lv w2">중</span></td><td>이미 현장에서 씀. 함께 쓸 방법 찾기</td></tr>
+<tr><td>영국 Magic Notes</td><td><span class="lv h">상</span></td><td><span class="lv m">중</span></td><td>한 지역에서 1,800명 이상에게 보급</td><td><span class="lv w2">중</span></td><td>지방정부가 사고 현장이 쓰는 방식</td></tr>
+<tr class=us><td>우리</td><td><span class="lv m">중</span></td><td><span class="q">모름</span></td><td>돈을 낸 곳도, 시험한 곳도 아직 없음</td><td>—</td><td>기관이 예산으로 낼 수 있는지 확인이 먼저</td></tr>
+</table></div>
+<p class="note"><b>돈 낼 곳</b> 상: 돈을 낸 곳을 확인함 · 중: 팔 곳은 있지만 확인 못 함 &nbsp;/&nbsp; <b>유료 계약</b> 상: 다시 계약함 · 중: 첫 계약만 확인 &nbsp;/&nbsp; <b>겹침</b> 상: 핵심 기능이 여럿 겹침 · 중: 일부 겹침</p>
+<div class="take"><b>배운 점</b> 돈을 낸 것이 확인된 곳은 지자체(지방정부)와 계약한 서비스뿐이었어요. 시험한 뒤 유료로 이어졌는지 모르는 곳이 많아서, 우리는 처음부터 유료로 바꿀 때를 정해야 해요.</div>
+
+<h3>장점과 단점</h3>
+<div class="wrap"><table>
+<tr><th style="width:17%">서비스</th><th style="width:29%">장점</th><th style="width:27%">단점</th><th>우리와 다른 점</th></tr>
+<tr><td>안심하이</td><td>어르신 말투에 맞춘 음성 인식, 외부 AI를 안 쓴다고 설명</td><td>요금을 알 수 없음</td><td>어르신과의 대화도 녹음함</td></tr>
+<tr><td>케어웍스AI</td><td>돌봄 센터를 직접 운영한 경험</td><td>일부 AI가 아직 출시 전</td><td>장기요양 기관이 중심</td></tr>
+<tr><td>CaseNet AI</td><td>요금이 공개됨, 직원 수와 상관없음</td><td>정보가 해외 서버를 거침</td><td>노인 학대 사건을 다룸</td></tr>
+<tr><td>안부드림</td><td>말로 기록하고 먼저 볼 어르신을 알려 줌</td><td>어르신이 앱을 깔아야 함</td><td>어르신과의 AI 통화가 중심</td></tr>
+<tr><td>와플랫 (NHN)</td><td>큰 회사, 업무협약이 많음</td><td>어르신에게 스마트폰이 있어야 함</td><td>어르신이 앱과 AI를 직접 씀</td></tr>
+<tr class="us"><td>우리</td><td>어르신이 새로 배울 것이 없음</td><td>지금 만든 것은 음성 기록뿐, 해외 AI를 씀</td><td>방문 메모로 시작. 우선순위·대구 복지자원은 앞으로 만들 것</td></tr>
+</table></div>
+
+<h3>지자체가 계약한 금액 (참고)</h3>
+<p>나라장터에서 2026년 AI 안부·돌봄 계약 43건을 모았더니 <b>가운데 값이 1,452만 원</b>이었어요(세는 방법에 따라 약 1,300만~2,400만 원). 대구 수성구는 7,260만 원, 군위군은 약 1,091만 원이에요.</p>
+<p class="note">안부 전화·스피커 계약이라 우리와 다른 서비스예요. 우리 요금이 적당하다는 증거로는 쓸 수 없어요.</p>
+
+<h2 class="pb"><span class="part d">연결</span>비교에서 배운 것 → 우리 설계</h2>
+<div class="link">
+<div class="hd">비교에서 본 것</div><div></div><div class="hd">그래서 이렇게 정했어요</div>
+<div class="a"><b>사람 수로 받으면 약 6.6~8.9배 비쌈</b><span>케어하자, 마음토스</span></div><div class="x">→</div><div class="b"><b>기관 크기별 월정액 받기</b><span>직원이 늘어도 요금제 안에서는 그대로</span></div>
+<div class="a"><b>상담 기록 AI의 월정액이 9만 원</b><span>CaseNet AI 입문. 쓰는 양은 우리와 다름</span></div><div class="x">→</div><div class="b"><b>보통 기관은 월 89,000원</b><span>시험해 볼 가격. 기관에 물어봐야 함</span></div>
+<div class="a"><b>정액제에는 사용 한도가 있음</b><span>CaseNet AI, 영국 Magic Notes</span></div><div class="x">→</div><div class="b"><b>한 달 기록 5,000건까지</b><span>넘으면 1건에 20원. 기록이 길어지면 손해라 다시 재기</span></div>
+<div class="a"><b>실제 계약이 확인된 쪽은 지자체</b><span>와플랫, 나라장터 계약 43건</span></div><div class="x">→</div><div class="b"><b>구⁠·⁠군 일괄 계약 만들기</b><span>어르신 1명당 월 300원 제안. 살 뜻이 있는지 확인</span></div>
+<div class="a"><b>시험 뒤 유료 계약을 못 찾은 곳이 있음</b><span>안심하이, 맑은동네</span></div><div class="x">→</div><div class="b"><b>무료는 우선 1개월, 유료 날짜를 먼저 정하기</b><span>안부드림은 3개월 무료라 기간은 더 의논하기</span></div>
+</div>
+
+<h2><span class="part d">설계</span>우리 수익구조</h2>
+<h3>돈은 이렇게 움직여요</h3>
+<svg class="money" viewBox="0 0 820 168" role="img" aria-label="수행기관과 구⁠·⁠군이 우리 서비스에 돈을 내고, 생활지원사와 어르신은 무료로 이용한다" font-family="Noto Sans KR,Malgun Gothic,sans-serif">
+<defs><marker id="p" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#00806a"/></marker><marker id="g" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#8a989b"/></marker></defs>
+<g fill="#f3f6f6"><rect x="1" y="8" width="190" height="62" rx="10"/><rect x="1" y="98" width="190" height="62" rx="10"/><rect x="629" y="8" width="190" height="62" rx="10"/><rect x="629" y="98" width="190" height="62" rx="10"/></g>
+<rect x="335" y="44" width="150" height="80" rx="10" fill="#00806a"/>
+<g text-anchor="middle" font-size="15" font-weight="700" fill="#1c2b2d"><text x="96" y="36">수행기관</text><text x="96" y="126">구⁠·⁠군</text><text x="724" y="36">생활지원사·복지사</text><text x="724" y="126">어르신</text><text x="410" y="90" fill="#fff" font-size="16">우리 서비스</text></g>
+<g text-anchor="middle" font-size="12.5" fill="#586a6d"><text x="96" y="56">처음 파는 곳</text><text x="96" y="146">계약하면 기관은 안 냄</text><text x="724" y="56">무료로 씀</text><text x="724" y="146">돈을 안 냄</text></g>
+<g fill="none" stroke-width="2.5"><path d="M196 39C260 39 280 66 329 68" stroke="#00806a" marker-end="url(#p)"/><path d="M196 129C260 129 280 102 329 100" stroke="#00806a" marker-end="url(#p)"/><g stroke="#8a989b" stroke-dasharray="5 4" stroke-width="2"><path d="M489 68C540 66 560 39 623 39" marker-end="url(#g)"/><path d="M724 72V94" marker-end="url(#g)"/></g></g>
+<g font-size="13" font-weight="700" fill="#005f4f" text-anchor="middle"><text x="268" y="32">월 89,000원</text><text x="268" y="150">어르신 1명당 월 300원</text></g><text x="552" y="32" font-size="12.5" fill="#586a6d" text-anchor="middle">기록·알림</text><text x="735" y="88" font-size="12.5" fill="#586a6d">돌봄</text>
+</svg>
+
+<h3>요금표</h3>
+<div class="price">
+<div><h4>작은 기관</h4><div class="w">49,000원<small> /월</small></div><p>생활지원사 20명까지<br>기록 2,000건</p></div>
+<div class="pick"><h4>보통 기관</h4><div class="w">89,000원<small> /월</small></div><p>생활지원사 60명까지<br>기록 5,000건</p></div>
+<div><h4>큰 기관</h4><div class="w">169,000원<small> /월</small></div><p>생활지원사 100명까지<br>기록 10,000건</p></div>
+<div class="pick"><h4>구⁠·⁠군 일괄</h4><div class="w">300원<small> /어르신·월</small></div><p>구⁠·⁠군의 모든 기관<br>평균 1년 약 1,222만 원</p></div>
+</div>
+<p class="note">부가세 포함. 모든 기관은 1개월 무료로 먼저 써 봐요. 요금은 모두 우리가 정한 값이라 구청과 기관에 물어봐야 해요.</p>
+<div class="take"><b>더 의논할 것</b> 구⁠·⁠군 요금을 기관 1곳으로 나누면 월 약 229,000원이라 기관 구독보다 약 2.6배 비싸요. 구 전체를 보는 화면과 교육이 들어 있지만, 구청이 "왜 더 비싼가요?"라고 물을 수 있어요.</div>
+
+<h3>돈을 버는 순서</h3>
+<ol class="step">
+<li><u>1단계 · 시범 뒤 바로</u><b>기관 월 구독</b>효과를 먼저 보여 줘요</li>
+<li><u>2단계 · 2~3년 차</u><b>구⁠·⁠군 일괄 계약</b>이익이 가장 커요</li>
+<li><u>함께</u><b>도입 교육</b>1회 20만 원, 보조 수입이에요</li>
+<li><u>3년 차 이후</u><b>방문요양·아동 돌봄</b>대구 40곳 중 13곳이 방문요양도 해요(2024년 목록)</li>
+</ol>
+
+<h2 class="pb"><span class="part d">결과</span>이렇게 하면 돈이 되나</h2>
+<h3>기관 1곳에서 한 달에 남는 돈 (89,000원을 받으면)</h3>
+<p class="note" style="margin:-4px 0 0">부가세와 AI 사용료만 뺀 금액이에요. 서버비·영업비·급여는 아직 빼지 않았어요.</p>
+<div class="stack"><div style="flex:8091;background:#e6ebec"></div><div style="flex:62072;background:var(--other)">AI 사용료 62,072원</div><div style="flex:18837;background:var(--us);color:#fff">남는 돈 18,837원</div></div>
+<div class="cap"><div style="flex:8091">부가세<br>8,091원</div><div style="flex:62072"></div><div style="flex:18837">부가세 뺀 금액의 23%</div></div>
+<p class="note">음성 인식을 제미나이로 바꾸면 남는 돈이 38,680원(48%)이 될 것으로 계산했어요. 한국어 정확도는 아직 시험하지 않았어요.</p>
+
+<div class="two" style="margin-top:20px">
+<div><h3 style="margin-top:0;margin-bottom:0">3년 차 1년 손익</h3><p class="note" style="margin:0">단위는 원, 부가세 뺀 금액</p>
+<table><tr><th></th><th class="n">보수</th><th class="n">기준</th><th class="n">낙관</th></tr>
+<tr><td>따로 구독하는 대구 기관</td><td class="n">3곳</td><td class="n">6곳</td><td class="n">6곳</td></tr>
+<tr><td>계약한 구⁠·⁠군</td><td class="n">0곳</td><td class="n">1곳</td><td class="n">4곳</td></tr>
+<tr><td>대구 밖·다른 분야</td><td class="n">0곳</td><td class="n">0곳</td><td class="n">30곳</td></tr>
+<tr><td>매출</td><td class="n">364만</td><td class="n"><b>1,802만</b></td><td class="n">8,211만</td></tr>
+<tr><td>이익 <span class="q">급여 없이</span></td><td class="n neg">−563만</td><td class="n pos">+572만</td><td class="n pos">+5,852만</td></tr>
+<tr><td>이익 <span class="q">1명 급여 포함</span></td><td class="n neg">−4,163만</td><td class="n neg">−3,028만</td><td class="n pos">+2,252만</td></tr></table>
+<p class="note">보안 인증과 개인정보 점검 비용은 아직 몰라서 넣지 않았어요.</p></div>
+<div><h3 style="margin-top:0;margin-bottom:0">구⁠·⁠군 계약 수에 따른 3년 차 이익</h3><p class="note" style="margin:0 0 8px">기준 가정, 급여를 빼기 전</p>
+<svg viewBox="0 0 320 222" width="100%" role="img" aria-label="구⁠·⁠군 계약이 0곳이면 185만 원 적자, 1곳이면 572만 원 이익, 2곳이면 1,329만 원 이익" font-family="Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle">
+<g><path d="M38 158h64v15.5a4 4 0 0 1-4 4h-56a4 4 0 0 1-4-4z" fill="#c2500c"/><path d="M128 158v-56.1a4 4 0 0 1 4-4h56a4 4 0 0 1 4 4v56.1z" fill="#00806a"/><path d="M218 158v-135.5a4 4 0 0 1 4-4h56a4 4 0 0 1 4 4v135.5z" fill="#00806a"/></g>
+<path d="M20 158H300" stroke="#586a6d"/>
+<g font-size="13.5" font-weight="700" fill="#1c2b2d"><text x="70" y="193">−185만 원</text><text x="160" y="91">+572만 원</text><text x="250" y="12">+1,329만 원</text></g>
+<g font-size="13" fill="#586a6d"><text x="70" y="214">0곳</text><text x="160" y="214">1곳</text><text x="250" y="214">2곳</text></g></svg>
+</div>
+</div>
+<div class="take"><b>결론</b> 기관 6곳이 구독하고 구⁠·⁠군 1곳과 계약하면 급여를 빼기 전 572만 원이 남아요. 하지만 전업 1명 급여까지 주면 3,028만 원 적자예요. 구⁠·⁠군 계약만으로 급여를 주려면 <b>평균 크기의 구⁠·⁠군 6곳</b>이 필요해요.</div>
+
+<h3>가장 먼저 확인할 것 3가지</h3>
+<ol class="todo">
+<li><b>기관이 운영비로 구독료를 낼 수 있나요?</b> 안 되면 기관 구독을 팔기 어려워요. → 구청 노인복지과</li>
+<li><b>어르신 1명당 월 300원이 괜찮나요?</b> 우리가 정한 값 중 이익에 가장 큰 영향을 줘요. → 구청 담당자</li>
+<li><b>월 89,000원이면 쓰시겠어요?</b> 아직 우리가 정한 값이에요. → 인터뷰 기관</li>
+</ol>
+
+<h3>심사위원이 물어볼 만한 3가지</h3>
+<table><tr><th style="width:34%">질문</th><th>답</th></tr>
+<tr><td>구청이 안부 전화에 돈을 쓴 것과 기록 도구가 무슨 상관인가요?</td><td>참고 사례예요. 저희와 같은 기록 도구의 유료 계약은 찾지 못했어요. 구청에 살 뜻과 쓸 수 있는 예산부터 물어볼 계획이에요.</td></tr>
+<tr><td>무료 도구도 있는데 왜 월 89,000원을 내나요?</td><td>시험해 볼 가격이에요. 기록 시간이 얼마나 줄어드는지 시범에서 재고, 그 결과로 기관에 낼 뜻을 묻겠습니다.</td></tr>
+<tr><td>운영할 사람 급여는 어디서 나오나요?</td><td>기준대로면 급여까지는 못 줘요. 그래서 구⁠·⁠군 계약과 방문요양 확장이 꼭 필요해요.</td></tr></table>
+<p class="src"><b>숫자를 볼 때</b> 경쟁사 요금과 계약 금액은 공개 자료에서 봤어요. 우리 요금·이용 기관 수·손익은 가정으로 계산한 값이에요.<br><b>출처</b> 각 회사 홈페이지(casenetai.kr, careworks.co.kr, anbudream.com, carehaja.com, mindthos.com, careplanner.ai.kr), IT동아·동아일보 안심하이 기사, 나라장터 계약현황(2026-12-10 조회), 공공데이터 대구 수행기관 목록(2024-04). 자세한 출처와 계산은 「경쟁사_수익구조_사업성_v5.md」와 「경쟁사_수익구조_계산_v5.xlsx」에 있어요.</p>
+</main></body></html>
