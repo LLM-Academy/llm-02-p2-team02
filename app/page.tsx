@@ -13,11 +13,11 @@ export default function Home() {
         <div className="role-cards">
           <Link href="/caregiver" className="card role-card">
             <b>생활지원사 →</b>
-            <span className="muted">휴대폰 화면 · 방문 후 30초 음성 메모, 업무일지 초안</span>
+            <span className="muted">휴대폰 화면 · 방문 후 메모(말하기·글), 이유 묻기, 업무일지 초안</span>
           </Link>
           <Link href="/social-worker" className="card role-card">
             <b>전담복지사 →</b>
-            <span className="muted">PC 화면 · 이번 주 먼저 챙길 어르신, 연계 추천</span>
+            <span className="muted">PC 화면 · 긴급, 오늘의 목록, 어르신 상세, 연계 추천</span>
           </Link>
         </div>
       </main>

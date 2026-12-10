@@ -1,20 +1,18 @@
 import type { Metadata } from "next";
 import AppHeader from "@/components/AppHeader";
+import CaregiverApp from "./CaregiverApp";
 
 export const metadata: Metadata = { title: "생활지원사 · [서비스 이름]" };
 
 // 생활지원사 페이지 (주소: /caregiver) — 휴대폰 1열이 기본이에요.
-// 화면 흐름: 담당 어르신 목록 → 음성 메모 → 결과 확인 → 업무일지 초안 → 기록 보기 (project.md 5-1)
+// 화면 흐름 (시연 데모 v4): 담당 어르신 목록 → 메모(말하기·글) → 이유 묻기 → 저장 전 확인 → 기록 보기
+// 데이터·AI 결과는 lib/api.ts 를 거쳐요 (지금은 예시 결과, USE_MOCK).
 export default function CaregiverPage() {
   return (
     <>
-      <AppHeader role="생활지원사" />
-      <main className="page mobile stack">
-        <h1>담당 어르신</h1>
-        <div className="slot">
-          <small>만드는 중</small>
-          이 자리에 담당 어르신 목록이 들어가요. 화면 구성은 시연 데모 v2를 따라요.
-        </div>
+      <AppHeader role="생활지원사" right="가상 데이터" />
+      <main>
+        <CaregiverApp />
       </main>
     </>
   );
