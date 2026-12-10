@@ -1,0 +1,26 @@
+{
+  "name": "voice-record-agent",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev -H 127.0.0.1",
+    "build": "next build",
+    "start": "next start -H 127.0.0.1",
+    "sample": "node --env-file=.env.local scripts/sample.ts",
+    "connect": "node scripts/connect.mjs",
+    "db": "node scripts/db.mjs",
+    "test": "node --test \"tests/*.test.ts\""
+  },
+  "dependencies": {
+    "next": "16.5.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "typescript": "^5"
+  }
+}

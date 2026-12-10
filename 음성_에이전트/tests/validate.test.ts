@@ -1,0 +1,160 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import type { TagConfig } from "../lib/tags.ts";
+import { validate } from "../lib/validate.ts";
+import { buildPrompt, buildSchema } from "../lib/prompt.ts";
+
+const load = (): TagConfig => JSON.parse(readFileSync(new URL("../config/tags.json", import.meta.url), "utf8"));
+const elder = JSON.parse(readFileSync(new URL("../data/E-001.json", import.meta.url), "utf8"));
+const tags = load();
+const memo12: string = elder.견본_방문[11].메모;
+const empty = { 식사량: [], 상태: [], 변화한_점: [], 체크해야_할_점: [], 업무내용: "" };
+
+test("말하지 않은 항목은 모두 '언급 없음'", () => {
+  const { result, issues } = validate(empty, "별일 없었어요.", tags);
+  assert.equal(Object.keys(result.상태).length, 9);
+  for (const v of Object.values(result.상태)) assert.equal(v.값, "언급 없음");
+  assert.equal(result.식사량.양.값, "언급 없음");
+  assert.equal(result.상태["거동·낙상"].추가칸!.낙상.값, "언급 없음");
+  assert.deepEqual(issues, []);
+});
+
+test("12주 예시(태그 문서 7절)는 문제없이 통과", () => {
+  const { result, issues } = validate({
+    ...empty,
+    식사량: [{ 칸: "양", 값: "소량", 근거: "죽 몇 숟갈 드시고 그대로 두셨고" }],
+    상태: [{ 소분류: "식사기능·치아", 값: "나쁨", 근거: "김장김치도 못 씹겠다고 하세요", 문항: ["P-2"] }],
+  }, memo12, tags);
+  assert.equal(result.식사량.양.값, "소량");
+  assert.deepEqual(result.상태["식사기능·치아"], { 값: "나쁨", 근거: "김장김치도 못 씹겠다고 하세요", 문항: ["P-2"] });
+  assert.deepEqual(issues, []);
+});
+
+test("근거가 메모에 없으면 '확인 필요'", () => {
+  const { result } = validate({ ...empty, 상태: [{ 소분류: "복약", 값: "양호", 근거: "약을 잘 드셨어요", 문항: [] }] }, memo12, tags);
+  assert.equal(result.상태.복약.확인필요, true);
+});
+
+test("근거의 띄어쓰기·문장부호 차이는 봐준다", () => {
+  const { result } = validate({ ...empty, 상태: [{ 소분류: "복약", 값: "주의", 근거: " \"약 봉지가 이틀치 그대로 남아 있었습니다.\" ", 문항: [] }] }, memo12, tags);
+  assert.equal(result.상태.복약.확인필요, undefined);
+});
+
+test("모르는 소분류와 값은 빼고 문제로 알린다", () => {
+  const { result, issues } = validate({ ...empty, 상태: [
+    { 소분류: "수면", 값: "주의", 근거: "누워 계셨어요", 문항: [] },
+    { 소분류: "복약", 값: "매우 나쁨", 근거: "누워 계셨어요", 문항: [] },
+  ] }, memo12, tags);
+  assert.equal("수면" in result.상태, false);
+  assert.equal(result.상태.복약.값, "언급 없음");
+  assert.equal(issues.length, 2);
+});
+
+test("그 소분류에 허용되지 않은 문항은 뺀다", () => {
+  const { result } = validate({ ...empty, 상태: [{ 소분류: "통증·질병", 값: "주의", 근거: "누워 계셨어요", 문항: ["P-7", "M-1"] }] }, memo12, tags);
+  assert.deepEqual(result.상태["통증·질병"].문항, ["P-7"]);
+});
+
+test("같은 소분류를 두 번 답하면 더 걱정되는 쪽을 남긴다", () => {
+  const { result } = validate({ ...empty, 상태: [
+    { 소분류: "통증·질병", 값: "나쁨", 근거: "누워 계셨어요", 문항: [] },
+    { 소분류: "통증·질병", 값: "양호", 근거: "누워 계셨어요", 문항: [] },
+  ] }, memo12, tags);
+  assert.equal(result.상태["통증·질병"].값, "나쁨");
+});
+
+test("긴급이 붙으면 누가는 전담복지사 보고", () => {
+  const memo = "화장실에서 넘어져서 팔이 부러지셨어요.";
+  const { result } = validate({ ...empty, 체크해야_할_점: [
+    { 항목: "거동·낙상", 할_일: "병원 확인", 누가: "다음 방문 확인", 긴급: ["사고(부상·입원)"], 근거: memo },
+  ] }, memo, tags);
+  assert.equal(result.체크해야_할_점[0].누가, "전담복지사 보고");
+});
+
+test("AI가 붙이지 않기로 한 긴급(연락 두절)은 빼고 알린다", () => {
+  const memo = "전화를 안 받으셨어요.";
+  const { result, issues } = validate({ ...empty, 체크해야_할_점: [
+    { 항목: "사회관계", 할_일: "다시 전화", 누가: "다음 방문 확인", 긴급: ["연락 두절"], 근거: memo },
+  ] }, memo, tags);
+  assert.deepEqual(result.체크해야_할_점[0].긴급, []);
+  assert.equal(issues.length, 1);
+});
+
+test("AI가 놓친 위험한 낱말은 긴급 확인으로 알린다", () => {
+  assert.deepEqual(validate(empty, "자꾸 죽고 싶다고 하세요.", tags).urgentHints, ["자살 관련 표현·시도"]);
+});
+
+test("평범한 말은 긴급 확인에 걸리지 않는다", () => {
+  for (const m of ["목욕을 도와 드렸어요.", "독감 주사를 맞으셨대요.", "죽을 조금 드셨어요.", ...elder.견본_방문.map((v: { 메모: string }) => v.메모)])
+    assert.deepEqual(validate(empty, m, tags).urgentHints, [], m);
+});
+
+test("AI가 이미 붙인 긴급은 다시 알리지 않는다", () => {
+  const memo = "자꾸 죽고 싶다고 하세요.";
+  const { urgentHints } = validate({ ...empty, 체크해야_할_점: [
+    { 항목: "기분·정서", 할_일: "즉시 확인", 누가: "전담복지사 보고", 긴급: ["자살 관련 표현·시도"], 근거: memo },
+  ] }, memo, tags);
+  assert.deepEqual(urgentHints, []);
+});
+
+test("메모에 없는 이유는 지우고 '모름'으로", () => {
+  const { result } = validate({ ...empty, 변화한_점: [
+    { 항목: "식사량", 방향: "나빠짐", 내용: "줄어듦", 근거: "죽 몇 숟갈 드시고 그대로 두셨고", 이유: [], 이유_원문: "입맛이 없으셔서" },
+  ] }, memo12, tags);
+  assert.equal(result.변화한_점[0].이유_원문, "");
+  assert.deepEqual(result.변화한_점[0].이유, ["모름"]);
+});
+
+test("이유 보기가 없는 항목에 이유 문장이 있으면 '기타'", () => {
+  const memo = "경로당에 안 가셨대요. 추워서 그렇다고 하시네요.";
+  const { result } = validate({ ...empty, 변화한_점: [
+    { 항목: "사회관계", 방향: "나빠짐", 내용: "경로당 안 감", 근거: "경로당에 안 가셨대요", 이유: ["모름"], 이유_원문: "추워서 그렇다고 하시네요" },
+  ] }, memo, tags);
+  assert.deepEqual(result.변화한_점[0].이유, ["기타"]);
+});
+
+test("AI 답이 이상한 모양이어도 멈추지 않는다", () => {
+  for (const raw of [null, "글", [], { 상태: "x" }, { 상태: [null, 1] }])
+    assert.equal(validate(raw, "메모", tags).result.식사량.양.값, "언급 없음");
+});
+
+test("tags.json에 소분류를 더하면 코드를 안 고쳐도 나온다", () => {
+  const t = load();
+  t.상태.소분류.push({ 이름: "수면", 예: "잠을 못 주무심", 문항: [], 추가칸: [{ 이름: "낮잠", 뜻: "낮잠", 값: [{ 값: "있음", 뜻: "잤음" }] }] });
+  assert.match(JSON.stringify(buildSchema(t)), /수면[^]*낮잠|낮잠[^]*수면/);
+  assert.match(buildPrompt(t, { memo: "m", usual: [], history: [], visitDate: "2026-12-15" }).system, /수면/);
+  const { result } = validate({ ...empty, 상태: [{ 소분류: "수면", 값: "주의", 근거: "잠을 못 주무셨대요", 문항: [], 추가칸: [{ 이름: "낮잠", 값: "있음", 근거: "잠을 못 주무셨대요" }] }] }, "잠을 못 주무셨대요", t);
+  assert.equal(result.상태.수면.값, "주의");
+  assert.equal(result.상태.수면.추가칸!.낮잠.값, "있음");
+});
+
+test("지시문에 메모·평소 정보·지난 기록이 들어간다", () => {
+  const { user } = buildPrompt(tags, { memo: "오늘 메모", usual: ["세 끼 드심"], history: [{ 방문일: "2026-12-08", 메모: "지난 메모" }], visitDate: "2026-12-15" });
+  for (const s of ["오늘 메모", "세 끼 드심", "2026-12-08", "지난 메모"]) assert.ok(user.includes(s));
+});
+
+test("근거가 그 칸과 상관없는 말이면 '언급 없음' (별일 없음 → 식사 보통)", () => {
+  const { result, issues } = validate({ ...empty, 식사량: [
+    { 칸: "양", 값: "보통", 근거: "별일 없었어요." }, { 칸: "끼니", 값: "거르지 않음", 근거: "별일 없었어요." },
+  ] }, "별일 없었어요.", tags);
+  assert.equal(result.식사량.양.값, "언급 없음");
+  assert.equal(result.식사량.끼니.값, "언급 없음");
+  assert.equal(issues.length, 2);
+});
+
+test("넘어졌다는 말이 없으면 낙상 '없음'이라고 단정하지 않는다", () => {
+  const row = { 소분류: "거동·낙상", 값: "주의", 근거: "기운이 없으셔서 누워 계셨어요", 문항: ["P-4"] };
+  const { result } = validate({ ...empty, 상태: [{ ...row, 추가칸: [{ 이름: "낙상", 값: "없음", 근거: "혼자 가기 힘들다고 하십니다" }] }] }, memo12, tags);
+  assert.equal(result.상태["거동·낙상"].추가칸!.낙상.값, "언급 없음");
+  const memo = "안 넘어지셨대요. " + memo12;
+  const said = validate({ ...empty, 상태: [{ ...row, 추가칸: [{ 이름: "낙상", 값: "없음", 근거: "안 넘어지셨대요" }] }] }, memo, tags);
+  assert.equal(said.result.상태["거동·낙상"].추가칸!.낙상.값, "없음");
+});
+
+test("약 이야기가 없으면 복약을 붙이지 않는다", () => {
+  const memo2: string = elder.견본_방문[1].메모;
+  const { result, issues } = validate({ ...empty, 상태: [{ 소분류: "복약", 값: "양호", 근거: "아침은 된장찌개 끓여서 드셨고", 문항: [] }] }, memo2, tags);
+  assert.equal(result.상태.복약.값, "언급 없음");
+  assert.equal(issues.length, 1);
+});

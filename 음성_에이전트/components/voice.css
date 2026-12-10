@@ -1,0 +1,32 @@
+/* 음성 기록 화면에만 쓰는 스타일. 다른 화면에 번지지 않게 .voice-agent 안에만 적용돼요. 색·간격 값은 globals.css 것을 써요. */
+.voice-agent {
+  h2 { font-size: var(--fs-title-m); margin: 0; }
+  .panel { padding: var(--sp-4); display: flex; flex-direction: column; gap: var(--sp-3); }
+  .row { display: flex; gap: var(--sp-2); align-items: center; flex-wrap: wrap; }
+  .row.between { justify-content: space-between; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); }
+  select, input[type="date"] {
+    width: 100%; min-height: var(--tap); border: 1px solid var(--line-strong); border-radius: var(--r-md);
+    padding: 0 12px; font: inherit; font-size: var(--fs-body); background: var(--surface); color: var(--ink);
+  }
+  label.field { display: block; }
+  label.field > span { display: block; font-size: var(--fs-caption); font-weight: 700; color: var(--sub); margin-bottom: 6px; }
+  .chip { font-family: inherit; min-height: 44px; padding: 0 13px; }
+  .chip.none.on { background: var(--sub); border-color: var(--sub); }
+  .mic { min-height: 64px; width: 100%; font-size: 18px; }
+  .mic.on { background: var(--attn-600); border-color: var(--attn-600); color: #fff; }
+  .mic.on:hover { background: var(--attn-600); border-color: var(--attn-600); }
+  .error { background: var(--attn-50); color: var(--attn-600); border-radius: var(--r-md); padding: 12px; font-weight: 600; }
+  .notice { background: var(--brand-50); color: var(--brand-700); border-radius: var(--r-md); padding: 12px; font-size: 14px; }
+  .urgent { background: var(--attn-600); color: #fff; border-radius: var(--r-lg); padding: var(--sp-4); }
+  .urgent b { font-size: 18px; display: block; }
+  .urgent ul { margin: 6px 0 0; padding-left: 20px; }
+  .tagrow { display: flex; flex-direction: column; gap: var(--sp-2); padding-top: var(--sp-3); border-top: 1px solid var(--line); }
+  .tagrow:first-of-type { border-top: 0; padding-top: 0; }
+  .quote { margin: 0; padding-left: 10px; border-left: 3px solid var(--line-strong); color: var(--sub); font-size: 14px; }
+  .saved { background: var(--ok-50); color: var(--ok-600); border-radius: var(--r-lg); padding: var(--sp-4); font-weight: 600; }
+  details > summary { cursor: pointer; color: var(--sub); font-size: 14px; min-height: 44px; display: flex; align-items: center; }
+  .tagrow textarea { min-height: 0; }
+  details.panel > .tagrow:first-of-type { margin-top: var(--sp-2); }
+  .plain { display: contents; }
+}
