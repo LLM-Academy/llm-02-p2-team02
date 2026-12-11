@@ -181,9 +181,11 @@ export function validate(raw: unknown, memo: string, tags: TagConfig): Validated
   }
 
   // 만나지 못했으면 다시 연락할 일을 남겨요
-  const whom = tags.통화_상대.값.find((d) => d.값 === text(answer.통화_상대))?.값 ?? tags.통화_상대.값[0].값;
+  const { 연락_안됨: missed, 만난_낱말: metWords, 값: people } = tags.통화_상대;
+  const said = people.find((d) => d.값 === text(answer.통화_상대))?.값 ?? people[0].값;
+  const whom = said === missed && metWords.some((w) => memo.includes(w)) ? people[0].값 : said;
   const own = { 긴급: [], 신호: "", 비교한_기록: "", 소식: "" };
-  if (whom === tags.통화_상대.연락_안됨 && !checks.some((c) => c.할_일.includes("다시 연락")))
+  if (whom === missed && !checks.some((c) => c.할_일.includes("다시 연락")))
     checks.push({ ...own, 항목: cfg.그밖_항목, 할_일: tags.통화_상대.연락_안되면_할일, 누가: cfg.누가[0].값, 근거: "" });
 
   // 상태가 "나쁨"이면 전담복지사 보고가 꼭 있어야 해요

@@ -13,7 +13,8 @@ export type TagConfig = {
   버전: string;
   공통_규칙: string[];
   비어있을때: string;
-  통화_상대: { 값: ValueDef[]; 연락_안됨: string; 연락_안되면_할일: string };
+  /** 메모에 만난_낱말이 있으면 AI가 "연락 안 됨"이라고 해도 어르신을 만난 것으로 봐요 */
+  통화_상대: { 값: ValueDef[]; 연락_안됨: string; 만난_낱말: string[]; 연락_안되면_할일: string };
   식사량: {
     칸: FieldDef[]; 규칙: string[];
     /** 드셨다는 말만 있고 양이 안 나오면 양을 "보통"으로 채워요. 덜 드셨다는 낱말이 있으면 채우지 않아요 */

@@ -201,6 +201,19 @@ test("연락이 안 됐으면 다시 연락할 일을 남기고, 통화 상대�
   assert.equal(validate(empty, "메모", tags).result.통화_상대, "본인");
 });
 
+test("전화를 안 받아 찾아가서 만났으면 다시 연락할 일을 남기지 않는다", () => {
+  const run = (memo: string) => { const { result } = validate({ ...empty, 통화_상대: "연락 안 됨" }, memo, tags); return [result.통화_상대, result.체크해야_할_점.length]; };
+  assert.deepEqual(run("전화를 안 받으셔서 가 봤어요. 방에 쓰러져 계셨어요. 119 불렀어요."), ["본인", 0]);
+  assert.deepEqual(run("문 안 여심. 문 너머로 가라고 하심."), ["본인", 0]);
+  assert.deepEqual(run("전화를 안 받으셔서 가 봤는데 안 계셨어요."), ["연락 안 됨", 1]);
+  assert.deepEqual(run("전화했는데 안 받으세요. 두 번 걸었어요. 가 볼게요."), ["연락 안 됨", 1]);
+});
+
+test("문을 안 열고 가라고 하셨는데 AI가 긴급을 안 붙이면 사람에게 묻는다", () => {
+  assert.deepEqual(validate(empty, "문 안 여심. 문 너머로 가라고 하심. 우유 배달이 사흘 치 쌓여 있음.", tags).urgentHints, ["서비스 거부"]);
+  assert.deepEqual(validate(empty, "병원에 가 보시라고 말씀드렸어요. 선생님이 큰 병원에 가라고 하셨대요.", tags).urgentHints, []);
+});
+
 test("같은 항목의 변화는 한 줄로 모으고 더 걱정되는 방향을 남긴다", () => {
   const memo = "밥을 남기셨어요. 점심은 많이 드셨대요.";
   const row = { 항목: "식사량", 지난_방문과_비교: "처음", 이유: [], 이유_원문: "" };

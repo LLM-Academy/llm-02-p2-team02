@@ -93,7 +93,7 @@ for (const t of list) {
   if (v.식사량 && !little.has(v.사례번호)) { meal.전체++; if (got === v.식사량) meal.같음++; } // 빈칸은 양을 알 수 없다는 뜻이라 세지 않아요
   const said = Object.entries(r.상태).filter(([, s]) => s.값 !== tags.비어있을때).map(([k, s]) => `${k} ${s.값}`).join(", ");
   out.push({
-    묶음: t.묶음, 사례번호: v.사례번호, 일자: v.일자, 방식: v.방식, 결과: ok ? "맞음" : "다름", 바라는것: t.바라는것, 메모: v.메모,
+    묶음: t.묶음, 사례번호: v.사례번호, 일자: v.일자, 방식: v.방식, 결과: ok ? "맞음" : "다름", 바라는것: t.바라는것, 메모: v.메모, 통화_상대_AI: r.통화_상대,
     식사량_더미: v.식사량, 식사량_AI: got, 끼니_AI: r.식사량.끼니.값, 상태_AI: said, 변화한점_AI: r.변화한_점.map((c) => `${c.항목} ${c.방향}: ${c.내용}`).join(" / "),
     체크할점_AI: r.체크해야_할_점.map((c) => `${c.항목}: ${c.할_일}`).join(" / "), 긴급_AI: urgent(r).join(", "), 되묻는_긴급: checked.urgentHints.join(", "), 신호_AI: r.체크해야_할_점.map((c) => c.신호).filter(Boolean).join(", "), 업무내용_AI: r.업무내용, 뺀_것: checked.issues.join(" / "),
   });
