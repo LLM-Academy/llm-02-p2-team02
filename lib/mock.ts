@@ -3,14 +3,14 @@
 // - AI 결과는 미리 정한 예시와 아주 간단한 규칙이에요. 실제 에이전트(신은혜·정채은 담당)가 오면 lib/api.ts 에서 바꿔요.
 // - 저장한 내용은 이 브라우저의 localStorage 에만 남아요. 그래서 생활지원사 화면에서 저장하면 같은 브라우저의 전담복지사 화면에 보여요.
 import type {
-  AgentLog, Ask, CheckRequest, Dashboard, Elder, Emergency, EmergencyStatus, Feedback, Form13,
-  Meal, MemoResult, News, NoContact, RegisterInput, SaveRecordInput, TodayItem,
+  AgentLog, Ask, CheckRequest, Dashboard, LinkRec, Elder, Emergency, EmergencyStatus, Feedback, Form13,
+  Meal, MemoResult, News, NoContact, RegisterInput, SaveRecordInput, TodayItem, VisitRecord,
 } from "./types";
 // 해나 님 달서구 240명 더미데이터 (2026-12-11 통합본) → scripts/make_demo_data.py 로 만든 화면용 파일
 import demo from "./demoData.json";
 
 type DemoElder = Elder & { avatar: string };
-type Case = { kind: string; elderId: string; iso: string; date: string; todo: string; draft?: boolean };
+type Case = { kind: string; elderId: string; iso: string; date: string; todo: string; draft?: boolean; overdue?: boolean; note?: string };
 const DEMO = demo as unknown as {
   meta: { source: string; iso: string; md: string; label: string; gu: string; count: number; records: number };
   elders: DemoElder[]; today: TodayItem[]; emergencies: Emergency[]; noContact: NoContact[]; news: News[]; cases: Case[];
@@ -110,7 +110,73 @@ export const usualMeal = (e: Elder) => {
   e.records.forEach((r) => { if (r.meal && r.meal !== "소량") c[r.meal] = (c[r.meal] || 0) + 1; });
   return Object.keys(c).sort((a, b) => c[b] - c[a])[0] || null;
 };
-// 오늘의 목록: 매일 아침 한 번 만들고 하루 동안 고정 (B 요구사항 B) → scripts/make_demo_data.py 가 만들어요
+/* ---------- B. 오늘의 목록 (B 요구사항 버전 2 · 채은 2단계 무게) ----------
+   기록이 들어올 때마다 그 어르신만 다시 계산해요. 지금 데이터에서 쓸 수 있는 신호는 식사량뿐이에요
+   (A 태그 "변화한 점" 칸이 아직 비어 있어서, 식사량 "소량"이 든 주를 "나빠짐"으로 봐요 · 시연용).
+   점수 = 기본 무게 3 × 이어진 주 배수 (1주 ×1, 2주 ×3, 3주 ×4, 4주 ×5). 최근 4주를 달력 주(월~일)로 세고,
+   식사량 기록이 없는 주는 건너뛰고, "소량"이 없는 주가 나오면 끊겨요. 점수가 같으면 중점돌봄군이 위. */
+const WEEK_MUL = [0, 1, 3, 4, 5];
+export const TOP_N = 8; // 첫 화면 인원 = 연계 추천을 미리 만드는 인원 (기관 설정값)
+export const UP_STEPS = 3; // "↑ 방금 올라옴"을 붙이는 계단 수 (설정값)
+const MON0 = +new Date(2026, 0, 5); // 2026-01-05 월요일
+const weekNo = (md: string) => { const t = toDate(md); t.setDate(t.getDate() - ((t.getDay() + 6) % 7)); return Math.round((+t - MON0) / 6048e5); };
+export const lt = (a: string, b: string) => +toDate(a) < +toDate(b);
+/** 그 주 일요일 ("이번 주 제외"가 풀리는 날) */
+export const sundayOf = (md: string) => addDays(md, 6 - ((toDate(md).getDay() + 6) % 7));
+const cutText = (t: string, n: number) => (t.length <= n ? t : `${t.slice(0, n).trimEnd()}…`);
+type Seen = (r: VisitRecord) => boolean;
+export function mealSignal(e: Elder, seen: Seen = () => true) {
+  const recs = e.records.filter((r) => r.meal && seen(r)), cw = weekNo(DEMO_TODAY.md);
+  let n = 0, since = "", last: VisitRecord | undefined;
+  for (let w = cw; w > cw - 4; w--) {
+    const inW = recs.filter((r) => weekNo(r.date) === w);
+    if (!inW.length) continue;
+    const lows = inW.filter((r) => r.meal === "소량");
+    if (!lows.length) break;
+    n++; since = lows[0].date; last = last ?? lows[lows.length - 1];
+  }
+  return n && last ? { weeks: n, since, score: 3 * WEEK_MUL[n], last, usual: usualMeal(e) } : null;
+}
+function rowOf(e: Elder, seen?: Seen): TodayItem | null {
+  const s = mealSignal(e, seen); if (!s) return null;
+  const us = s.usual ? `, 평소: ${s.usual}` : "";
+  return {
+    elderId: e.id, rank: 0, score: s.score, yesterdayRank: null,
+    reason: s.weeks >= 2 ? `식사량 ${s.weeks}주 연속 "소량" (${s.since}부터${us})` : `식사량 "소량" (${s.since}${us})`,
+    evidence: `근거: ${s.last.date} ${s.last.way ?? "기록"} "${cutText(s.last.text, 48)}"`,
+  };
+}
+function order(rows: TodayItem[], elders: Elder[]) {
+  const focus = (id: string) => (elders.find((e) => e.id === id)?.group === "중점" ? 1 : 0);
+  return rows.sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || focus(b.elderId) - focus(a.elderId) || a.elderId.localeCompare(b.elderId)).map((x, i) => ({ ...x, rank: i + 1 }));
+}
+function buildToday(elders: Elder[], seen: Seen) {
+  return order(elders.filter((e) => svcOf(e) === "서비스중").map((e) => rowOf(e, seen)).filter((x): x is TodayItem => Boolean(x)), elders);
+}
+/** 새 기록이 들어온 그 어르신만 다시 계산해서 순서를 고쳐요. 붙는 표시: ↑ 방금 올라옴 / ● 새로 들어옴 / ● 다시 들어옴 */
+function rescore(db: Dashboard, elderId: string, at: string, signal: boolean, seen?: Seen) {
+  const e = db.elders.find((x) => x.id === elderId); if (!e) return null;
+  const old = db.today.find((x) => x.elderId === elderId), oldRank = old?.rank ?? null;
+  const row = svcOf(e) === "서비스중" ? rowOf(e, seen) : null;
+  db.today = order([...db.today.filter((x) => x.elderId !== elderId), ...(row ? [{ ...old, ...row, prevRank: oldRank, up: old?.up, fresh: old?.fresh, back: old?.back }] : [])], db.elders);
+  db.builtAt = `${DEMO_TODAY.md} ${at}`;
+  const me = db.today.find((x) => x.elderId === elderId);
+  let note = "";
+  if (me) {
+    const fb = db.feedback[elderId];
+    if (fb?.kind === "확인" && signal) { me.back = fb.date; me.up = undefined; delete db.feedback[elderId]; note = `● 다시 들어옴 (${fb.date} 확인함)`; }
+    else if (oldRank == null) { me.fresh = at; note = "● 새로 들어옴"; }
+    else if ((oldRank > TOP_N && me.rank <= TOP_N) || oldRank - me.rank >= UP_STEPS) { me.up = at; note = `↑ 방금 올라옴 (${oldRank}위 → ${me.rank}위)`; }
+  }
+  return { me, oldRank, note };
+}
+const rescoreLog = (who: string, id: string, at: string, r: ReturnType<typeof rescore>) => !r ? null
+  : r.me ? L(at, "02", `${who} · 지난 기록과 비교해 다시 계산 → ${r.me.rank}위 (${r.me.reason})${r.note ? ` · ${r.note}` : ""}`, { elderId: id })
+  : r.oldRank ? L(at, "02", `${who} · 다시 계산 → 신호가 없어져 목록에서 내려갔어요`, { elderId: id })
+  : L(at, "02", `${who} · 지난 기록과 비교 · 평소와 크게 다르지 않아요`, { elderId: id });
+/** 확인 요청 주제 12개 = A 항목 (식사량 + 상태 소분류 10개 + 기타 · 은혜 태그 구조) */
+export const TOPICS = ["식사량", "거동·낙상", "통증·질병", "식사기능·치아", "복약·음주", "기분·정서", "기억·인지", "위생·일상생활", "가족·사회관계", "주거·안전", "경제·생활여건", "기타"];
+
 
 /* ---------- 가짜 에이전트 ---------- */
 const HAS_REASON = /입맛|씹|아프|통증|기분|쓸쓸|외로|돈|장보|준비|잠/;
@@ -147,34 +213,30 @@ export function draftForm13(em: Emergency, elder: Elder): Form13 {
 }
 
 /* ---------- 브라우저 저장소 ---------- */
-const KEY = "ax-demo-v6"; // v6: 달서구 240명 더미데이터
+const KEY = "ax-demo-v7"; // v7: B 요구사항 버전 2 (실시간 목록·연계 카드)
 // 오늘 아침부터 지금까지 비서들이 한 일 (예시). 숫자는 가상 데이터에서 센 값이에요
 let logSeq = 0;
 const L = (at: string, who: AgentLog["who"], text: string, more: Partial<AgentLog> = {}): AgentLog => ({ id: `lg-${Date.now()}-${logSeq++}`, at, who, text, ...more });
-function seedLog(elders: Elder[], today: TodayItem[]): AgentLog[] {
-  const live = elders.filter((e) => svcOf(e) === "서비스중");
-  const tops = today.slice(0, 2).map((x) => L("08:00", "02", `${nameOf(x.elderId)} · ${x.reason} → ${x.rank}위${x.yesterdayRank ? ` (어제 ${x.yesterdayRank}위)` : " (오늘 새로 들어옴)"}`, { elderId: x.elderId }));
-  // 오늘(기준일) 들어온 기록 중 몇 건: 식사량 "소량"인 기록과 방문 기록 앞쪽 (더미데이터 그대로)
-  const todays = live.flatMap((e) => e.records.filter((r) => r.date === DEMO_TODAY.md && r.time).map((r) => ({ e, r })));
-  const pick = [...todays.filter((x) => x.r.meal === "소량"), ...todays.filter((x) => x.r.meal && x.r.meal !== "소량")]
-    .slice(0, 6).sort((a, b) => (a.r.time ?? "").localeCompare(b.r.time ?? ""));
-  return [
-    L("08:00", "02", `어르신 ${live.length}명의 기록 ${DEMO.meta.records.toLocaleString()}건을 읽고, 한 분 한 분 평소와 비교했어요`),
-    L("08:00", "02", `신호가 있는 ${today.length}명으로 오늘의 목록을 만들었어요 · 하루 고정`),
-    ...tops,
-    L("08:01", "03", "목록 위쪽 분들의 연계 추천을 미리 만들어 뒀어요 (상위 8명 · 기관 설정값)"),
-    ...pick.flatMap(({ e, r }) => {
-      const t = r.time ?? "", who = nameOf(e.id);
-      return [
-        L(t, "01", `${who} · 메모를 정리했어요 · 식사량 ${r.meal}`, { elderId: e.id }),
-        L(t, "02", r.meal === "소량" ? `${who} · 지난 기록과 비교 · 식사량 "소량" → 내일 아침 목록에서 살펴볼 신호예요` : `${who} · 지난 기록과 비교 · 평소와 크게 다르지 않아요`, { elderId: e.id }),
-      ];
-    }),
-  ];
-}
 export function seedDashboard(): Dashboard {
-  const elders = seedElders(), today = clone(DEMO.today);
-  return { builtAt: `${DEMO_TODAY.md} 08:00`, elders, emergencies: seedEmergencies(elders), today, feedback: {}, requests: {}, news: seedNews(), noContact: seedNoContact(), log: seedLog(elders, today) };
+  const elders = seedElders(), md = DEMO_TODAY.md, live = elders.filter((e) => svcOf(e) === "서비스중");
+  const today = buildToday(elders, (r) => lt(r.date, md));
+  const db: Dashboard = { builtAt: `${md} 08:00`, elders, emergencies: seedEmergencies(elders), today, feedback: {}, requests: {}, news: seedNews(), noContact: seedNoContact(), answers: {}, log: [
+    L("08:00", "02", `어르신 ${live.length}명의 기록 ${DEMO.meta.records.toLocaleString()}건을 읽고, 한 분 한 분 평소와 비교했어요`),
+    L("08:00", "02", `신호가 있는 ${today.length}명으로 오늘의 목록을 만들었어요 · 첫 화면 ${TOP_N}명`),
+    ...today.slice(0, 2).map((x) => L("08:00", "02", `${nameOf(x.elderId)} · ${x.reason} → ${x.rank}위 (점수 ${x.score})`, { elderId: x.elderId })),
+    L("08:01", "03", `목록 위 ${TOP_N}명의 연계 추천을 미리 만들어 뒀어요 (기관 설정값)`),
+  ] };
+  // 오늘(기준일) 들어온 기록을 시각 순서대로 넣으며 그 어르신만 다시 계산해요 (실시간 갱신 · 더미데이터 그대로)
+  const todays = live.flatMap((e) => e.records.filter((r) => r.date === md && r.time).map((r) => ({ e, r }))).sort((a, b) => a.r.time!.localeCompare(b.r.time!));
+  for (const { e, r } of todays) {
+    const before = db.today.find((x) => x.elderId === e.id)?.rank ?? null;
+    const res = rescore(db, e.id, r.time!, r.meal === "소량", (x) => lt(x.date, md) || (x.date === md && (x.time ?? "") <= r.time!));
+    if (r.meal === "소량" || res?.note || (before && !res?.me)) {
+      db.log.push(L(r.time!, "01", `${nameOf(e.id)} · 메모를 정리했어요 · 식사량 ${r.meal ?? "언급 없음"}`, { elderId: e.id }));
+      const lg = rescoreLog(nameOf(e.id), e.id, r.time!, res); if (lg) db.log.push(lg);
+    }
+  }
+  return db;
 }
 export function loadDB(): Dashboard {
   if (typeof window === "undefined") return seedDashboard();
@@ -196,25 +258,27 @@ export function mockSaveRecord(input: SaveRecordInput) {
   if (input.reason) e.cause = input.reason;
   let emergency: Emergency | null = null;
   const t = nowHM(), who = `${nameOf(e.id)}`;
-  const missed = input.tags.check.startsWith("연락이 안 됨");
+  const missed = input.tags.check.startsWith("연락이 안 됨"), live = svcOf(e) === "서비스중";
   db.log.push(L(t, "01", missed ? `${who} · 못 만남 기록 · AI는 부르지 않아요` : `${who} · 메모를 정리했어요 · 식사량 ${input.tags.meal ?? "언급 없음"}${input.tags.state ? ` · ${input.tags.state}` : ""}`, { elderId: e.id }));
   if (input.emergency) {
     emergency = { id: `em-${Date.now()}`, elderId: e.id, type: input.emergency.type, at: `${DEMO_TODAY.md} ${t}`, text: input.text, status: null, decidedAt: "", form13: null, checked: false, isNew: true, assumed: false };
     db.emergencies.unshift(emergency);
     db.log.push(L(t, "02", `${who} · 긴급 "${emergency.type}" → 긴급 칸에 바로 올렸어요 (아침을 기다리지 않아요)`, { elderId: e.id, em: emergency.id, pop: true }));
+  } else if (missed && !live) {
+    // 서비스 중지·처리 중(입원)인 분은 맨 위에 올리지 않고, 소식 칸 그분 줄에 "이번 주 연락 안 됨"만 (B 요구사항 버전 2 B)
+    const nw = db.news.find((x) => x.elderId === e.id); if (nw) nw.missWeek = DEMO_TODAY.md;
+    db.log.push(L(t, "02", `${who} · ${svcOf(e)}이라 목록 맨 위에 올리지 않고, 소식 칸에 "이번 주 연락 안 됨"으로 표시했어요`, { elderId: e.id }));
   } else if (missed) {
     // 생활지원사가 [못 만났어요]로 저장 → 2번째면 오늘의 목록 맨 위 (B 요구사항 B)
     let n = db.noContact.find((x) => x.elderId === e.id);
-    if (!n || n.done) { db.noContact = db.noContact.filter((x) => x.elderId !== e.id); n = { elderId: e.id, tries: [] }; db.noContact.unshift(n); }
+    if (!n || n.done) { const last = n?.last; db.noContact = db.noContact.filter((x) => x.elderId !== e.id); n = { elderId: e.id, tries: [], ...(last ? { last } : {}) }; db.noContact.unshift(n); }
     n.tries.push(t);
     db.log.push(L(t, "02", n.tries.length >= 2 ? `${who} · 연락 안 됨 ${n.tries.length}회 → 오늘의 목록 맨 위에 올렸어요 · 보호자 확인 필요` : `${who} · 연락 안 됨 1회 → 1시간 뒤 다시 걸기를 기다려요`, { elderId: e.id }));
   } else {
     const nc = db.noContact.find((x) => x.elderId === e.id && !x.done);
     if (nc) { nc.done = `연락됨 · ${t}`; db.log.push(L(t, "02", `${who} · 연락이 닿았어요 → 맨 위 "연락 안 됨" 줄을 내렸어요`, { elderId: e.id })); }
-    const s = lowStreak(e);
-    db.log.push(L(t, "02", input.tags.meal === "소량"
-      ? `${who} · 지난 기록과 비교 · 식사량 "소량" ${s >= 2 ? `${s}번 연속` : "처음"} → ${s >= 2 ? "내일 아침 목록에서 위로 올라갈 신호예요" : "지켜볼 신호예요"}`
-      : `${who} · 지난 기록과 비교 · 평소와 크게 다르지 않아요`, { elderId: e.id }));
+    // 실시간 갱신: 이 어르신만 다시 계산해서 바뀐 줄만 고쳐요 (B 요구사항 버전 2 B)
+    const lg = rescoreLog(who, e.id, t, rescore(db, e.id, t, input.tags.meal === "소량")); if (lg) db.log.push(lg);
   }
   saveDB(db);
   return { elder: e, emergency };
@@ -245,8 +309,16 @@ export function mockSaveForm13(id: string, form: Form13, checked: boolean) {
   const db = loadDB(); const em = db.emergencies.find((x) => x.id === id); if (!em) return db;
   em.form13 = form; em.checked = checked; saveDB(db); return db;
 }
+// [확인함]=확인: 목록에서 빠짐 · [이번 주 제외]=무시: 그 주 일요일까지 빠짐 · [순서 바꿈]=수정: 기록만. 누른 순간의 순위·시각을 같이 남겨요
 export function mockFeedback(elderId: string, fb: Feedback | null) {
-  const db = loadDB(); if (fb) db.feedback[elderId] = fb; else delete db.feedback[elderId]; saveDB(db); return db;
+  const db = loadDB(), row = db.today.find((x) => x.elderId === elderId);
+  if (fb) {
+    db.feedback[elderId] = { ...fb, rank: row?.rank, at: nowHM(), ...(fb.kind === "무시" ? { until: sundayOf(DEMO_TODAY.md) } : {}) };
+    if (row && fb.kind === "확인") { row.up = undefined; row.fresh = undefined; row.back = undefined; }
+    const lab = fb.kind === "확인" ? "확인함" : fb.kind === "무시" ? `이번 주 제외 (~${sundayOf(DEMO_TODAY.md)})` : "순서 바꿈 (기록만, 순서는 다음 계산 때 점수대로)";
+    db.log.push(L(nowHM(), "사람", `${nameOf(elderId)} · ${lab}${row ? ` · 그때 ${row.rank}위` : ""}`, { elderId }));
+  } else delete db.feedback[elderId];
+  saveDB(db); return db;
 }
 export function mockCheckRequest(req: CheckRequest) {
   const db = loadDB(); const k = `${req.elderId}|${req.topic}`;
@@ -259,17 +331,21 @@ export function mockReport(id: string) {
   saveDB(db); return db;
 }
 // [재개]: 서비스중으로 바꾸고, 다음 날 아침 오늘의 목록에 다시 들어가요
-export function mockResume(elderId: string) {
+// [재개]: 중지 사유가 입원이면 "퇴원 후 상황"을 받아 상세에만 보여 줘요. 비우면 "퇴원 후 상황 확인 필요" (B 요구사항 버전 2 C)
+export function mockResume(elderId: string, after?: string) {
   const db = loadDB(); const e = db.elders.find((x) => x.id === elderId); if (!e) return db;
+  if (/입원/.test(e.svcNote ?? "") || svcOf(e) === "처리 중(입원)") { if (after?.trim()) { e.afterNote = after.trim(); e.afterCheck = false; } else e.afterCheck = true; }
   e.svc = undefined; e.svcNote = undefined; db.news = db.news.filter((n) => n.elderId !== elderId);
   db.log.push(L(nowHM(), "사람", `${nameOf(elderId)} · 서비스 재개 → 내일 아침 오늘의 목록에 다시 들어가요`, { elderId }));
   saveDB(db); return db;
 }
 // 연락 안 됨 줄: 보호자·이웃 확인함 / 연락 두절로 긴급 칸에 올리기
-export function mockNoContact(elderId: string, action: "확인함" | "연락 두절") {
+// [간접 확인됨]: 누구에게 확인했는지 남기고 맨 위에서 내려가요. 다시 올라오면 지난 결과를 함께 보여 줘요 (B 요구사항 버전 2 B)
+export function mockNoContact(elderId: string, action: "간접 확인됨" | "연락 두절", who = "") {
   const db = loadDB(); const n = db.noContact.find((x) => x.elderId === elderId); if (!n) return db;
-  n.done = `${action} · ${nowHM()}`;
-  db.log.push(L(nowHM(), "사람", `${nameOf(elderId)} · ${action === "확인함" ? "보호자·이웃에게 확인했어요" : "보호자·이웃 확인도 안 됨"}`, { elderId }));
+  n.done = action === "간접 확인됨" ? `간접 확인됨 (${who}) · ${nowHM()}` : `연락 두절 · ${nowHM()}`;
+  if (action === "간접 확인됨") n.last = `${DEMO_TODAY.md} 간접 확인함 (${who})`;
+  db.log.push(L(nowHM(), "사람", `${nameOf(elderId)} · ${action === "간접 확인됨" ? `${who}에게 간접 확인했어요 → 맨 위에서 내렸어요` : "보호자·이웃 확인도 안 됨"}`, { elderId }));
   if (action === "연락 두절") db.log.push(L(nowHM(), "02", `${nameOf(elderId)} · 긴급 "연락 두절" → 긴급 칸에 올렸어요`, { elderId }));
   if (action === "연락 두절") db.emergencies.unshift({ id: `em-${Date.now()}`, elderId, type: "연락 두절", at: `${DEMO_TODAY.md} ${nowHM()}`, text: `연락 안 됨 ${n.tries.length}회 (${n.tries.join(", ")}) · 보호자·이웃 확인도 안 됨`, status: null, decidedAt: "", form13: null, checked: false, isNew: true, assumed: false });
   saveDB(db); return db;
@@ -293,3 +369,21 @@ export function mockSimulateUrgent() {
   return loadDB();
 }
 export function mockReset() { const db = seedDashboard(); saveDB(db); return db; }
+
+/* ---------- 버전 2 (12/15): 확인 요청 답 · 연계 [채택]·[거절] ---------- */
+// 확인 요청에 생활지원사 답이 온 것처럼 (시연용 · 실제 답 받기는 생활지원사 화면 A 확인 필요)
+export function mockAnswer(elderId: string, topic: string, text: string) {
+  const db = loadDB(); const e = db.elders.find((x) => x.id === elderId); if (!e) return db;
+  const k = `${elderId}|${topic}`; delete db.requests[k];
+  db.answers = { ...(db.answers ?? {}), [k]: { date: DEMO_TODAY.md, text } };
+  if (text !== "모르겠어요") e.cause = text; else if (!e.cause) e.cause = "모르겠어요";
+  db.log.push(L(nowHM(), "01", `${nameOf(elderId)} · 확인 요청(${topic})에 생활지원사 답이 왔어요 · "${text}" (시연)`, { elderId }));
+  if (text !== "모르겠어요") db.log.push(L(nowHM(), "03", `${nameOf(elderId)} · 이유 "${text}" → 연계 추천을 다시 만들었어요`, { elderId }));
+  saveDB(db); return db;
+}
+export function mockLinks(elderId: string, links: LinkRec[], rejected: string[], note: string) {
+  const db = loadDB(); const e = db.elders.find((x) => x.id === elderId); if (!e) return db;
+  e.links = links; e.rejected = rejected;
+  db.log.push(L(nowHM(), "사람", `${nameOf(elderId)} · ${note}`, { elderId }));
+  saveDB(db); return db;
+}

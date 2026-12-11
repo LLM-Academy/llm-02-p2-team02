@@ -4,7 +4,7 @@
 // - 주소와 데이터 모양은 docs/API_계약_초안.md (제안)를 따라요. 에이전트 팀과 합의하면 같이 고쳐요.
 // - API 키 같은 비밀 값은 여기에 넣지 않아요 (공개 저장소). 서버 쪽 app/api/... 에서만 써요.
 import * as mock from "./mock";
-import type { CheckRequest, RegisterInput, Dashboard, Elder, EmergencyStatus, Feedback, Form13, MemoResult, SaveRecordInput } from "./types";
+import type { CheckRequest, LinkRec, RegisterInput, Dashboard, Elder, EmergencyStatus, Feedback, Form13, MemoResult, SaveRecordInput } from "./types";
 
 export const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK !== "false";
 
@@ -78,22 +78,33 @@ export async function reportEmergency(id: string): Promise<Dashboard> {
   await post(`/api/emergencies/${id}/report`, {});
   return getDashboard();
 }
-/** 소식 칸 [재개]: 서비스중으로 */
-export async function resumeService(elderId: string): Promise<Dashboard> {
-  if (USE_MOCK) return mock.mockResume(elderId);
-  await post(`/api/elders/${elderId}/resume`, {});
+/** 소식 칸 [재개]: 서비스중으로 (입원이면 "퇴원 후 상황" 한 줄) */
+export async function resumeService(elderId: string, after?: string): Promise<Dashboard> {
+  if (USE_MOCK) return mock.mockResume(elderId, after);
+  await post(`/api/elders/${elderId}/resume`, { after });
   return getDashboard();
 }
 /** 연락 안 됨 줄 처리 (null = 되돌리기) */
-export async function settleNoContact(elderId: string, action: "확인함" | "연락 두절" | null): Promise<Dashboard> {
-  if (USE_MOCK) return action ? mock.mockNoContact(elderId, action) : mock.mockNoContactUndo(elderId);
-  await post(`/api/no-contact/${elderId}`, { action });
+export async function settleNoContact(elderId: string, action: "간접 확인됨" | "연락 두절" | null, who?: string): Promise<Dashboard> {
+  if (USE_MOCK) return action ? mock.mockNoContact(elderId, action, who) : mock.mockNoContactUndo(elderId);
+  await post(`/api/no-contact/${elderId}`, { action, who });
   return getDashboard();
 }
 /** [긴급 직접 등록] / 상세의 [긴급으로 올리기] */
 export async function registerEmergency(input: RegisterInput): Promise<Dashboard> {
   if (USE_MOCK) return mock.mockRegister(input);
   await post("/api/emergencies", input);
+  return getDashboard();
+}
+/** 시연용: 확인 요청에 생활지원사 답이 온 것처럼 (예시 모드에서만 · 실제는 생활지원사 화면에서 답해요) */
+export async function answerRequest(elderId: string, topic: string, text: string): Promise<Dashboard> {
+  await wait(200);
+  return mock.mockAnswer(elderId, topic, text);
+}
+/** 연계 추천 [채택]·[거절]·[연계 끝남] (에이전트 B 연결 전 · 예시 모드) */
+export async function saveLinks(elderId: string, links: LinkRec[], rejected: string[], note: string): Promise<Dashboard> {
+  if (USE_MOCK) return mock.mockLinks(elderId, links, rejected, note);
+  await post(`/api/elders/${elderId}/links`, { links, rejected, note });
   return getDashboard();
 }
 /** 시연용: 생활지원사가 긴급 메모를 저장한 장면 (예시 모드에서만) */

@@ -890,3 +890,56 @@ table.f td:first-child .ai{margin:4px 0 0;display:inline-block}
 
 /* 서비스 이름 "연심": 보라 사이드바 위에서는 흰 글씨 */
 .side .svc-name { color: #fff; font-size: 21px; letter-spacing: .08em; }
+
+/* ===== B 요구사항 버전 2 (12/11 채은) ===== */
+/* 오늘의 목록: 점수가 정해져서 점선(미정) 대신 실선 · 8명 + 더 보기 */
+.li .score { border-style: solid; border-color: var(--brand-500); color: var(--brand-700); background: var(--brand-50); }
+.more-btn { border: 1px dashed var(--line); background: var(--bg); color: var(--brand-700); font-weight: 700; font-size: 13px; border-radius: 10px; padding: 7px; cursor: pointer; }
+.more-btn:hover { background: var(--brand-50); }
+.nc-last { color: var(--brand-700); font-weight: 700; }
+/* 소식: 이번 주 연락 안 됨 · 통합돌봄 안내 · 퇴원 후 상황 입력 */
+.nw { flex-wrap: wrap; }
+.nw .nw-miss { font-size: 10.5px; flex-shrink: 0; }
+.nw .nw-guide { flex-basis: 100%; font-size: 11.5px; color: var(--brand-700); background: var(--brand-50); border-radius: 7px; padding: 3px 8px; }
+.nw .nw-resume { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; background: var(--bg); border-radius: 8px; padding: 6px 8px; }
+.nw .nw-resume label { font-weight: 700; font-size: 12px; }
+.nw .nw-resume label small { font-weight: 400; color: var(--sub); margin-left: 4px; }
+.nw .nw-resume input { flex: 1 1 180px; min-width: 0; height: 30px; border: 1px solid var(--line); border-radius: 7px; padding: 0 8px; font: inherit; }
+/* 상세: 확인 요청 주제 12개 · 시연용 답 · 연계 중 줄 · 퇴원 후 상황 */
+.topics { display: flex; flex-wrap: wrap; gap: 4px; }
+.topics .chip small { font-weight: 400; color: var(--sub); }
+.topics .chip:disabled { opacity: .75; cursor: default; }
+.demo-ans { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 4px; }
+.demo-ans small { color: var(--todo-600); font-weight: 700; margin-right: 2px; }
+.linkline { display: flex; align-items: center; gap: 8px; font-size: 13px; background: var(--ok-50); color: var(--ok-600); border-radius: 8px; padding: 5px 10px; }
+.linkline .link { margin-left: auto; font-size: 12px; }
+.newcomer.after { color: var(--ink); background: var(--todo-50); }
+/* 사례 일정: 기한 지남 · 연속 대체 불가 */
+.cases tr.late td { background: var(--attn-50); }
+.cases .cnote { display: block; color: var(--attn-600); font-weight: 700; font-size: 12px; margin-top: 2px; }
+.su-row.late .dt { background: var(--attn-50); color: var(--attn-600); }
+/* 연계 추천 카드 */
+.lk-usual { font-size: 13.5px; background: var(--bg); border-radius: 9px; padding: 6px 10px; }
+.lk-ask, .lk-act { display: flex; align-items: center; gap: 8px; font-size: 14px; background: var(--todo-50); border-radius: 10px; padding: 8px 12px; flex-wrap: wrap; }
+.lk-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px; align-items: start; }
+.lk { border: 1px solid var(--line); border-radius: var(--r-md); padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; min-width: 0; background: #fff; }
+.lk.other { border-color: var(--brand-500); }
+.lk-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.lk-h b { font-size: 15px; }
+.lk-org { color: var(--brand-700); font-weight: 700; font-size: 13px; }
+.lk-f7 { background: var(--bg); border-radius: 8px; padding: 5px 9px; font-weight: 700; }
+.lk-ai { font-size: 12.5px; }
+.lk-ev { font-size: 13px; }
+.lk-ev .q { display: block; color: var(--sub); margin-top: 2px; }
+.lk-warn { margin: 0; padding: 6px 10px 6px 26px; background: var(--todo-50); border-radius: 8px; font-size: 12.5px; }
+.lk-warn1 { font-size: 12.5px; background: var(--todo-50); border-radius: 8px; padding: 5px 10px; font-weight: 700; }
+.lk-btns { justify-content: flex-start; }
+.lk-more summary, .lk-line summary, .lk-demo summary { cursor: pointer; color: var(--brand-700); font-weight: 700; font-size: 12.5px; }
+.lk-more ul { margin: 6px 0 0; padding-left: 18px; font-size: 12.5px; display: flex; flex-direction: column; gap: 3px; }
+.lk-more p, .lk-line p { margin: 4px 0 0; font-size: 12.5px; }
+.lk-line { background: var(--bg); border-radius: 9px; padding: 7px 10px; }
+.lk-ltc { align-self: flex-start; font-size: 13px; }
+.lk-make { align-self: flex-start; padding: 0 16px; }
+.lk-wait { animation: lk-pulse 1s ease-in-out infinite alternate; }
+@keyframes lk-pulse { from { opacity: .55; } to { opacity: 1; } }
+.lk-demo .chips { margin-top: 4px; }

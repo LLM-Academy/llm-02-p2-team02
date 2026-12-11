@@ -19,7 +19,13 @@ export type Elder = {
   name?: string; // 가명 (모두 가상 인물 · 해나 더미데이터 / 재훈 음성 에이전트)
   sex?: string; // 성별 (더미데이터)
   age?: number; // 나이 (더미데이터)
-  usual?: string; // 평소 모습 한 줄 (더미데이터 "평소")
+  usual?: string; // 평소 모습 한 줄 (더미데이터 "평소" · A가 식사량 비교에 쓰는 칸)
+  social?: string; // 상담지 사회참여 원문 (더미데이터 "사회참여") — 연계 추천 "평소: …" 줄 (B 요구사항 버전 2 F-1)
+  replaced?: boolean; // 지난번 재사정을 모니터링으로 대신함 → 올해는 연속 대체 불가
+  afterNote?: string; // 입원 뒤 [재개] 때 적은 "퇴원 후 상황" (상세에만, B 요구사항 버전 2 C)
+  afterCheck?: boolean; // 입원 뒤 재개했는데 퇴원 후 상황을 비워 둠 → "퇴원 후 상황 확인 필요"
+  links?: LinkRec[]; // 연계 진행 중 · 연계 중(이미 받고 계심) 줄 (D-8)
+  rejected?: string[]; // [거절]한 연계 종류 (그 문제가 이어지는 동안 다시 안 뜸)
   samples?: { label: string; text: string }[]; // 견본 메모 (재훈 data/E-001.json)
   worker: string; // 담당 생활지원사 (가상)
   group: CareGroup;
@@ -37,6 +43,9 @@ export type Elder = {
   reports?: { date: string; text: string }[]; // 체크해야 할 점 "전담복지사 보고" (예: 한 번만 나온 큰소리) — 긴급은 아님
 };
 
+/** 연계 추천 [채택]·[거절 · 이미 받고 계심] 뒤 상세에 남는 줄 (B 요구사항 버전 2 D-8) */
+export type LinkRec = { kind: string; org?: string; date: string; state: "진행" | "이미" };
+
 /** 서비스 상태 (B 요구사항 0절) */
 export type ServiceStatus = "서비스중" | "처리 중(입원)" | "서비스 중지" | "사후관리";
 
@@ -49,6 +58,7 @@ export type News = {
   due?: string; // 기한 "12/13"
   date: string; // 들어온 날
   fromEm?: string; // [입원·사고 처리함]으로 생긴 줄이면 그 긴급 id
+  missWeek?: string; // 중지·처리 중 분 주 1회 전화가 안 됨 → "이번 주 연락 안 됨" (B 요구사항 버전 2 B)
 };
 
 /** 비서(에이전트) 활동 기록 한 줄 — 화면에서 "AI가 일하는 모습"을 보여 주려고 남겨요 (시연은 예시 결과) */
@@ -63,7 +73,7 @@ export type AgentLog = {
 };
 
 /** 연락 안 됨: 1시간 뒤 다시 시도도 실패하면 오늘의 목록 맨 위 (B 요구사항 B) */
-export type NoContact = { elderId: string; tries: string[]; done?: string };
+export type NoContact = { elderId: string; tries: string[]; done?: string; last?: string }; // last: 지난 간접 확인 결과 (예: "12/11 간접 확인함 (이웃)")
 
 /** 이유 묻기: 질문과 버튼은 에이전트 A가 정해서 줘요 */
 export type Ask = { question: string; options: string[] };
@@ -123,18 +133,23 @@ export type EmergencyScene = { at: string; found: string; place: "" | "집 안" 
 /** [긴급 직접 등록] 입력 */
 export type RegisterInput = { elderId: string; type: string; note: string } & EmergencyScene;
 
-/** 오늘의 목록 한 줄 (매일 아침 한 번 만들고 하루 고정) */
+/** 오늘의 목록 한 줄 — 기록이 들어올 때마다 그 어르신만 다시 계산해요 (B 요구사항 버전 2 B) */
 export type TodayItem = {
   elderId: string;
   rank: number;
-  score: number | null; // 점수 계산 방식 미정 (2단계)
-  reason: string;
-  evidence: string;
-  yesterdayRank: number | null;
+  score: number | null; // 점수 (작은 수, 예: 2주 연속 9점) · null = 첫 주라 "다음 주부터"
+  reason: string; // 정해진 틀 문장 (AI가 쓰지 않음)
+  evidence: string; // 근거: 그 이유의 가장 최근 기록 1개
+  yesterdayRank: number | null; // (버전 1 칸 · 버전 2부터 화면에 어제 대비는 안 써요)
+  prevRank?: number | null; // 다시 계산하기 전 순위 (DB 오늘의목록 "이전순위" 칸)
+  up?: string; // "↑ 방금 올라옴 (09:40 기록)"의 시각 — [확인함] 누를 때까지 남아요
+  fresh?: string; // "● 새로 들어옴" 시각
+  back?: string; // "● 다시 들어옴 (12/11 확인함)"의 확인한 날
 };
 
 export type FeedbackKind = "확인" | "수정" | "무시";
-export type Feedback = { kind: FeedbackKind; date: string; why?: string; note?: string };
+// 화면 이름: 확인 = [확인함] · 수정 = [순서 바꿈] · 무시 = [이번 주 제외] (DB 값은 그대로, B 요구사항 버전 2 B)
+export type Feedback = { kind: FeedbackKind; date: string; why?: string; note?: string; rank?: number; at?: string; until?: string };
 export type CheckRequest = { elderId: string; topic: string; note: string; date: string };
 
 export type Dashboard = {
@@ -147,4 +162,5 @@ export type Dashboard = {
   news: News[];
   noContact: NoContact[];
   log: AgentLog[]; // 오래된 것부터
+  answers?: Record<string, { date: string; text: string }>; // 확인 요청에 온 답 ("어르신id|주제")
 };
