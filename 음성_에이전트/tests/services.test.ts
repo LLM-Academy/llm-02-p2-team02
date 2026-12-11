@@ -92,12 +92,12 @@ test("지난 기록: 방문일 앞의 최근 2번, 저장한 기록이 견본보
   const dir = mkdtempSync(path.join(tmpdir(), "records-"));
   process.env.RECORDS_DIR = dir;
   try {
-    const elder = findElder("E-001")!;
-    assert.deepEqual((await recentHistory(elder, "2026-12-15")).map((h) => h.방문일), ["2026-12-01", "2026-12-08"]);
-    assert.deepEqual(await recentHistory(elder, "2026-09-29"), []);
+    const elder = (await findElder("E-001"))!;
+    assert.deepEqual((await recentHistory(elder, "2026-12-15", 2)).history.map((h) => h.방문일), ["2026-12-01", "2026-12-08"]);
+    assert.deepEqual((await recentHistory(elder, "2026-09-29")).history, []);
     await saveRecord({ 사례번호: "E-001", 방문일: "2026-12-08", 메모: "저장한 메모" });
     writeFileSync(path.join(dir, "E-001_broken_1.json"), "{");
-    assert.equal((await recentHistory(elder, "2026-12-15"))[1].메모, "저장한 메모");
+    assert.equal((await recentHistory(elder, "2026-12-15", 2)).history[1].메모, "저장한 메모");
   } finally {
     delete process.env.RECORDS_DIR;
     rmSync(dir, { recursive: true });

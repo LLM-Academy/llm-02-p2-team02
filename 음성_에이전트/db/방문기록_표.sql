@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS "방문기록" (
   "사례번호" TEXT NOT NULL, -- 어르신. 예: E-001
   "기록자" TEXT, -- 생활지원사. 예: W-01
   "방식" TEXT CHECK ("방식" IN ('방문', '전화')),
+  "통화_상대" TEXT, -- 누구에게 들었는지. 본인 / 보호자 / 병원 / 연락 안 됨
   "긴급" TEXT CHECK ("긴급" = '예'), -- 긴급하면 '예', 아니면 빈칸
   "주차" INTEGER, -- 더미데이터에만 있어요. 음성 기록은 비워 둬요
   "일자" TEXT NOT NULL CHECK ("일자" = date("일자")), -- 2026-12-10 모양
@@ -18,6 +19,7 @@ CREATE TABLE IF NOT EXISTS "방문기록" (
   "업무내용_초안" TEXT,
   -- 태그 4가지
   "식사량" TEXT, -- 소량 / 보통 / 많음
+  "끼니" TEXT, -- 거름 / 거르지 않음
   "식사량_자세히" TEXT CHECK (json_type("식사량_자세히") = 'object'), -- 양, 끼니와 근거
   "상태" TEXT CHECK (json_type("상태") = 'object'),
   "변화한점" TEXT CHECK (json_type("변화한점") = 'array'),

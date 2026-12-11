@@ -8,9 +8,12 @@
     "build": "next build",
     "start": "next start -H 127.0.0.1",
     "sample": "node --env-file=.env.local scripts/sample.ts",
+    "cases": "node --env-file=.env.local scripts/cases.ts",
+    "dummy": "node --env-file=.env.local scripts/dummy.ts",
     "connect": "node scripts/connect.mjs",
     "db": "node scripts/db.mjs",
     "db:all": "node scripts/db.mjs && node scripts/db-all.mjs",
+    "db:tags": "node scripts/db-tags.mjs",
     "test": "node --test \"tests/*.test.ts\""
   },
   "dependencies": {

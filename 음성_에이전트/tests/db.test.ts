@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { findElder } from "../lib/elders.ts";
+import { findElder, listElders } from "../lib/elders.ts";
 import { isDate, recentHistory, saveRecord, toRecord, toRow, unsavedKeys } from "../lib/records.ts";
 import { validate } from "../lib/validate.ts";
 
@@ -25,7 +25,9 @@ process.env.RECORDS_DIR = mkdtempSync(path.join(tmpdir(), "records-")); // 시�
 
 // 진짜 Cloudflare D1 대신 답하는 가짜 서버. D1과 같은 SQLite에 진짜 표를 만들어서 시험해요
 const { DatabaseSync } = await import("node:sqlite" as string);
-const schema = readFileSync(new URL("../db/방문기록_표.sql", import.meta.url), "utf8");
+const sql = (name: string) => readFileSync(new URL(`../db/${name}.sql`, import.meta.url), "utf8");
+const schema = ["방문기록_표", "전체_표", "태그_표"].map(sql).join("\n");
+const ELDER = `INSERT INTO "어르신" ("사례번호", "담당_생활지원사", "가명", "평소", "서비스상태", "가족사항") VALUES (?, 'W-07', '김시험', '하루 두 끼, 말수가 적음', '서비스중', '딸 1명')`;
 let db = new DatabaseSync(":memory:"), server: Server, calls: { req: IncomingMessage; body: string }[] = [], broken: { status: number; body: unknown } | null = null;
 before(async () => {
   server = createServer(async (req, res) => {
@@ -51,6 +53,7 @@ const connect = () => {
   broken = null;
   db = new DatabaseSync(":memory:");
   db.exec(schema);
+  for (const id of ["E-001", "E-002"]) db.prepare(ELDER).run(id);
   process.env.CLOUDFLARE_API_BASE = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
   process.env.CLOUDFLARE_ACCOUNT_ID = "acc";
   process.env.CLOUDFLARE_D1_DATABASE_ID = "db-1";
@@ -157,15 +160,16 @@ test("지난 기록은 DB에서 그 어르신의 방문일 앞 기록만, 최근
   await save("2", "E-001", "2026-12-10", "앞");
   await save("3", "E-001", "2026-12-15", "같은 날");
   await save("4", "E-002", "2026-12-11", "다른 어르신");
-  const history = await recentHistory(findElder("E-001")!, "2026-12-15");
+  const { history } = await recentHistory((await findElder("E-001"))!, "2026-12-15");
   assert.deepEqual(history.map((h) => h.메모), ["앞앞", "앞"]);
   assert.equal((history[1].태그 as { 식사량: { 양: { 값: string } } }).식사량.양.값, "소량");
 });
 
 test("DB에서 지난 기록을 못 읽어도 태그 나누기는 멈추지 않는다", async () => {
   connect();
+  const elder = (await findElder("E-001"))!;
   broken = { status: 500, body: {} };
-  assert.equal((await recentHistory(findElder("E-001")!, "2026-12-15")).length, 2);
+  assert.equal((await recentHistory(elder, "2026-12-15")).history.length, 0);
 });
 
 test("두 번 눌렀거나 다시 시도해도 같은 기록은 한 번만 들어간다", async () => {
@@ -192,4 +196,70 @@ test("달력에 없는 날짜는 받지 않는다", () => {
   assert.equal(isDate("2026-02-30"), false);
   assert.equal(isDate("2026-13-01"), false);
   assert.equal(isDate("2028-02-29"), true);
+});
+
+const one = (more: object) => ({ 항목: "기타", 할_일: "확인", 누가: "다음 방문 확인", 긴급: [], 신호: "", 비교한_기록: "", 소식: "", 근거: "", ...more });
+const all = (table: string) => db.prepare(`SELECT * FROM "${table}" ORDER BY 1, 2`).all();
+
+test("나눈 표: 방문기록에 한 번 저장하면 나머지 표가 저절로 채워진다", async () => {
+  connect();
+  const r = toRecord({ ...base, 방식: "방문" }, memo, {
+    ...result, 통화_상대: "보호자",
+    변화한_점: [{ 항목: "식사량", 방향: "나빠짐", 지난_방문과_비교: "처음", 내용: "죽만 드심", 근거: "죽을 조금 드셨어요", 이유: ["아프대요", "입맛이 없대요"], 이유_원문: "", 지난: "화면에서만" }],
+    체크해야_할_점: [...result.체크해야_할_점, one({ 신호: "자기방임 의심", 비교한_기록: "2026-12-01" })],
+  }, [], { ...fields, 가족사항: { 값: "딸이 옴", 출처: "AI" }, 신체_고려사항: { 값: ["시력", "치아"], 출처: "AI" } });
+  await saveRecord(r);
+  const [row] = saved();
+  assert.deepEqual([row.방식, row.통화_상대, row.식사량, row.끼니], ["방문", "보호자", "소량", null]);
+  assert.equal(all("상태").length, 10);
+  const fall = all("상태").find((x: { 소분류: string }) => x.소분류 === "거동·낙상");
+  assert.deepEqual([fall.사례번호, fall.일자, fall.낙상], ["E-001", "2026-12-18", "언급 없음"]);
+  const [c] = all("변화한점");
+  assert.deepEqual([c.순서, c.항목, c.지난_방문과_비교, c.이유, c.이유_원문], [1, "식사량", "처음", "아프대요;입맛이 없대요", null]);
+  assert.deepEqual(all("체크할점").map((x: Record<string, unknown>) => [x.순서, x.긴급, x.신호, x.비교한_기록]), [[1, "사고(부상·입원)", null, null], [2, null, "자기방임 의심", "2026-12-01"]]);
+  assert.deepEqual([all("상담기록")[0].가족사항, all("상담기록")[0].신체_고려사항], ["딸이 옴", "시력;치아"]);
+  assert.equal(all("사고기록")[0].발생장소, "댁내");
+  assert.deepEqual([all("긴급").length, all("긴급")[0].종류, all("긴급")[0].내용], [1, "사고(부상·입원)", memo]);
+  assert.equal(db.prepare('SELECT "가명", "변화한점" FROM "방문_한눈에"').all()[0].변화한점, "식사량 나빠짐(처음)");
+});
+
+test("나눈 표: 기록을 고치면 같이 바뀌고, 긴급은 두 번 올라가지 않고 처리결과가 남는다", async () => {
+  connect();
+  await saveRecord(toRecord(base, memo, result, []));
+  db.exec(`UPDATE "긴급" SET "처리결과" = '종결'`);
+  db.exec(schema);
+  db.prepare('UPDATE "방문기록" SET "상태" = ?, "체크해야할점" = "체크해야할점"').run(JSON.stringify({ "기분·정서": { 값: "주의" } }));
+  assert.deepEqual(all("상태").map((x: { 소분류: string }) => x.소분류), ["기분·정서"]);
+  assert.deepEqual(all("긴급").map((x: { 처리결과: string }) => x.처리결과), ["종결"]);
+});
+
+test("나눈 표: 태그 없이 들어온 더미 기록과 긴급 아닌 기록은 건드리지 않는다", async () => {
+  connect();
+  db.exec(`INSERT INTO "방문기록" ("기록번호", "사례번호", "일자", "메모", "긴급") VALUES ('더미-1', 'E-001', '2026-12-01', '더미', '예')`);
+  await saveRecord(toRecord(base, "메모", validate({}, "메모", tags).result, []));
+  for (const t of ["긴급", "변화한점", "체크할점", "상담기록", "사고기록"]) assert.equal(all(t).length, 0, t);
+  assert.equal(all("상태").length, 10);
+});
+
+test("남은할일: 그 항목 이야기가 다음 기록에 나오면 빠지고, 기타는 다음 방문 때 빠진다", async () => {
+  connect();
+  const save = async (id: string, day: string, 방식: "방문" | "전화", raw: object) => saveRecord(toRecord({ ...base, 기록번호: id, 방문일: day, 방식 }, memo, validate(raw, memo, tags).result, []));
+  const left = () => db.prepare('SELECT "할_일" FROM "남은할일" ORDER BY "순서"').all().map((x: { 할_일: string }) => x.할_일);
+  await save("1", "2026-12-01", "방문", { 체크해야_할_점: [one({ 항목: "식사량", 할_일: "식사" }), one({ 항목: "기분·정서", 할_일: "기분" }), one({ 할_일: "기타" })] });
+  assert.deepEqual(left(), ["식사", "기분", "기타"]);
+  await save("2", "2026-12-02", "전화", { 식사량: [{ 칸: "양", 값: "보통", 근거: "죽을 조금 드셨어요" }] });
+  assert.deepEqual(left(), ["기분", "기타"]);
+  await save("3", "2026-12-03", "방문", {});
+  assert.deepEqual(left(), ["기분"]);
+});
+
+test("어르신은 DB에서 읽고, 종결된 분은 목록에서 뺀다", async () => {
+  connect();
+  db.exec(`UPDATE "어르신" SET "서비스상태" = '종결' WHERE "사례번호" = 'E-002'`);
+  assert.deepEqual((await listElders()).map((e) => [e.사례번호, e.이름, e.생활지원사]), [["E-001", "김시험(가명)", "W-07"]]);
+  const e = (await findElder("E-001"))!;
+  assert.deepEqual(e.평소, ["하루 두 끼", "말수가 적음"]);
+  assert.deepEqual(e.상담지, { 가족사항: "딸 1명" });
+  assert.equal(await findElder("E-999"), undefined);
+  assert.equal(await findElder(null), undefined);
 });

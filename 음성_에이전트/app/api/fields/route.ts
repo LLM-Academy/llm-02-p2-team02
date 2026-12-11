@@ -12,7 +12,7 @@ const config = fieldsJson as FieldConfig;
 export async function POST(request: Request) {
   try {
     const { elderId, visitDate, memo, result } = await request.json().catch(() => ({}));
-    const elder = findElder(elderId);
+    const elder = await findElder(elderId);
     const text = typeof memo === "string" ? memo.trim() : "";
     if (!elder || !isDate(visitDate) || !text || text.length > 1000 || !isComplete(result))
       throw new UserError("칸을 채울 내용이 빠졌어요. 태그를 먼저 나눠 주세요.", 400);
