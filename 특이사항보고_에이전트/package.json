@@ -1,0 +1,8 @@
+{
+  "name": "form13-draft",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test \"시험/*.test.ts\""
+  }
+}
