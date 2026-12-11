@@ -4,7 +4,7 @@
 실행: python 만들기_001-050.py  (이 폴더에 CSV 5장을 만들어요. 같은 씨앗이라 결과가 늘 같아요)
 모든 사람·이름·번호는 가상이에요.
 """
-import csv, random, os, datetime as dt
+import csv, copy, random, os, datetime as dt
 from special_001_050 import SP, CALL_NEUTRAL
 
 R = random.Random(20261210)
@@ -36,6 +36,17 @@ ages = ([R.randint(65, 69) for _ in range(19)] + [R.randint(70, 74) for _ in ran
         [R.randint(75, 79) for _ in range(8)] + [R.randint(80, 84) for _ in range(5)] +
         [R.randint(85, 90) for _ in range(5)]); R.shuffle(ages)
 FOCUS = {7, 18, 25, 33, 48}                 # 중점돌봄군 (홀수 W 1명, 짝수 W 2명. W-04는 5명만 만들어 1명)
+FOCUS0 = set(FOCUS)                         # 처음 정한 중점돌봄군 (난수 흐름은 이 값대로 써요)
+SWAP = {}   # 중점돌봄군을 한 유형에 몰지 않으려고 같은 생활지원사 안에서 맞바꿈 (생성규칙 5-1절). 왼쪽은 일반돌봄군이 되고 오른쪽이 중점돌봄군이 돼요
+FOCUS = (FOCUS0 - set(SWAP)) | set(SWAP.values())
+PAIRN = dict(list(SWAP.items()) + [(b, a) for a, b in SWAP.items()])
+HABIT_FOCUS = {}
+R2 = random.Random(20261215)                # 맞바꾼 사람의 값만 이 난수로 정해요
+def with_r2(fn, *args):
+    global R
+    keep = R; R = R2
+    try: return fn(*args)
+    finally: R = keep
 SPECIAL_CARE = {14, 42}                     # 특화지원 대상
 REASSESS_SOON = {5, 20, 36}                 # 재사정 임박 (B 예시 5)
 GAP = {30: (D(2026, 11, 9), D(2026, 11, 16))}   # 기록 끊김 (B 예시 3)
@@ -162,6 +173,52 @@ def score(a):
     sc['M-7'] = min(6, sum(STR[x] for x in a['M-7']))
     return sc
 
+# ---------- 3-1. 한 문항에 기대어 겨우 통과하지 않게 (생성규칙 검사 9번) ----------
+# S-1을 뺀 어느 한 문항이 0점이 되어도 대상자군 조건이 그대로여야 해요. 모자라면 응답을 한 단계씩 올려요.
+# 따로 둔 난수를 써서 다른 값(이름, 날짜, 기록)은 바뀌지 않아요.
+def _dom(sc): return (sum(v for k, v in sc.items() if k[0] == 'S'), sum(v for k, v in sc.items() if k[0] == 'P'), sum(v for k, v in sc.items() if k[0] == 'M'))
+def _group_ok(e, sc):
+    S, P, M = _dom(sc)
+    if e['focus']: return P >= 15 and (S >= 12 or M >= 6)
+    return S >= 12 and (P >= 5 or M >= 6) and P < 15
+def robust(e, sc): return _group_ok(e, sc) and all(_group_ok(e, dict(sc, **{k: 0})) for k in sc if k != 'S-1' and sc[k] > 0)
+_ORD = {'자립': 0, '부분도움': 1, '완전도움': 2, '아니오': 0, '예_경미': 1, '예_심각': 2}
+def strengthen(e):
+    rng = random.Random(606000 + e['n']); a = e['a']
+    s_first = [('S-7', '예_경미'), ('S-8', '예_경미'), ('S-9', '예_경미')]; rng.shuffle(s_first)
+    lv3 = list(SC['S-3']); s_steps = s_first + [('S-6', '부분도움')] + [('S-3', x) for x in lv3[lv3.index(a['S-3']) + 1:]] + [('S-7', '예_심각')]
+    if e['focus']:
+        p_steps = [('P-2', '부분도움'), ('P-3', '부분도움'), ('P-5', '완전도움'), ('P-6', '완전도움')] + ([] if e['out'] or e['sp'].get('weeks') else [('P-4', '완전도움')]); rng.shuffle(p_steps)
+        p_steps += [('P-7', x) for x in ('심장질환', '안질환', '위장병, 소화기능 장애', '이석증')]      # 약 이름(혈압·당뇨·관절)이 바뀌지 않는 질병만
+    else:
+        p_steps = [('P-5', '부분도움'), ('P-6', '부분도움'), ('P-1', '부분도움'), ('P-3', '부분도움'), ('P-2', '부분도움'), ('P-4', '부분도움')]; rng.shuffle(p_steps)
+    for _ in range(40):
+        sc = score(a)
+        if robust(e, sc): break
+        S, P, M = _dom(sc); mS = max([sc[k] for k in sc if k[0] == 'S' and k != 'S-1'] or [0])
+        need_s = S - mS < 12 and not (e['focus'] and M >= 6)
+        steps = s_steps if need_s else p_steps
+        while steps:
+            k, val = steps.pop(0); b = dict(a)
+            if k == 'P-7':
+                if val in a['P-7']: continue
+                b['P-7'] = a['P-7'] + [val]
+            elif k == 'S-3':
+                if SC['S-3'][val] <= SC['S-3'][a['S-3']]: continue
+                b[k] = val
+            else:
+                if _ORD[val] <= _ORD[a[k]]: continue
+                b[k] = val
+            nsc = score(b); nS, nP, nM = _dom(nsc)
+            if not e['focus'] and nP > 13: continue                       # 일반돌봄군은 신체가 "상"이 되면 안 돼요
+            if not e['특화'] and sum(nsc['S-%d' % i] for i in (1, 2, 3, 4)) >= 16 and nsc['M-1'] + nsc['M-5'] + nsc['M-6'] + nsc['M-7'] >= 10: continue
+            a.clear(); a.update(b); break
+        else:
+            raise SystemExit('선정조사 여유 점수를 못 맞춤 ' + e['id'])
+    else:
+        raise SystemExit('선정조사 여유 점수를 못 맞춤 ' + e['id'])
+    e['sc'] = score(a); e['S'], e['P'], e['M'] = _dom(e['sc'])
+
 # ---------- 4. 사람 만들기 ----------
 OUT = [('경로당', '3~4회이상/주'), ('경로당', '1~2회/주'), ('노인복지관', '1~2회/주'), ('교회', '1~2회/주'), ('시장', '1~2회/월'), ('', '없음')]
 INCOME = ['기초생활수급자', '차상위', '기초연금수급자']
@@ -183,7 +240,7 @@ E = []
 for n in range(1, 51):
     eid = 'E-%03d' % n; sp = SP.get(eid, {}); sex, age = sexes[n - 1], ages[n - 1]
     e = dict(id=eid, n=n, W=worker(n), 성별=sex, 나이=age, 가명=name(sex), 행정동=dong_seq[n - 1][0], 코드=dong_seq[n - 1][1],
-             가구유형=household(n), focus=n in FOCUS, 특화=n in SPECIAL_CARE, sp=sp)
+             가구유형=household(n), focus=n in FOCUS0, 특화=n in SPECIAL_CARE, sp=sp)
     e['유형'] = sp.get('type', '안정형'); e['줄거리'] = sp.get('story', '')
     e['소득자격'] = INCOME[(n + (n - 1) // 15) % 3] if R.random() < .7 else R.choice(INCOME)
     out, s4 = sp.get('outing') or (('', '없음') if e['focus'] or e['특화'] else R.choice(OUT[:5] if R.random() < .8 else OUT))
@@ -193,6 +250,14 @@ for n in range(1, 51):
     if e['가구유형'] == '동거_일반': e['force'].update({'S-3': '없음', 'S-5': '없음', 'S-6': '부분도움'}); e['out'], e['s4'] = '', '없음'
     e['a'], e['sc'], e['S'], e['P'], e['M'] = survey(e)
     e['base'] = sp.get('base', '보통'); e['med'] = '혈압약' if '혈압' in e['a']['P-7'] else '당뇨약' if '당뇨병' in e['a']['P-7'] else '관절약' if '골절, 관절염' in e['a']['P-7'] else '약'
+    if (n in FOCUS) != e['focus']:           # 맞바꾼 사람: 위에서 난수는 예전대로 쓰고, 값은 R2로 다시 정해요
+        e['ghost'] = dict(focus=e['focus'], out=e['out'], s4=e['s4'], med=e['med'], sp=copy.deepcopy(sp))
+        e['focus'] = n in FOCUS
+        e['out'], e['s4'] = sp.get('outing') or (('', '없음') if e['focus'] else R2.choice(OUT[:5]))
+        if e['focus'] and sp.get('weeks'): e['force']['P-4'] = '부분도움'      # 줄거리에서 걸어 다니시는 분이라 계단을 "혼자 못 오름"으로 두지 않아요
+        e['a'], e['sc'], e['S'], e['P'], e['M'] = with_r2(survey, e)
+        e['med'] = '혈압약' if '혈압' in e['a']['P-7'] else '당뇨약' if '당뇨병' in e['a']['P-7'] else '관절약' if '골절, 관절염' in e['a']['P-7'] else '약'
+    strengthen(e)
     # 날짜
     if n in REASSESS_SOON: st = rdate(D(2025, 12, 22), D(2026, 1, 12))
     else: st = rdate(D(2026, 1, 20), D(2026, 9, 14))
@@ -254,7 +319,9 @@ def text(e):
     if a['P-5'] != '자립': body += '무거운 빨래와 바닥 청소는 %s. ' % ('도움이 필요하다고 함' if a['P-5'] == '부분도움' else '스스로 하지 못함')
     if a['P-6'] != '자립': body += '장보기와 은행 일은 %s. ' % ('도움이 필요하다고 함' if a['P-6'] == '부분도움' else '혼자 하지 못함')
     if a['S-6'] != '자립': body += '반찬은 받아서 먹고 밥과 국만 직접 준비함. ' if a['S-6'] == '부분도움' else '식사 준비를 스스로 하지 못함. '
-    body += q('혼자서는 씻는 것도 겁이 난다. 넘어지면 큰일이다.' if e['focus'] else R.choice(['무릎만 안 아프면 살 것 같다.', '약을 한 주먹씩 먹는다.', '병원 다니는 게 일이다.', '아직은 내 손으로 다 한다.']))
+    _bq = ['무릎만 안 아프면 살 것 같다.', '약을 한 주먹씩 먹는다.', '병원 다니는 게 일이다.', '아직은 내 손으로 다 한다.']
+    _r = None if e['n'] in FOCUS0 else R.choice(_bq)
+    body += q('혼자서는 씻는 것도 겁이 난다. 넘어지면 큰일이다.' if e['focus'] else (_r or R2.choice(_bq)))
     t['신체_상담기록'] = body
     mc = (['우울·불안'] if a['M-1'] != '아니오' else []) + (['인지기능저하'] if a['M-3'] != '아니오' or a['M-2'] != '아니오' else []) + (['항정신성약물복용'] if a['M-6'] != '아니오' else [])
     t['정신_고려사항'] = ';'.join(mc)
@@ -275,7 +342,8 @@ def text(e):
     need.append('우울감 완화를 위한 상담과 프로그램' if e['특화'] else ('%s 중심의 사회관계 유지' % o if o else '말벗과 정서 지지'))
     t['욕구'] = need
     meal = {'보통': '끼니를 거르지 않고 직접 차려 드심', '많음': '하루 세 끼를 든든히 드심', '소량': '원래 식사량이 적어 한 끼에 서너 숟갈만 드심'}[e['base']]
-    t['평소'] = sp.get('habit') or '%s, %s, %s을 거르지 않음, %s' % (meal, ('%s에 %s 나감' % (o, {'3~4회이상/주': '거의 매일', '1~2회/주': '주 1~2회', '1~2회/월': '한 달에 한두 번'}[a['S-4']]) if o else '주로 집에서 지냄'), e['med'], R.choice(['방문하면 먼저 이야기를 꺼내심', '묻는 말에 차분히 대답하심', '말수가 적은 편임']))
+    if e['focus'] and e['base'] == '보통': meal = '생활지원사가 만들어 둔 반찬으로 끼니를 거르지 않음'
+    t['평소'] = (HABIT_FOCUS.get(e['n']) if e['focus'] else None) or sp.get('habit') or '%s, %s, %s을 거르지 않음, %s' % (meal, ('%s에 %s 나감' % (o, {'3~4회이상/주': '거의 매일', '1~2회/주': '주 1~2회', '1~2회/월': '한 달에 한두 번'}[a['S-4']]) if o else '주로 집에서 지냄'), e['med'], R.choice(['방문하면 먼저 이야기를 꺼내심', '묻는 말에 차분히 대답하심', '말수가 적은 편임']))
     t['종합의견'] = ('거동이 불편하고 혼자 가사와 식사를 해결하기 어려워 방문 횟수를 늘리고 가사 지원을 함께 제공함. 낙상 위험과 건강 변화를 살핌' if e['focus'] else
                  '사회적 관계가 끊겨 있고 우울감이 커서 안부확인과 함께 특화지원(사례관리)을 제공함. 정서 상태의 변화를 살핌' if e['특화'] else
                  '일상생활은 스스로 유지하고 있어 안부확인 중심의 서비스로 현재 생활을 유지하도록 지원함. 건강과 외출의 변화를 살핌')
@@ -348,15 +416,15 @@ def records():
     out = []
     for W in sorted({e['W'] for e in E}):
         mine = [e for e in E if e['W'] == W]; load = {d: 0 for d in DAYOFF}; vday = {}
-        for e in [x for x in mine if x['focus']]:
+        for e in [x for x in mine if x['n'] in FOCUS0]:
             ds = sorted(DAYOFF, key=lambda d: load[d])[:2]; vday[e['id']] = sorted(ds)
             for d in ds: load[d] += 150
-        for e in [x for x in mine if not x['focus']]:
+        for e in [x for x in mine if x['n'] not in FOCUS0]:
             d = min(DAYOFF, key=lambda d: load[d]); vday[e['id']] = [d]; load[d] += 50
         cday = {}
         for e in mine:
             free = [d for d in DAYOFF if d not in vday[e['id']]]; R.shuffle(free)
-            cday[e['id']] = sorted(free[:1 if e['focus'] else 2])
+            cday[e['id']] = sorted(free[:1 if e['n'] in FOCUS0 else 2])
         for wk in range(1, 13):
             for d in DAYOFF:
                 date = W1 + dt.timedelta(days=7 * (wk - 1) + d)
@@ -366,27 +434,29 @@ def records():
                         out.append(dict(e=e, wk=wk, date=date, kind='전화', st=t, en=t + dt.timedelta(minutes=5))); t += dt.timedelta(minutes=5)
                 t = dt.datetime.combine(date, dt.time(10, 0))
                 todays = [e for e in mine if d in vday[e['id']]]
-                for e in sorted(todays, key=lambda x: x['focus']):       # 방문 (10:00부터, 사이 15분)
-                    dur = 150 if e['focus'] else R.choice([40, 45, 45, 50])
+                for e in sorted(todays, key=lambda x: x['n'] in FOCUS0):       # 방문 (10:00부터, 사이 15분)
+                    dur = 150 if e['n'] in FOCUS0 else R.choice([40, 45, 45, 50])
                     out.append(dict(e=e, wk=wk, date=date, kind='방문', st=t, en=t + dt.timedelta(minutes=dur), first=d == vday[e['id']][0]))
                     t += dt.timedelta(minutes=dur + 15)
-    rows = []
-    for r in out:
-        e, sp, wk = r['e'], r['e']['sp'], r['wk']; eid = e['id']; v = VOICE[e['W']]
-        if e['n'] in GAP and GAP[e['n']][0] <= r['date'] <= GAP[e['n']][1]: continue
-        if e['중지'] and r['date'] >= e['중지']['시작']: continue
+    def one(r, e):
+        sp, wk = e['sp'], r['wk']; eid = e['id']; v = VOICE[e['W']]
+        if e['n'] in GAP and GAP[e['n']][0] <= r['date'] <= GAP[e['n']][1]: return None
+        if e['중지'] and r['date'] >= e['중지']['시작']: return None
         tag = memo = draft = ''; urgent = ''
         wkd = sp.get('weeks', {}).get(wk)
         if r['kind'] == '방문':
             if wkd and (r.get('first', True)):
-                if wkd == 'SKIP': continue
+                if wkd == 'SKIP': return None
                 tag, memo, draft = wkd[:3]; urgent = wkd[3] if len(wkd) > 3 else ''
+                if e['focus']: memo = memo + ' ' + v['house']; draft = draft + ' 식사관리·청소관리 제공.'
+            elif e['focus'] and sp.get('weeks') and (wkd or (sp.get('from') and wk >= sp['from'])):    # 달라지는 주의 두 번째 방문: 평소 메모를 쓰지 않아요
+                tag, memo, draft = '', v['op'][1] + ' ' + v['house'], '안부 확인. 식사관리·청소관리 제공.'
             else: tag, memo, draft = pool_visit(e)
             svc = '안전지원(방문 안부확인, 말벗), 일상생활지원(식사관리, 청소관리)' if e['focus'] else '안전지원(방문 안부확인, 말벗)'
         else:
             cw = sp.get('calls', {}).get(wk)
             if cw:
-                if cw == 'SKIP': continue
+                if cw == 'SKIP': return None
                 c = cw.pop(0) if isinstance(cw, list) and cw else None
                 if c is None: memo, draft = R.choice(CALL_NEUTRAL[e['W']]), '전화 안부 확인.'
                 else: tag, memo, draft = c
@@ -396,8 +466,16 @@ def records():
                 tag = e['base'] if ('식사' in memo or '점심' in memo) else ''
                 if e['base'] == '소량' and tag: memo = memo.replace('식사하셨', '식사는 평소처럼 조금 하셨').replace('점심은 드셨', '점심은 평소처럼 조금 드셨').replace('점심도 드셨', '점심은 평소처럼 조금 드셨').replace('점심 드', '점심은 조금 드').replace('식사하심', '식사는 평소처럼 소량').replace('식사도 하셨', '식사는 평소처럼 조금 하셨')
             svc = '안전지원(전화 안부확인)'
-        rows.append([eid, e['W'], wk, r['date'].isoformat(), r['kind'], svc, r['st'].strftime('%H:%M'), r['en'].strftime('%H:%M'),
+        return ([eid, e['W'], wk, r['date'].isoformat(), r['kind'], svc, r['st'].strftime('%H:%M'), r['en'].strftime('%H:%M'),
                      int((r['en'] - r['st']).total_seconds() // 60), memo, draft, tag, '', '', '', urgent])
+    rows = []; byn = {x['n']: x for x in E}
+    for r in out:
+        e = r['e']
+        if e['n'] in PAIRN:                      # 맞바꾼 자리: 난수는 예전 사람 몫만큼 쓰고(버림), 새 사람의 기록은 R2로 만들어요
+            g = dict(e); g.update(e['ghost']); one(r, g)
+            row = with_r2(one, r, byn[PAIRN[e['n']]])
+        else: row = one(r, e)
+        if row: rows.append(row)
     for eid, sp in SP.items():                     # 계획에 없던 전화와 긴급 방문
         for x in sp.get('extra', []):
             e = next(k for k in E if k['id'] == eid); st = dt.datetime.fromisoformat(x['st']); en = st + dt.timedelta(minutes=x['min'])
