@@ -1,0 +1,1992 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>D : ON 최종발표</title>
+<style>
+html,body{margin:0;height:100%;background:#1b1f1e;overflow:hidden;font-family:"Malgun Gothic",sans-serif}
+#deck{position:fixed;left:50%;top:50%;width:1600px;height:900px;transform-origin:center center}
+#deck iframe{position:absolute;inset:0;width:1600px;height:900px;border:0;background:#fff;visibility:hidden;pointer-events:none}
+#deck iframe.on{visibility:visible}
+#hud{position:fixed;right:16px;bottom:12px;font-size:13px;font-weight:600;color:#dfe7e4;background:rgba(0,0,0,.5);padding:6px 12px;border-radius:8px;opacity:0;transition:opacity .3s;user-select:none}
+body:hover #hud{opacity:1}
+@media print{
+  @page{size:1600px 900px;margin:0}
+  html,body{background:#fff;overflow:visible;height:auto}
+  #deck{position:static;transform:none!important;width:auto;height:auto}
+  #deck iframe{position:relative;display:block;visibility:visible;break-after:page;page-break-after:always}
+  #hud{display:none}
+}
+</style>
+</head>
+<body>
+<div id="deck">
+<iframe title="1쪽" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;ko&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;title&gt;D : ON 제목&lt;/title&gt;
+&lt;link rel=&quot;stylesheet&quot; href=&quot;https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css&quot;&gt;
+&lt;style&gt;
+:root{
+  --teal:#2b8a7e; --teal-d:#1f6660; --teal-l:#e3f2ef; --teal-ll:#f2f9f7;
+  --ink:#1c2321; --ink2:#4a5652; --ink3:#7c8a86; --line:#dde5e2;
+  --bg:#ffffff; --page:#e9eeec;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--page);font-family:Pretendard,&quot;Pretendard Variable&quot;,-apple-system,&quot;Apple SD Gothic Neo&quot;,&quot;Malgun Gothic&quot;,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
+#stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.slide{position:absolute;width:1600px;height:900px;background:var(--bg);box-shadow:0 10px 40px rgba(20,40,35,.18);display:flex;flex-direction:column;transform-origin:center center}
+
+.cover{padding:0 0 0 120px;justify-content:center;align-items:flex-start;background:linear-gradient(120deg,#ffffff 58%,var(--teal-ll) 58%)}
+.cover .bar{width:80px;height:8px;background:var(--teal);border-radius:4px;margin-bottom:22px}
+.cover h1{font-size:128px;font-weight:800;letter-spacing:-.03em;line-height:1.05}
+.cover h1 em{font-style:normal;color:var(--teal)}
+.cover p{font-size:36px;color:var(--ink2);margin-top:30px;line-height:1.5;font-weight:500;letter-spacing:-.01em}
+.cover .meta{margin-top:64px;font-size:22px;color:var(--ink3);font-weight:500}
+.cover .tiles{position:absolute;right:110px;top:50%;transform:translateY(-50%);display:grid;grid-template-columns:repeat(3,120px);gap:18px}
+.cover .tiles div{height:120px;border-radius:24px;background:#fff;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:48px;box-shadow:0 6px 18px rgba(20,40,35,.06)}
+
+@media print{
+  @page{size:1600px 900px;margin:0}
+  html,body{background:#fff}
+  #stage{position:static;display:block}
+  .slide{position:relative;transform:none!important;box-shadow:none}
+}
+&lt;/style&gt;
+&lt;style&gt;html,body{background:#fff!important}.slide{transform:none!important;box-shadow:none!important}#nav{display:none!important}.crt,.sh .pill{display:none!important}&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;div id=&quot;stage&quot;&gt;
+&lt;section class=&quot;slide cover&quot; data-label=&quot;표지&quot;&gt;
+  &lt;div class=&quot;bar&quot;&gt;&lt;/div&gt;
+  &lt;h1&gt;D : &lt;em&gt;ON&lt;/em&gt;&lt;/h1&gt;
+  &lt;p&gt;공실 용도별 매물 추천 AI 서비스&lt;/p&gt;
+  &lt;div class=&quot;meta&quot;&gt;2026. 12. 4 · 최종발표&lt;/div&gt;
+  &lt;div class=&quot;tiles&quot;&gt;&lt;div&gt;🏚️&lt;/div&gt;&lt;div&gt;🔍&lt;/div&gt;&lt;div&gt;📊&lt;/div&gt;&lt;div&gt;🗺️&lt;/div&gt;&lt;div&gt;🐭&lt;/div&gt;&lt;div&gt;👍&lt;/div&gt;&lt;div&gt;🔔&lt;/div&gt;&lt;div&gt;🤖&lt;/div&gt;&lt;div&gt;🛠️&lt;/div&gt;&lt;/div&gt;
+&lt;/section&gt;
+&lt;/div&gt;
+&lt;script&gt;
+const slide=document.querySelector(&#x27;.slide&#x27;);
+function fit(){slide.style.transform=`scale(${Math.min(innerWidth/1600,innerHeight/900)*.96})`;}
+addEventListener(&#x27;resize&#x27;,fit);fit();
+&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+"></iframe>
+<iframe title="2쪽" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;ko&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;title&gt;D : ON 목차&lt;/title&gt;
+&lt;link rel=&quot;stylesheet&quot; href=&quot;https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css&quot;&gt;
+&lt;style&gt;
+:root{
+  --teal:#2b8a7e; --teal-d:#1f6660; --teal-l:#e3f2ef; --teal-ll:#f2f9f7;
+  --ink:#1c2321; --ink2:#4a5652; --ink3:#7c8a86; --line:#dde5e2;
+  --bg:#ffffff; --page:#e9eeec;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--page);font-family:Pretendard,&quot;Pretendard Variable&quot;,-apple-system,&quot;Apple SD Gothic Neo&quot;,&quot;Malgun Gothic&quot;,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
+#stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.slide{position:absolute;width:1600px;height:900px;background:var(--bg);box-shadow:0 10px 40px rgba(20,40,35,.18);display:flex;transform-origin:center center}
+
+.side{width:470px;flex:none;background:var(--teal-d);color:#fff;padding:96px 64px;display:flex;flex-direction:column}
+.side .bar{width:64px;height:7px;background:#bff0e5;border-radius:4px;margin-bottom:28px}
+.side .en{font-size:22px;font-weight:700;letter-spacing:.18em;color:#bff0e5}
+.side h1{font-size:96px;font-weight:800;letter-spacing:-.03em;line-height:1.05;margin-top:14px}
+.side p{font-size:21px;line-height:1.6;color:#cfe7e2;margin-top:28px;font-weight:500}
+.side .meta{margin-top:auto;font-size:17px;color:#9fcfc6;font-weight:600}
+
+.list{flex:1;padding:64px 84px 58px 76px;display:flex;flex-direction:column}
+.item{flex:1;display:flex;align-items:center;gap:28px;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.item .no{flex:none;width:76px;font-size:46px;font-weight:800;color:var(--teal);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.item .tx{flex:1;min-width:0}
+.item h3{font-size:30px;font-weight:800;letter-spacing:-.02em;line-height:1.25}
+.item span{display:block;font-size:18px;color:var(--ink3);margin-top:6px;font-weight:500}
+
+@media print{
+  @page{size:1600px 900px;margin:0}
+  html,body{background:#fff}
+  #stage{position:static;display:block}
+  .slide{position:relative;transform:none!important;box-shadow:none}
+}
+&lt;/style&gt;
+&lt;style&gt;html,body{background:#fff!important}.slide{transform:none!important;box-shadow:none!important}#nav{display:none!important}.crt,.sh .pill{display:none!important}&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;div id=&quot;stage&quot;&gt;
+&lt;section class=&quot;slide&quot; data-label=&quot;목차&quot;&gt;
+  &lt;div class=&quot;side&quot;&gt;
+    &lt;div class=&quot;bar&quot;&gt;&lt;/div&gt;
+    &lt;div class=&quot;en&quot;&gt;CONTENTS&lt;/div&gt;
+    &lt;h1&gt;목차&lt;/h1&gt;
+    &lt;p&gt;대구의 빈 상가에서 출발해&lt;br&gt;D : ON을 만들기까지&lt;/p&gt;
+    &lt;div class=&quot;meta&quot;&gt;2026. 12. 4 · 최종발표&lt;/div&gt;
+  &lt;/div&gt;
+  &lt;div class=&quot;list&quot;&gt;
+    &lt;div class=&quot;item&quot;&gt;&lt;div class=&quot;no&quot;&gt;01&lt;/div&gt;&lt;div class=&quot;tx&quot;&gt;&lt;h3&gt;기획&lt;/h3&gt;&lt;span&gt;왜 공실인가 · 문제 정의와 목표&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+    &lt;div class=&quot;item&quot;&gt;&lt;div class=&quot;no&quot;&gt;02&lt;/div&gt;&lt;div class=&quot;tx&quot;&gt;&lt;h3&gt;AI·학습 활용&lt;/h3&gt;&lt;span&gt;학습 커리큘럼에 맞춰 만든 개발 0~9단계&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+    &lt;div class=&quot;item&quot;&gt;&lt;div class=&quot;no&quot;&gt;03&lt;/div&gt;&lt;div class=&quot;tx&quot;&gt;&lt;h3&gt;서비스&lt;/h3&gt;&lt;span&gt;D : ON 소개 · 시스템 구조&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+    &lt;div class=&quot;item&quot;&gt;&lt;div class=&quot;no&quot;&gt;04&lt;/div&gt;&lt;div class=&quot;tx&quot;&gt;&lt;h3&gt;스코어링&lt;/h3&gt;&lt;span&gt;실제 결과와 쓰인 항목 · 업종별 중요도&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+    &lt;div class=&quot;item&quot;&gt;&lt;div class=&quot;no&quot;&gt;05&lt;/div&gt;&lt;div class=&quot;tx&quot;&gt;&lt;h3&gt;에이전트&lt;/h3&gt;&lt;span&gt;에이전트 4개로 만든 자동화 구조&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+    &lt;div class=&quot;item&quot;&gt;&lt;div class=&quot;no&quot;&gt;06&lt;/div&gt;&lt;div class=&quot;tx&quot;&gt;&lt;h3&gt;Behind D : ON&lt;/h3&gt;&lt;span&gt;비전공자 팀이 막히면서 배운 것&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+  &lt;/div&gt;
+&lt;/section&gt;
+&lt;/div&gt;
+&lt;script&gt;
+const slide=document.querySelector(&#x27;.slide&#x27;);
+function fit(){slide.style.transform=`scale(${Math.min(innerWidth/1600,innerHeight/900)*.96})`;}
+addEventListener(&#x27;resize&#x27;,fit);fit();
+&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+"></iframe>
+<iframe title="3쪽" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;ko&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;title&gt;왜 공실인가&lt;/title&gt;
+&lt;link rel=&quot;stylesheet&quot; href=&quot;https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css&quot;&gt;
+&lt;style&gt;
+:root{
+  --teal:#2b8a7e; --teal-d:#1f6660; --teal-l:#e3f2ef; --teal-ll:#f2f9f7;
+  --ink:#1c2321; --ink2:#4a5652; --ink3:#7c8a86; --line:#dde5e2;
+  --bg:#ffffff; --page:#e9eeec;
+  --red:#c2513f; --red-l:#fbebe7; --amber:#b9821c; --amber-l:#fbf2df;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--page);font-family:Pretendard,&quot;Pretendard Variable&quot;,-apple-system,&quot;Apple SD Gothic Neo&quot;,&quot;Malgun Gothic&quot;,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
+#stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.slide{position:absolute;width:1600px;height:900px;background:var(--bg);box-shadow:0 10px 40px rgba(20,40,35,.18);padding:52px 72px 0;display:flex;flex-direction:column;transform-origin:center center}
+.bar{width:56px;height:6px;background:var(--teal);border-radius:3px;margin-bottom:16px}
+.hdr{display:flex;justify-content:space-between;align-items:flex-start;gap:24px}
+.crt{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:6px;padding-top:2px}
+.crt span{background:var(--teal-l);color:var(--teal-d);font-size:15px;font-weight:700;padding:7px 16px;border-radius:999px;white-space:nowrap}
+.ch{font-size:20px;font-weight:700;color:var(--teal);letter-spacing:.02em;margin-bottom:6px}
+.q{font-size:40px;font-weight:800;line-height:1.25;letter-spacing:-.02em}
+.q em{font-style:normal;color:var(--teal)}
+.body{flex:1;display:grid;grid-template-columns:1fr 34px 1.02fr 34px 1fr;gap:10px;margin:26px 0 22px;min-height:0}
+.arw{display:flex;align-items:center;justify-content:center;color:var(--teal);font-size:34px;font-weight:800}
+.foot{flex:none;height:50px;border-top:1px solid var(--line);margin:auto -72px 0;padding:0 72px;display:flex;align-items:center;justify-content:space-between;font-size:14px;color:var(--ink3)}
+.foot .src{max-width:1300px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pg{background:var(--teal);color:#fff;font-weight:700;border-radius:6px;padding:3px 10px;font-size:14px}
+
+.step{font-size:15px;font-weight:800;letter-spacing:.1em;color:var(--ink3)}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px 24px;min-height:0;display:flex;flex-direction:column;gap:10px}
+.card h3{font-size:22px;font-weight:800;color:var(--teal-d);letter-spacing:-.01em}
+
+/* ① 공실 현황 */
+.sbar{display:grid;grid-template-columns:48px 1fr 74px;align-items:center;gap:10px;padding:5px 0}
+.sbar .nm{font-size:17px;font-weight:700}
+.sbar .tr{height:22px;border-radius:11px;background:#e8edeb;overflow:hidden}
+.sbar .tr i{display:block;height:100%}
+.sbar .v{font-size:19px;font-weight:800;text-align:right}
+table{width:100%;border-collapse:collapse;margin-top:6px}
+th{background:var(--teal-l);color:var(--teal-d);font-weight:700;padding:10px 10px;font-size:15px;text-align:center}
+th:first-child{text-align:left}
+td{padding:12px 10px;border-bottom:1px solid var(--line);text-align:center;font-size:18px;color:var(--ink2);font-variant-numeric:tabular-nums}
+td:first-child{text-align:left;font-weight:700;color:var(--ink)}
+td.c3{background:var(--teal);color:#fff;font-weight:800}
+.note{font-size:15px;color:var(--ink3);line-height:1.5;margin-top:auto}
+.note b{color:var(--ink2)}
+
+/* ② 왜 안 채워질까 */
+.why{background:var(--teal-ll)}
+.side2{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 16px;display:flex;flex-direction:column;gap:6px}
+.side2 .t{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:800}
+.side2 .t i{font-style:normal;font-size:22px}
+.side2 ul{list-style:none;display:flex;flex-direction:column;gap:5px}
+.side2 li{font-size:15.5px;line-height:1.45;color:var(--ink2);padding-left:14px;position:relative}
+.side2 li::before{content:&quot;&quot;;position:absolute;left:2px;top:9px;width:5px;height:5px;border-radius:50%;background:var(--ink3)}
+.side2 li b{color:var(--ink)}
+.side2 .qt{font-size:14.5px;color:var(--ink3);background:var(--teal-ll);border-radius:8px;padding:6px 10px;line-height:1.4}
+.cut{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:2px dashed var(--red);background:var(--red-l);border-radius:12px;padding:10px 14px;text-align:center}
+.cut .x{font-size:15px;font-weight:800;color:var(--red);letter-spacing:.06em}
+.cut .m{font-size:21px;font-weight:800;color:var(--ink);line-height:1.35}
+.cut .s{font-size:15px;color:var(--red);font-weight:700}
+
+/* ③ 그래서 D : ON — 연한 색 */
+.goal{position:relative;overflow:hidden;justify-content:center;background:linear-gradient(160deg,#e6f5f1 0%,#f4fbf9 55%,#ffffff 100%);border:1.5px solid #bfe3da;border-radius:16px;padding:22px 30px;display:flex;flex-direction:column;gap:22px;min-height:0;color:var(--ink)}
+.goal::after{content:&quot;&quot;;position:absolute;right:-60px;top:-60px;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,rgba(43,138,126,.14),rgba(43,138,126,0) 70%)}
+.goal .step{color:var(--teal)}
+.goal .lbl{display:inline-flex;align-self:flex-start;align-items:center;gap:8px;font-size:13.5px;font-weight:800;letter-spacing:.12em;color:var(--teal-d);background:#fff;border:1px solid #bfe3da;border-radius:999px;padding:5px 14px 5px 10px}
+.goal .lbl i{font-style:normal;font-size:17px;letter-spacing:0}
+.goal h2{font-size:44px;font-weight:800;line-height:1.34;letter-spacing:-.02em;color:var(--ink);position:relative;z-index:1}
+.goal h2 b{color:var(--teal);background:linear-gradient(transparent 62%,#c9ece4 62%)}
+.goal .svc{align-self:flex-start;background:var(--teal);color:#fff;border-radius:999px;padding:9px 20px;font-size:18px;font-weight:800;box-shadow:0 4px 12px rgba(43,138,126,.22)}
+.goal .steps{flex:1;display:flex;flex-direction:column;justify-content:center;gap:12px;position:relative;margin-top:4px}
+.goal .st{position:relative;display:grid;grid-template-columns:44px 1fr;gap:14px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;box-shadow:0 4px 14px rgba(20,60,50,.06)}
+.goal .st:not(:last-child)::after{content:&quot;&quot;;position:absolute;left:35px;top:calc(50% + 22px);height:calc(100% - 44px + 12px);width:2px;background:repeating-linear-gradient(#9fd3c7 0 5px,transparent 5px 9px);z-index:2}
+.goal .st .ic{width:44px;height:44px;border-radius:50%;background:#fff;border:2px solid var(--teal);display:flex;align-items:center;justify-content:center;font-size:21px}
+.goal .st .tx{min-width:0}
+.goal .st .m{display:flex;align-items:baseline;gap:8px;white-space:nowrap}
+.goal .st .m b{font-size:19px;font-weight:800;color:var(--teal-d)}
+.goal .st .m span{font-size:16px;font-weight:600;color:var(--ink2)}
+.goal .st .a{margin-top:4px;display:inline-block;font-size:13px;font-weight:700;color:var(--ink3);background:var(--teal-ll);border-radius:6px;padding:2px 8px}
+.goal .end{display:flex;align-items:center;justify-content:center;gap:8px;background:linear-gradient(90deg,var(--teal),#3aa596);color:#fff;border-radius:12px;padding:13px 16px;font-size:18px;font-weight:800;box-shadow:0 6px 16px rgba(43,138,126,.25)}
+.goal .end b{color:#e6fff9;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}
+
+
+/* ③ 다듬은 목표 칸 */
+.g7{background:radial-gradient(circle at 85% 8%,rgba(43,138,126,.16),transparent 38%),radial-gradient(circle at 8% 96%,rgba(43,138,126,.10),transparent 34%),linear-gradient(165deg,#e9f6f2 0%,#f7fcfa 60%,#fff 100%);border:1.5px solid #bfe3da;padding:30px 30px 32px;gap:0;justify-content:space-between;align-items:stretch;box-shadow:0 10px 30px rgba(31,102,96,.08)}
+.g7::after{display:none}
+.g7 .eb{align-self:flex-start;display:flex;align-items:center;gap:8px;font-size:16px;font-weight:800;color:var(--teal);letter-spacing:.02em}
+.g7 .eb::before{content:&quot;&quot;;width:22px;height:3px;border-radius:2px;background:var(--teal)}
+.g7 h2{font-size:42px;line-height:1.32;letter-spacing:-.03em;margin-top:-6px}
+.g7 h2 b{color:var(--teal-d);background:linear-gradient(transparent 60%,#bfe8df 60%);padding:0 2px}
+.link{display:grid;grid-template-columns:auto 1fr auto 1fr auto;align-items:center;gap:0;background:#fff;border:1px solid #d5ebe5;border-radius:18px;padding:22px 20px 18px;box-shadow:0 6px 18px rgba(20,60,50,.06)}
+.link .nd{display:flex;flex-direction:column;align-items:center;gap:8px}
+.link .nd .c{width:66px;height:66px;border-radius:50%;background:var(--teal-ll);border:2px solid #9fd3c7;display:flex;align-items:center;justify-content:center;font-size:30px}
+.link .nd span{font-size:15px;font-weight:800;color:var(--ink2)}
+.link .ln{height:3px;margin:0 6px 26px;background:linear-gradient(90deg,#9fd3c7,var(--teal));border-radius:2px;position:relative}
+.link .ln:last-of-type{background:linear-gradient(90deg,var(--teal),#9fd3c7)}
+.link .ai{width:78px;height:78px;margin-bottom:26px;border-radius:22px;background:linear-gradient(135deg,var(--teal-d),var(--teal));color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:26px;font-weight:800;line-height:1;box-shadow:0 8px 20px rgba(31,102,96,.3),0 0 0 6px rgba(43,138,126,.12)}
+.link .ai small{font-size:11.5px;font-weight:700;color:#bff0e5;margin-bottom:4px;letter-spacing:.02em}
+.g7 .svc{align-self:stretch;text-align:center;background:linear-gradient(90deg,var(--teal-d),var(--teal));padding:13px 18px;border-radius:14px;font-size:18px;letter-spacing:.01em;box-shadow:0 8px 18px rgba(31,102,96,.22)}
+
+/* 문제 칸 세로로 채우기 */
+.card:first-child{gap:14px}
+.card:first-child .sbar{padding:11px 0}
+.card:first-child table{margin-top:14px}
+.card:first-child th{padding:14px 10px}
+.card:first-child td{padding:20px 10px}
+
+@media print{
+  @page{size:1600px 900px;margin:0}
+  html,body{background:#fff}
+  #stage{position:static;display:block}
+  .slide{position:relative;transform:none!important;box-shadow:none}
+}
+&lt;/style&gt;
+&lt;style&gt;html,body{background:#fff!important}.slide{transform:none!important;box-shadow:none!important}#nav{display:none!important}.crt,.sh .pill{display:none!important}&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;div id=&quot;stage&quot;&gt;
+&lt;section class=&quot;slide&quot; data-label=&quot;기획 · 왜 공실인가&quot;&gt;
+  &lt;div class=&quot;bar&quot;&gt;&lt;/div&gt;
+  &lt;div class=&quot;hdr&quot;&gt;&lt;div&gt;&lt;div class=&quot;ch&quot;&gt;1 · 기획 — 왜 공실인가&lt;/div&gt;&lt;div class=&quot;q&quot;&gt;대구의 빈 상가는 &lt;em&gt;아직 쓰지 않은 로컬 자산&lt;/em&gt;이에요&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;crt&quot;&gt;&lt;span&gt;주제 및 기획의 명확성&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+  &lt;div class=&quot;body&quot;&gt;
+
+    &lt;!-- ① 문제: 공실이 얼마나 심한가 --&gt;
+    &lt;div class=&quot;card&quot;&gt;
+      &lt;div class=&quot;step&quot;&gt;문제 · 얼마나 비었나&lt;/div&gt;
+      &lt;h3&gt;중대형 상가 공실률 (2026년 2분기)&lt;/h3&gt;
+      &lt;div class=&quot;sbar&quot;&gt;&lt;div class=&quot;nm&quot;&gt;대구&lt;/div&gt;&lt;div class=&quot;tr&quot;&gt;&lt;i style=&quot;width:100%;background:var(--red)&quot;&gt;&lt;/i&gt;&lt;/div&gt;&lt;div class=&quot;v&quot; style=&quot;color:var(--red);font-size:22px&quot;&gt;18.9%&lt;/div&gt;&lt;/div&gt;
+      &lt;div class=&quot;sbar&quot;&gt;&lt;div class=&quot;nm&quot;&gt;전국&lt;/div&gt;&lt;div class=&quot;tr&quot;&gt;&lt;i style=&quot;width:76%;background:#9aa9a5&quot;&gt;&lt;/i&gt;&lt;/div&gt;&lt;div class=&quot;v&quot;&gt;14.3%&lt;/div&gt;&lt;/div&gt;
+      &lt;div class=&quot;sbar&quot;&gt;&lt;div class=&quot;nm&quot;&gt;서울&lt;/div&gt;&lt;div class=&quot;tr&quot;&gt;&lt;i style=&quot;width:51%;background:#9aa9a5&quot;&gt;&lt;/i&gt;&lt;/div&gt;&lt;div class=&quot;v&quot;&gt;9.7%&lt;/div&gt;&lt;/div&gt;
+      &lt;table&gt;
+        &lt;thead&gt;&lt;tr&gt;&lt;th&gt;유형&lt;/th&gt;&lt;th&gt;전국&lt;/th&gt;&lt;th&gt;서울&lt;/th&gt;&lt;th&gt;대구&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;
+        &lt;tbody&gt;
+          &lt;tr&gt;&lt;td&gt;중대형&lt;/td&gt;&lt;td&gt;14.3&lt;/td&gt;&lt;td&gt;9.7&lt;/td&gt;&lt;td class=&quot;c3&quot;&gt;18.9&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;소규모&lt;/td&gt;&lt;td&gt;8.5&lt;/td&gt;&lt;td&gt;6.4&lt;/td&gt;&lt;td class=&quot;c3&quot;&gt;10.8&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;집합&lt;/td&gt;&lt;td&gt;10.5&lt;/td&gt;&lt;td&gt;9.3&lt;/td&gt;&lt;td class=&quot;c3&quot;&gt;12.0&lt;/td&gt;&lt;/tr&gt;
+        &lt;/tbody&gt;
+      &lt;/table&gt;
+      &lt;div class=&quot;note&quot;&gt;세 유형 모두 &lt;b&gt;대구가 가장 높아요&lt;/b&gt; · 소규모 상가는 2019년 1분기 3.0% → &lt;b&gt;10.8% (3.6배)&lt;/b&gt;&lt;/div&gt;
+    &lt;/div&gt;
+
+    &lt;div class=&quot;arw&quot;&gt;›&lt;/div&gt;
+
+    &lt;!-- ② 원인: 왜 안 채워질까 --&gt;
+    &lt;div class=&quot;card why&quot;&gt;
+      &lt;div class=&quot;step&quot;&gt;원인 · 왜 안 채워질까&lt;/div&gt;
+      &lt;h3&gt;빈 자리도, 창업자도 있는데&lt;br&gt;서로 못 만나요&lt;/h3&gt;
+      &lt;div class=&quot;side2&quot;&gt;
+        &lt;div class=&quot;t&quot;&gt;&lt;i&gt;🏚️&lt;/i&gt;빈 자리 쪽&lt;/div&gt;
+        &lt;ul&gt;
+          &lt;li&gt;매물이 여기저기 흩어져 있고, &lt;b&gt;공실을 모은 DB가 없어요&lt;/b&gt;&lt;/li&gt;
+          &lt;li&gt;시 지원(팝업·도심 캠퍼스)은 공간을 빌려줄 뿐, &lt;b&gt;1~2개월 단기&lt;/b&gt;예요&lt;/li&gt;
+        &lt;/ul&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;cut&quot;&gt;
+        &lt;div class=&quot;x&quot;&gt;✂ 끊긴 연결&lt;/div&gt;
+        &lt;div class=&quot;m&quot;&gt;&quot;이 자리, 내 업종에 맞을까?&quot;&lt;/div&gt;
+        &lt;div class=&quot;s&quot;&gt;이걸 알려 주는 곳이 없어요&lt;/div&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;side2&quot;&gt;
+        &lt;div class=&quot;t&quot;&gt;&lt;i&gt;🙋&lt;/i&gt;창업자 쪽&lt;/div&gt;
+        &lt;ul&gt;
+          &lt;li&gt;업종마다 맞는 &lt;b&gt;층·면적·입지&lt;/b&gt;가 다른데, &lt;b&gt;비교할 기준이 없어요&lt;/b&gt;&lt;/li&gt;
+        &lt;/ul&gt;
+        &lt;div class=&quot;qt&quot;&gt;&quot;알고 보니 건물 용도상 카페 영업이 불가능한 곳이었다&quot; · 창업 후기&lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+
+    &lt;div class=&quot;arw&quot;&gt;›&lt;/div&gt;
+
+    &lt;!-- ③ 그래서 D : ON --&gt;
+    &lt;div class=&quot;goal g7&quot;&gt;
+      &lt;div class=&quot;eb&quot;&gt;그래서 D : ON은&lt;/div&gt;
+      &lt;h2&gt;끊긴 연결을&lt;br&gt;&lt;b&gt;AI가 업종별로&lt;/b&gt;&lt;br&gt;이어 줘요&lt;/h2&gt;
+      &lt;div class=&quot;link&quot;&gt;
+        &lt;div class=&quot;nd&quot;&gt;&lt;div class=&quot;c&quot;&gt;🏚️&lt;/div&gt;&lt;span&gt;빈 상가&lt;/span&gt;&lt;/div&gt;
+        &lt;div class=&quot;ln&quot;&gt;&lt;/div&gt;
+        &lt;div class=&quot;ai&quot;&gt;&lt;small&gt;업종별&lt;/small&gt;AI&lt;/div&gt;
+        &lt;div class=&quot;ln&quot;&gt;&lt;/div&gt;
+        &lt;div class=&quot;nd&quot;&gt;&lt;div class=&quot;c&quot;&gt;🙋&lt;/div&gt;&lt;span&gt;창업자&lt;/span&gt;&lt;/div&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;svc&quot;&gt;공실 용도별 매물 추천 AI 서비스&lt;/div&gt;
+    &lt;/div&gt;
+
+  &lt;/div&gt;
+  &lt;div class=&quot;foot&quot;&gt;&lt;div class=&quot;src&quot;&gt;출처 · 한국부동산원 R-ONE, 대구시·구 상권 사업 자료 (data/공실.md) · 창업 후기 VOC (고객여정지도_페인포인트.md) · 2024년 3분기부터 R-ONE 통계표 단절&lt;/div&gt;&lt;div class=&quot;pg&quot;&gt;3&lt;/div&gt;&lt;/div&gt;
+&lt;/section&gt;
+&lt;/div&gt;
+&lt;script&gt;
+const slide=document.querySelector(&#x27;.slide&#x27;);
+function fit(){slide.style.transform=`scale(${Math.min(innerWidth/1600,innerHeight/900)*.96})`;}
+addEventListener(&#x27;resize&#x27;,fit);fit();
+&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+"></iframe>
+<iframe title="4쪽" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;ko&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;title&gt;문제에서 목표로&lt;/title&gt;
+&lt;link rel=&quot;stylesheet&quot; href=&quot;https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css&quot;&gt;
+&lt;style&gt;
+:root{
+  --teal:#2b8a7e; --teal-d:#1f6660; --teal-l:#e3f2ef; --teal-ll:#f2f9f7;
+  --ink:#1c2321; --ink2:#4a5652; --ink3:#7c8a86; --line:#dde5e2;
+  --bg:#ffffff; --page:#e9eeec;
+  --red:#c2513f; --red-l:#fbebe7; --red-m:#ecc5bc; --amber:#b9821c; --amber-l:#fbf2df;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--page);font-family:Pretendard,&quot;Pretendard Variable&quot;,-apple-system,&quot;Apple SD Gothic Neo&quot;,&quot;Malgun Gothic&quot;,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
+#stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.slide{position:absolute;width:1600px;height:900px;background:var(--bg);box-shadow:0 10px 40px rgba(20,40,35,.18);padding:52px 72px 0;display:flex;flex-direction:column;transform-origin:center center}
+.bar{width:56px;height:6px;background:var(--teal);border-radius:3px;margin-bottom:16px}
+.hdr{display:flex;justify-content:space-between;align-items:flex-start;gap:24px}
+.crt{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:6px;padding-top:2px}
+.crt span{background:var(--teal-l);color:var(--teal-d);font-size:15px;font-weight:700;padding:7px 16px;border-radius:999px;white-space:nowrap}
+.ch{font-size:20px;font-weight:700;color:var(--teal);letter-spacing:.02em;margin-bottom:6px}
+.q{font-size:40px;font-weight:800;line-height:1.25;letter-spacing:-.02em}
+.q em{font-style:normal;color:var(--teal)}
+.foot{flex:none;height:50px;border-top:1px solid var(--line);margin:auto -72px 0;padding:0 72px;display:flex;align-items:center;justify-content:space-between;font-size:14px;color:var(--ink3)}
+.foot .src{max-width:1300px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pg{background:var(--teal);color:#fff;font-weight:700;border-radius:6px;padding:3px 10px;font-size:14px}
+
+.body{flex:1;display:grid;grid-template-rows:1fr 292px;gap:16px;margin:20px 0 18px;min-height:0}
+.top{display:grid;grid-template-columns:320px 36px 1fr;min-height:0}
+.arw{display:flex;align-items:center;justify-content:center;color:var(--ink3);font-size:34px;font-weight:800}
+.card{border-radius:16px;padding:16px 22px;display:flex;flex-direction:column;gap:10px;min-height:0;min-width:0}
+.card h3{font-size:20px;font-weight:800;letter-spacing:-.01em;display:flex;align-items:center;gap:10px}
+.card h3 .k{font-size:14px;font-weight:800;color:#fff;border-radius:999px;padding:3px 11px}
+
+/* ① 페인포인트 (도넛만) */
+.pain{background:#fff;border:1px solid #f0d6cf}
+.pain h3{color:var(--red);font-size:18.5px;white-space:nowrap}
+.pain h3 .k{background:var(--red)}
+.donut{position:relative;width:230px;height:230px;margin:auto}
+.donut svg{width:230px;height:230px;transform:rotate(-90deg)}
+.donut .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.donut .c b{font-size:62px;font-weight:800;color:var(--red);letter-spacing:-.03em;line-height:1}
+.donut .c b small{font-size:28px}
+.donut .c span{font-size:17px;color:var(--ink2);font-weight:700;margin-top:8px;text-align:center;line-height:1.35}
+
+/* ② 밸류체인 */
+.vchain{background:#fff;border:1px solid #f0dfb8}
+.vchain h3{color:var(--amber)}
+.vchain h3 .k{background:var(--amber)}
+.chev{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.chev div{height:50px;background:var(--amber-l);color:var(--ink);display:flex;align-items:center;justify-content:center;gap:8px;clip-path:polygon(0 0,90% 0,100% 50%,90% 100%,0 100%,10% 50%)}
+.chev div:first-child{clip-path:polygon(0 0,90% 0,100% 50%,90% 100%,0 100%)}
+.chev div .n{font-size:14px;font-weight:800;color:var(--amber)}
+.chev div .t{font-size:17px;font-weight:800}
+.chev div .ic{font-size:20px;line-height:1}
+.chev div.gap{background:var(--red)}
+.chev div.gap .n,.chev div.gap .t{color:#fff}
+.who{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;font-size:13.5px;color:var(--ink3);text-align:center;font-weight:600;margin-top:-4px}
+.who span.g{color:var(--red);font-weight:800}
+
+.zoom{position:relative;display:grid;grid-template-columns:1fr 1.25fr;gap:12px;border:2px dashed var(--red);border-radius:12px;padding:10px 14px;flex:1;align-items:stretch;background:#fffaf8}
+.zoom::before{content:&quot;&quot;;position:absolute;top:-10px;left:calc(30% - 8px);width:16px;height:16px;background:#fffaf8;border-left:2px dashed var(--red);border-top:2px dashed var(--red);transform:rotate(45deg)}
+.zoom{grid-template-columns:1fr 1fr;gap:14px}
+.pf{display:flex;flex-direction:column;gap:5px;min-width:0}
+.pf+.pf{border-left:1px dashed #e4b8ad;padding-left:14px}
+.ph{display:flex;align-items:baseline;gap:10px}
+.ph b{font-size:18px;font-weight:800}
+.ph small{font-size:13px;color:var(--ink3);font-weight:600}
+.do{background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px 11px;font-size:14px;line-height:1.4;color:var(--ink2)}
+.do span{display:inline-block;font-size:12px;font-weight:800;color:var(--ink3);background:var(--page);border-radius:4px;padding:1px 6px;margin-right:6px}
+.pr{display:flex;gap:9px;align-items:flex-start;background:var(--red-l);border-radius:8px;padding:6px 11px}
+.pr i{flex:none;font-style:normal;width:20px;height:20px;border-radius:50%;background:var(--red);color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;margin-top:2px}
+.pr b{display:block;font-size:15.5px;color:var(--red);line-height:1.35}
+.pr span{display:block;font-size:13px;color:var(--ink2);line-height:1.35}
+
+/* ③ 우리 팀 목표 — 연한 색 카드 */
+.goal{position:relative;overflow:hidden;background:linear-gradient(160deg,#e6f5f1 0%,#f4fbf9 55%,#ffffff 100%);border:1.5px solid #bfe3da;border-radius:16px;padding:20px 26px;display:grid;grid-template-columns:1fr 1.15fr;gap:28px;min-height:0;color:var(--ink)}
+.goal::after{content:&quot;&quot;;position:absolute;left:-70px;top:-70px;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,rgba(43,138,126,.14),rgba(43,138,126,0) 70%);pointer-events:none}
+.gl{display:flex;flex-direction:column;justify-content:center;gap:16px;min-width:0;position:relative;z-index:1}
+.goal .lbl{display:inline-flex;align-self:flex-start;align-items:center;gap:8px;font-size:13.5px;font-weight:800;letter-spacing:.12em;color:var(--teal-d);background:#fff;border:1px solid #bfe3da;border-radius:999px;padding:5px 14px 5px 10px}
+.goal .lbl i{font-style:normal;font-size:17px;letter-spacing:0}
+.goal h2{white-space:nowrap;font-size:31px;font-weight:800;line-height:1.3;letter-spacing:-.02em;color:var(--ink)}
+.goal h2 b{color:var(--teal);background:linear-gradient(transparent 62%,#c9ece4 62%)}
+.goal .svc{align-self:flex-start;background:var(--teal);color:#fff;border-radius:999px;padding:7px 16px;font-size:15px;font-weight:800;box-shadow:0 4px 12px rgba(43,138,126,.22)}
+.goal .end{margin-top:auto;display:flex;align-items:center;justify-content:center;gap:8px;background:linear-gradient(90deg,var(--teal),#3aa596);color:#fff;border-radius:12px;padding:12px 16px;font-size:18px;font-weight:800;box-shadow:0 6px 16px rgba(43,138,126,.25)}
+.goal .end b{color:#e6fff9;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}
+.brand{display:flex;align-items:center;gap:20px;min-width:0}
+.brand .logo{flex:none;white-space:nowrap;font-size:70px;font-weight:800;letter-spacing:-.03em;line-height:1;color:var(--ink);padding-right:20px;border-right:2px solid #bfe3da}
+.brand .logo em{font-style:normal;color:var(--teal)}
+.brand .btx{display:flex;flex-direction:column;gap:12px;min-width:0}
+.goal .steps{display:flex;flex-direction:column;justify-content:center;gap:10px;min-width:0}
+.goal .st{position:relative;display:grid;grid-template-columns:44px 1fr;gap:14px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 14px;box-shadow:0 4px 14px rgba(20,60,50,.06)}
+.goal .st:not(:last-child)::after{content:&quot;&quot;;position:absolute;left:35px;top:calc(50% + 22px);height:calc(100% - 44px + 10px);width:2px;background:repeating-linear-gradient(#9fd3c7 0 5px,transparent 5px 9px);z-index:2}
+.goal .st .ic{width:44px;height:44px;border-radius:50%;background:#fff;border:2px solid var(--teal);display:flex;align-items:center;justify-content:center;font-size:21px}
+.goal .st .tx{min-width:0}
+.goal .st .m{display:flex;align-items:center;gap:10px;white-space:nowrap}
+.goal .st .m b{font-size:20px;font-weight:800;color:var(--teal-d)}
+.goal .st .d{font-size:17px;font-weight:600;color:var(--ink2)}
+.goal .st .a{display:inline-block;font-size:13.5px;font-weight:700;color:var(--ink3);background:var(--teal-ll);border-radius:6px;padding:2px 8px}
+
+@media print{
+  @page{size:1600px 900px;margin:0}
+  html,body{background:#fff}
+  #stage{position:static;display:block}
+  .slide{position:relative;transform:none!important;box-shadow:none}
+}
+&lt;/style&gt;
+&lt;style&gt;html,body{background:#fff!important}.slide{transform:none!important;box-shadow:none!important}#nav{display:none!important}.crt,.sh .pill{display:none!important}&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;div id=&quot;stage&quot;&gt;
+&lt;section class=&quot;slide&quot; data-label=&quot;기획 · 문제에서 목표로&quot;&gt;
+  &lt;div class=&quot;bar&quot;&gt;&lt;/div&gt;
+  &lt;div class=&quot;hdr&quot;&gt;&lt;div&gt;&lt;div class=&quot;ch&quot;&gt;1 · 기획 — 문제 정의와 목표&lt;/div&gt;&lt;div class=&quot;q&quot;&gt;공실은 많은데 &lt;em&gt;내 업종에 맞는지&lt;/em&gt; 알려 주는 곳이 없어요&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;crt&quot;&gt;&lt;span&gt;주제 및 기획의 명확성&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+
+  &lt;div class=&quot;body&quot;&gt;
+    &lt;div class=&quot;top&quot;&gt;
+
+      &lt;!-- ① 페인포인트 --&gt;
+      &lt;div class=&quot;card pain&quot;&gt;
+        &lt;h3&gt;페인포인트 · 불만 513건&lt;/h3&gt;
+        &lt;div class=&quot;donut&quot;&gt;
+          &lt;svg viewBox=&quot;0 0 230 230&quot;&gt;&lt;circle cx=&quot;115&quot; cy=&quot;115&quot; r=&quot;94&quot; fill=&quot;none&quot; stroke=&quot;#f0e3df&quot; stroke-width=&quot;30&quot;/&gt;&lt;circle cx=&quot;115&quot; cy=&quot;115&quot; r=&quot;94&quot; fill=&quot;none&quot; stroke=&quot;#c2513f&quot; stroke-width=&quot;30&quot; stroke-dasharray=&quot;307.1 590.6&quot;/&gt;&lt;/svg&gt;
+          &lt;div class=&quot;c&quot;&gt;&lt;b&gt;52&lt;small&gt;%&lt;/small&gt;&lt;/b&gt;&lt;span&gt;268건이&lt;br&gt;허위매물 계열&lt;/span&gt;&lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+
+      &lt;div class=&quot;arw&quot;&gt;›&lt;/div&gt;
+
+      &lt;!-- ② 밸류체인 --&gt;
+      &lt;div class=&quot;card vchain&quot;&gt;
+        &lt;h3&gt;원인 · 상가 임대 밸류체인&lt;/h3&gt;
+        &lt;div class=&quot;chev&quot;&gt;
+          &lt;div&gt;&lt;span class=&quot;ic&quot;&gt;📝&lt;/span&gt;&lt;span class=&quot;n&quot;&gt;1&lt;/span&gt;&lt;span class=&quot;t&quot;&gt;원천·소싱&lt;/span&gt;&lt;/div&gt;
+          &lt;div class=&quot;gap&quot;&gt;&lt;span class=&quot;ic&quot;&gt;❓&lt;/span&gt;&lt;span class=&quot;n&quot;&gt;2&lt;/span&gt;&lt;span class=&quot;t&quot;&gt;가공&lt;/span&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;span class=&quot;ic&quot;&gt;📱&lt;/span&gt;&lt;span class=&quot;n&quot;&gt;3&lt;/span&gt;&lt;span class=&quot;t&quot;&gt;플랫폼·유통&lt;/span&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;span class=&quot;ic&quot;&gt;📞&lt;/span&gt;&lt;span class=&quot;n&quot;&gt;4&lt;/span&gt;&lt;span class=&quot;t&quot;&gt;문의·계약&lt;/span&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;span class=&quot;ic&quot;&gt;🏪&lt;/span&gt;&lt;span class=&quot;n&quot;&gt;5&lt;/span&gt;&lt;span class=&quot;t&quot;&gt;입점·운영&lt;/span&gt;&lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;who&quot;&gt;&lt;span&gt;중개사가 매물 등록&lt;/span&gt;&lt;span class=&quot;g&quot;&gt;매물 정보 → 판단 정보&lt;/span&gt;&lt;span&gt;앱이 목록을 보여 줌&lt;/span&gt;&lt;span&gt;발품, 현장 확인&lt;/span&gt;&lt;span&gt;창업&lt;/span&gt;&lt;/div&gt;
+
+        &lt;div class=&quot;zoom&quot;&gt;
+          &lt;div class=&quot;pf&quot;&gt;
+            &lt;div class=&quot;ph&quot;&gt;&lt;b&gt;다방&lt;/b&gt;&lt;small&gt;원룸·투룸·오피스텔 주거 앱&lt;/small&gt;&lt;/div&gt;
+            &lt;div class=&quot;do&quot;&gt;&lt;span&gt;AI 서비스&lt;/span&gt;AI 상세설명 자동 작성 · AI 추천 매물(검색·열람 기록 기반)&lt;/div&gt;
+            &lt;div class=&quot;pr&quot;&gt;&lt;i&gt;✕&lt;/i&gt;&lt;div&gt;&lt;b&gt;AI가 주거 매물만 다뤄요&lt;/b&gt;&lt;span&gt;상가 매물 흐름은 조사 자료에서 확인되지 않아요&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+            &lt;div class=&quot;pr&quot;&gt;&lt;i&gt;✕&lt;/i&gt;&lt;div&gt;&lt;b&gt;AI 추천이 ‘내가 본 매물·검색 기록’ 기준이에요&lt;/b&gt;&lt;span&gt;비슷한 매물을 보여 줄 뿐, 내 업종에 맞는 자리인지는 따지지 않아요&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+          &lt;/div&gt;
+          &lt;div class=&quot;pf&quot;&gt;
+            &lt;div class=&quot;ph&quot;&gt;&lt;b&gt;네이버부동산&lt;/b&gt;&lt;small&gt;네이버 검색 · AI탭 · 상가 상세&lt;/small&gt;&lt;/div&gt;
+            &lt;div class=&quot;do&quot;&gt;&lt;span&gt;AI 서비스&lt;/span&gt;AI탭 : 조건을 말하면 매물 2~3개 + 입지·면적·실거래가 비교표&lt;/div&gt;
+            &lt;div class=&quot;pr&quot;&gt;&lt;i&gt;✕&lt;/i&gt;&lt;div&gt;&lt;b&gt;AI 추천 예시는 아파트뿐이에요&lt;/b&gt;&lt;span&gt;가게 자리 AI 추천은 아직 보이지 않아요&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+            &lt;div class=&quot;pr&quot;&gt;&lt;i&gt;✕&lt;/i&gt;&lt;div&gt;&lt;b&gt;업종으로는 찾지 못해요&lt;/b&gt;&lt;span&gt;추천업종은 보여 주지만, 업종을 먼저 고르는 검색이 없어요&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+
+    &lt;!-- ③ 우리 팀 목표 --&gt;
+    &lt;div class=&quot;goal&quot;&gt;
+      &lt;div class=&quot;gl&quot;&gt;
+        &lt;div class=&quot;lbl&quot;&gt;&lt;i&gt;📍&lt;/i&gt;OUR GOAL · 우리 목표&lt;/div&gt;
+        &lt;div class=&quot;brand&quot;&gt;
+          &lt;div class=&quot;logo&quot;&gt;D : &lt;em&gt;ON&lt;/em&gt;&lt;/div&gt;
+          &lt;div class=&quot;btx&quot;&gt;
+            &lt;h2&gt;빈 상가가 다시 문을 여는&lt;br&gt;&lt;b&gt;지역 자산&lt;/b&gt;으로&lt;/h2&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;steps&quot;&gt;
+        &lt;div class=&quot;st&quot;&gt;&lt;div class=&quot;ic&quot;&gt;📦&lt;/div&gt;&lt;div class=&quot;tx&quot;&gt;&lt;div class=&quot;m&quot;&gt;&lt;b&gt;모아요&lt;/b&gt;&lt;span class=&quot;d&quot;&gt;대구 공실 매물&lt;/span&gt;&lt;span class=&quot;a&quot;&gt;← 공실을 모은 DB가 없어서&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+        &lt;div class=&quot;st&quot;&gt;&lt;div class=&quot;ic&quot;&gt;📊&lt;/div&gt;&lt;div class=&quot;tx&quot;&gt;&lt;div class=&quot;m&quot;&gt;&lt;b&gt;점수 매겨요&lt;/b&gt;&lt;span class=&quot;d&quot;&gt;8개 업종별 적합도&lt;/span&gt;&lt;span class=&quot;a&quot;&gt;← 비교할 기준이 없어서&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+        &lt;div class=&quot;st&quot;&gt;&lt;div class=&quot;ic&quot;&gt;🎯&lt;/div&gt;&lt;div class=&quot;tx&quot;&gt;&lt;div class=&quot;m&quot;&gt;&lt;b&gt;추천해요&lt;/b&gt;&lt;span class=&quot;d&quot;&gt;내 업종에 맞는 자리&lt;/span&gt;&lt;span class=&quot;a&quot;&gt;← &quot;내 업종에 맞을까?&quot;에 근거로 답하려고&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+
+  &lt;div class=&quot;foot&quot;&gt;&lt;div class=&quot;src&quot;&gt;출처 · 고객여정지도_페인포인트.md (VOC 불만 513건) · 밸류체인/다방_valuechain_v0, 네이버부동산_valuechain_v0 (2026-11-16~17 팀 조사) · 상가 임대 5단계 밸류체인 · spec.md v1 목표·성공 신호&lt;/div&gt;&lt;div class=&quot;pg&quot;&gt;4&lt;/div&gt;&lt;/div&gt;
+&lt;/section&gt;
+&lt;/div&gt;
+&lt;script&gt;
+const slide=document.querySelector(&#x27;.slide&#x27;);
+function fit(){slide.style.transform=`scale(${Math.min(innerWidth/1600,innerHeight/900)*.96})`;}
+addEventListener(&#x27;resize&#x27;,fit);fit();
+&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+"></iframe>
+<iframe title="5쪽" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;ko&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;title&gt;AI·학습 활용&lt;/title&gt;
+&lt;link rel=&quot;stylesheet&quot; href=&quot;https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css&quot;&gt;
+&lt;style&gt;
+:root{
+  --teal:#2b8a7e; --teal-d:#1f6660; --teal-l:#e3f2ef; --teal-ll:#f2f9f7;
+  --ink:#1c2321; --ink2:#4a5652; --ink3:#7c8a86; --line:#dde5e2;
+  --bg:#ffffff; --page:#e9eeec;
+  --amber:#b9821c; --amber-l:#fbf2df; --green:#2f8a4e; --green-l:#e5f3ea; --gray-l:#eef1f0;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--page);font-family:Pretendard,&quot;Pretendard Variable&quot;,-apple-system,&quot;Apple SD Gothic Neo&quot;,&quot;Malgun Gothic&quot;,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
+#stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.slide{position:absolute;width:1600px;height:900px;background:var(--bg);box-shadow:0 10px 40px rgba(20,40,35,.18);padding:52px 72px 0;display:flex;flex-direction:column;transform-origin:center center}
+.bar{width:56px;height:6px;background:var(--teal);border-radius:3px;margin-bottom:16px}
+.hdr{display:flex;justify-content:space-between;align-items:flex-start;gap:24px}
+.crt{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:6px;padding-top:2px}
+.crt span{background:var(--teal-l);color:var(--teal-d);font-size:15px;font-weight:700;padding:7px 16px;border-radius:999px;white-space:nowrap}
+.crt span.alt{background:#fff;border:1px solid var(--line);color:var(--ink3)}
+.ch{font-size:20px;font-weight:700;color:var(--teal);letter-spacing:.02em;margin-bottom:6px}
+.q{font-size:40px;font-weight:800;line-height:1.25;letter-spacing:-.02em}
+.q em{font-style:normal;color:var(--teal)}
+.body{flex:1;display:flex;flex-direction:column;gap:12px;margin:24px 0 22px;min-height:0}
+.foot{flex:none;height:50px;border-top:1px solid var(--line);margin:auto -72px 0;padding:0 72px;display:flex;align-items:center;justify-content:space-between;font-size:14px;color:var(--ink3)}
+.foot .src{max-width:1300px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pg{background:var(--teal);color:#fff;font-weight:700;border-radius:6px;padding:3px 10px;font-size:14px}
+
+
+.body{display:grid;grid-template-columns:1.08fr 1.14fr 2.3fr 1.14fr;gap:14px;margin:22px 0 18px}
+.pn{background:var(--l);border-radius:18px;padding:17px 13px 13px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.pn .hd{padding:0 5px}
+.pn h3{font-size:29px;font-weight:800;color:var(--k);line-height:1.1;letter-spacing:-.02em}
+.pn .dt{font-size:14.5px;color:var(--ink3);margin-top:4px}
+.pn .ds{font-size:17px;line-height:1.4;color:var(--ink2);margin-top:8px;min-height:48px;word-break:keep-all}
+.gr{flex:1;display:grid;grid-template-rows:repeat(3,1fr);gap:11px}
+.gr.two{grid-template-columns:1fr 1fr}
+.pn{position:relative}
+.lgd{position:absolute;left:18px;bottom:18px;font-size:16px;line-height:2;color:var(--ink2)}
+.lgd b{color:var(--k);font-weight:800;margin-right:6px}
+.lgd span{font-size:15px;margin-right:6px;color:var(--ink3)}
+.cd{background:#fff;border-radius:14px;padding:11px 14px;display:flex;flex-direction:column;justify-content:center;box-shadow:0 3px 12px rgba(20,60,50,.06);min-width:0}
+.cd .t{display:flex;align-items:center;gap:9px;font-size:18px;font-weight:500;color:var(--ink2)}
+.cd .t i{font-style:normal;color:var(--k);font-size:20px;font-weight:800}
+.cd .r{font-size:25px;font-weight:800;letter-spacing:-.04em;color:var(--k);line-height:1.25;white-space:nowrap;margin-top:11px}
+.cd .w{font-size:16px;color:var(--ink2);line-height:1.42;margin-top:9px;letter-spacing:-.02em;min-height:45px}
+.cd .w span{white-space:nowrap}
+
+@media print{@page{size:1600px 900px;margin:0}html,body{background:#fff}#stage{position:static}.slide{position:static;transform:none!important;box-shadow:none}}
+&lt;/style&gt;
+&lt;style&gt;html,body{background:#fff!important}.slide{transform:none!important;box-shadow:none!important}#nav{display:none!important}.crt,.sh .pill{display:none!important}&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;div id=&quot;stage&quot;&gt;
+&lt;section class=&quot;slide&quot; data-label=&quot;AI·학습 활용&quot;&gt;
+&lt;div class=&quot;bar&quot;&gt;&lt;/div&gt;
+&lt;div class=&quot;hdr&quot;&gt;&lt;div&gt;&lt;div class=&quot;ch&quot;&gt;2 · AI·학습 활용 — 학습 커리큘럼과 개발 0~9단계&lt;/div&gt;&lt;div class=&quot;q&quot;&gt;&lt;em&gt;학습 커리큘럼&lt;/em&gt;에 맞춰 개발 &lt;em&gt;0~9단계&lt;/em&gt;를 만들었어요&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;crt&quot;&gt;&lt;span&gt;AI 및 학습 내용 활용&lt;/span&gt;&lt;span class=&quot;alt&quot;&gt;발표자료 구성&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class=&quot;body&quot;&gt;&lt;div class=&quot;pn&quot; style=&quot;--k:#5b6b75;--l:#f0f2f3&quot;&gt;&lt;div class=&quot;hd&quot;&gt;&lt;h3&gt;Local&lt;/h3&gt;&lt;div class=&quot;dt&quot;&gt;10/27~11/4 · 개발 전&lt;/div&gt;&lt;div class=&quot;ds&quot;&gt;AI로 지역 문제를 조사하고 근거를 모으는 법&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;gr&quot;&gt;&lt;div class=&quot;cd&quot;&gt;&lt;div class=&quot;t&quot;&gt;&lt;i&gt;전&lt;/i&gt;근거 모으기&lt;/div&gt;&lt;div class=&quot;r&quot;&gt;대구 공실률 18.9%&lt;/div&gt;&lt;div class=&quot;w&quot;&gt;&lt;span&gt;공공데이터 조사&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;pn&quot; style=&quot;--k:#2b8a7e;--l:#eaf5f3&quot;&gt;&lt;div class=&quot;hd&quot;&gt;&lt;h3&gt;Lifestyle&lt;/h3&gt;&lt;div class=&quot;dt&quot;&gt;11/5~11/18 · 개발 0~2단계&lt;/div&gt;&lt;div class=&quot;ds&quot;&gt;시장·고객 불편을 분석해 spec으로 만드는 법&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;gr&quot;&gt;&lt;div class=&quot;cd&quot;&gt;&lt;div class=&quot;t&quot;&gt;&lt;i&gt;0&lt;/i&gt;근거 → 기능&lt;/div&gt;&lt;div class=&quot;r&quot;&gt;불만 513건 분석&lt;/div&gt;&lt;div class=&quot;w&quot;&gt;&lt;span&gt;VOC 분류&lt;/span&gt; · &lt;span&gt;고객여정지도&lt;/span&gt; · &lt;span&gt;페인포인트 Top 3&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;cd&quot;&gt;&lt;div class=&quot;t&quot;&gt;&lt;i&gt;1&lt;/i&gt;기술 구조&lt;/div&gt;&lt;div class=&quot;r&quot;&gt;웹·DB 구조 확정&lt;/div&gt;&lt;div class=&quot;w&quot;&gt;&lt;span&gt;MVP 범위 정의&lt;/span&gt; · &lt;span&gt;계획 모드&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;cd&quot;&gt;&lt;div class=&quot;t&quot;&gt;&lt;i&gt;2&lt;/i&gt;데이터 설계&lt;/div&gt;&lt;div class=&quot;r&quot;&gt;DB 표 35개 설계&lt;/div&gt;&lt;div class=&quot;w&quot;&gt;&lt;span&gt;spec.md&lt;/span&gt; · &lt;span&gt;IA&lt;/span&gt; · &lt;span&gt;유저플로우&lt;/span&gt; · &lt;span&gt;데이터 흐름&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;pn&quot; style=&quot;--k:#2f8a4e;--l:#eaf5ee&quot;&gt;&lt;div class=&quot;hd&quot;&gt;&lt;h3&gt;Modeling&lt;/h3&gt;&lt;div class=&quot;dt&quot;&gt;11/19~11/30 · 개발 3~8단계&lt;/div&gt;&lt;div class=&quot;ds&quot;&gt;LLM의 한계를 알고 CLAUDE.md·에이전틱 코딩으로 서비스를 만드는 법&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;gr two&quot;&gt;&lt;div class=&quot;cd&quot;&gt;&lt;div class=&quot;t&quot;&gt;&lt;i&gt;3&lt;/i&gt;로그인·권한&lt;/div&gt;&lt;div class=&quot;r&quot;&gt;회원 권한 4등급&lt;/div&gt;&lt;div class=&quot;w&quot;&gt;&lt;span&gt;Supabase&lt;/span&gt; · &lt;span&gt;RLS&lt;/span&gt; · &lt;span&gt;MVP v2&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;cd&quot;&gt;&lt;div class=&quot;t&quot;&gt;&lt;i&gt;4&lt;/i&gt;자동갱신&lt;/div&gt;&lt;div class=&quot;r&quot;&gt;에이전트&lt;/div&gt;&lt;div class=&quot;w&quot;&gt;&lt;span&gt;리포트 자동화&lt;/span&gt; · &lt;span&gt;예약 작업&lt;/span&gt; · &lt;span&gt;팩트체크&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;cd&quot;&gt;&lt;div class=&quot;t&quot;&gt;&lt;i&gt;5&lt;/i&gt;스코어링&lt;/div&gt;&lt;div class=&quot;r&quot;&gt;업종별 인자 8개&lt;/div&gt;&lt;div class=&quot;w&quot;&gt;&lt;span&gt;평가 기준(스코어링) 설계&lt;/span&gt; · &lt;span&gt;LLM의 한계&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;cd&quot;&gt;&lt;div class=&quot;t&quot;&gt;&lt;i&gt;6&lt;/i&gt;사용자 화면&lt;/div&gt;&lt;div class=&quot;r&quot;&gt;매물 찾기·비교&lt;/div&gt;&lt;div class=&quot;w&quot;&gt;&lt;span&gt;Claude Design&lt;/span&gt; · &lt;span&gt;MVP&lt;/span&gt; · &lt;span&gt;사용자 테스트&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;cd&quot;&gt;&lt;div class=&quot;t&quot;&gt;&lt;i&gt;7&lt;/i&gt;추천 메일&lt;/div&gt;&lt;div class=&quot;r&quot;&gt;추천 메일 2종&lt;/div&gt;&lt;div class=&quot;w&quot;&gt;&lt;span&gt;구독자 추천 메일(BM 캔버스)&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;cd&quot;&gt;&lt;div class=&quot;t&quot;&gt;&lt;i&gt;8&lt;/i&gt;관리자 화면&lt;/div&gt;&lt;div class=&quot;r&quot;&gt;서비스 운영 화면&lt;/div&gt;&lt;div class=&quot;w&quot;&gt;&lt;span&gt;CLAUDE.md&lt;/span&gt; · &lt;span&gt;SKILL.md&lt;/span&gt; · &lt;span&gt;컨텍스트 엔지니어링&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;pn&quot; style=&quot;--k:#1d5c3a;--l:#e4efe9&quot;&gt;&lt;div class=&quot;hd&quot;&gt;&lt;h3&gt;데모데이&lt;/h3&gt;&lt;div class=&quot;dt&quot;&gt;12/1~12/4 · 개발 9단계&lt;/div&gt;&lt;div class=&quot;ds&quot;&gt;만든 서비스를 배포하고 발표·문서로 넘기는 법&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;gr&quot;&gt;&lt;div class=&quot;cd&quot;&gt;&lt;div class=&quot;t&quot;&gt;&lt;i&gt;9&lt;/i&gt;시험·배포&lt;/div&gt;&lt;div class=&quot;r&quot;&gt;팀 코드 통합&lt;/div&gt;&lt;div class=&quot;w&quot;&gt;&lt;span&gt;GitHub Flow&lt;/span&gt; · &lt;span&gt;PR 리뷰&lt;/span&gt; · &lt;span&gt;Vercel Preview&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class=&quot;foot&quot;&gt;&lt;div class=&quot;src&quot;&gt;출처 · 강의 커리큘럼·자료 · 17_개발단계_발표.html (0~9단계) · 한국부동산원 R-ONE · 고객여정지도 원본(11/17) · 스코어링 v1(12/1) · git (12/2)&lt;/div&gt;&lt;div class=&quot;pg&quot;&gt;5&lt;/div&gt;&lt;/div&gt;
+&lt;/section&gt;
+&lt;/div&gt;
+&lt;script&gt;
+const slide=document.querySelector(&#x27;.slide&#x27;);
+function fit(){slide.style.transform=`scale(${Math.min(innerWidth/1600,innerHeight/900)*.96})`;}
+addEventListener(&#x27;resize&#x27;,fit);fit();
+&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+"></iframe>
+<iframe title="6쪽" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;ko&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;title&gt;D : ON 소개&lt;/title&gt;
+&lt;link rel=&quot;stylesheet&quot; href=&quot;https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css&quot;&gt;
+&lt;style&gt;
+:root{
+  --teal:#2b8a7e; --teal-d:#1f6660; --teal-l:#e3f2ef; --teal-ll:#f2f9f7;
+  --ink:#1c2321; --ink2:#4a5652; --ink3:#7c8a86; --line:#dde5e2;
+  --bg:#ffffff; --page:#e9eeec;
+  --amber:#b9821c; --amber-l:#fbf2df; --gray-l:#eef1f0;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--page);font-family:Pretendard,&quot;Pretendard Variable&quot;,-apple-system,&quot;Apple SD Gothic Neo&quot;,&quot;Malgun Gothic&quot;,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
+#stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.slide{position:absolute;width:1600px;height:900px;background:var(--bg);box-shadow:0 10px 40px rgba(20,40,35,.18);padding:36px 64px 0;display:flex;flex-direction:column;transform-origin:center center}
+.bar{width:56px;height:6px;background:var(--teal);border-radius:3px;margin-bottom:14px}
+.hdr{display:flex;justify-content:space-between;align-items:flex-start;gap:24px}
+.crt{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:6px;padding-top:2px}
+.crt span{background:var(--teal-l);color:var(--teal-d);font-size:15px;font-weight:700;padding:7px 16px;border-radius:999px;white-space:nowrap}
+.ch{font-size:20px;font-weight:700;color:var(--teal);letter-spacing:.02em;margin-bottom:6px}
+.q{font-size:40px;font-weight:800;line-height:1.25;letter-spacing:-.02em}
+.q em{font-style:normal;color:var(--teal)}
+.body{flex:1;display:flex;flex-direction:column;gap:14px;margin:18px 0 14px;min-height:0}
+.foot{flex:none;height:46px;border-top:1px solid var(--line);margin:auto -64px 0;padding:0 64px;display:flex;align-items:center;justify-content:space-between;font-size:14px;color:var(--ink3)}
+.foot .src{max-width:1300px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pg{background:var(--teal);color:#fff;font-weight:700;border-radius:6px;padding:3px 10px;font-size:14px}
+
+.top{flex:1;display:grid;grid-template-columns:400px 1fr;gap:14px;min-height:0}
+
+/* 왼쪽 : D:ON 정체성 */
+.idc{background:linear-gradient(160deg,var(--teal-ll),var(--teal-l));border:1px solid #cfe7e1;border-radius:16px;padding:22px 22px;display:flex;flex-direction:column;justify-content:space-between;gap:12px;min-height:0}
+.idc .logo{font-size:62px;font-weight:800;letter-spacing:-.03em;line-height:1;white-space:nowrap}
+.idc .logo em{font-style:normal;color:var(--teal)}
+.idc .one{font-size:21px;font-weight:800;color:var(--teal-d);margin-top:8px;white-space:nowrap}
+.idc .say{font-size:16px;font-weight:600;color:var(--ink2);line-height:1.5;background:#fff;border-radius:10px;padding:11px 14px}
+.idc .say b{color:var(--teal-d)}
+.who{display:flex;flex-direction:column;gap:7px}
+.who div{display:flex;gap:9px;align-items:center;font-size:15.5px;font-weight:600;color:var(--ink2);white-space:nowrap}
+.who b{flex:none;width:62px;font-size:14px;font-weight:800;color:#fff;background:var(--teal);border-radius:6px;text-align:center;padding:3px 0}
+.who strong{color:var(--ink);font-weight:800}
+.nums{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.nums div{background:#fff;border-radius:10px;padding:9px 6px;text-align:center}
+.nums b{display:block;font-size:26px;font-weight:800;color:var(--teal);letter-spacing:-.02em;line-height:1.2;white-space:nowrap}
+.nums span{font-size:13.5px;font-weight:700;color:var(--ink3);white-space:nowrap}
+.url{display:flex;align-items:center;justify-content:space-between;background:var(--teal-d);color:#fff;border-radius:10px;padding:11px 16px;font-size:18px;font-weight:800;text-decoration:none;white-space:nowrap}
+.url span{font-size:14px;font-weight:700;color:#bff0e5}
+
+/* 오른쪽 : 이렇게 써요 4단계 */
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;min-height:0}
+.stp{position:relative;background:#fff;border:1px solid var(--line);border-top:5px solid var(--teal);border-radius:12px;padding:12px 11px 11px;display:flex;flex-direction:column;gap:9px;min-width:0;min-height:0}
+.stp:not(:last-child)::after{content:&quot;›&quot;;position:absolute;right:-12px;top:14px;width:12px;text-align:center;color:var(--teal);font-size:26px;font-weight:800;line-height:1}
+.stp .h{display:flex;align-items:center;gap:8px}
+.stp .no{flex:none;width:30px;height:30px;border-radius:50%;background:var(--teal);color:#fff;font-size:16px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.stp h3{font-size:21px;font-weight:800;white-space:nowrap}
+.stp .d{font-size:14.5px;font-weight:600;color:var(--ink2);line-height:1.4;min-height:41px}
+.stp .d b{color:var(--ink)}
+.mock{flex:1;background:var(--gray-l);border-radius:10px;padding:9px;display:flex;flex-direction:column;gap:8px;min-height:0}
+.mock .ml{font-size:12.5px;font-weight:800;color:var(--ink3);white-space:nowrap}
+.box{flex:1;background:#fff;border-radius:9px;padding:9px 10px;display:flex;flex-direction:column;justify-content:center;gap:8px;min-height:0}
+
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:15px;font-weight:700;color:var(--ink2);white-space:nowrap}
+.chip.on{background:var(--teal);border-color:var(--teal);color:#fff}
+.box .chip{background:var(--gray-l);border-color:transparent}
+.box .chip.on{background:var(--teal)}
+.inp{font-size:16px;font-weight:700;line-height:1.4;color:var(--ink)}
+.tr{display:flex;flex-wrap:wrap;gap:4px}
+.tr span{font-size:13.5px;font-weight:700;color:var(--teal-d);background:var(--teal-ll);border-radius:5px;padding:2px 6px;white-space:nowrap}
+.bub{display:flex;gap:7px;align-items:flex-start;font-size:15px;font-weight:600;color:var(--ink2);line-height:1.4}
+.bub i{flex:none;font-style:normal;width:26px;height:26px;border-radius:50%;background:var(--amber-l);display:flex;align-items:center;justify-content:center;font-size:14px}
+
+.rk .r1{display:flex;align-items:center;gap:7px}
+.rk .n{flex:none;width:22px;height:22px;border-radius:6px;background:var(--teal-l);color:var(--teal-d);font-size:12.5px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.rk.first .n{background:var(--teal);color:#fff}
+.rk .t{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rk .s{margin-left:auto;font-size:21px;font-weight:800;color:var(--teal);white-space:nowrap}
+.rk .s small{font-size:11.5px;color:var(--ink3);margin-left:1px}
+.rk.out{opacity:.6}
+.rk.out .t{text-decoration:line-through}
+.rk.out .s{font-size:12px;color:var(--amber)}
+.wbar{display:flex;height:30px;border-radius:6px;overflow:hidden;font-size:12.5px;font-weight:800;color:#fff}
+.wbar span{display:flex;align-items:center;justify-content:center;white-space:nowrap}
+
+.li{display:flex;align-items:center;gap:7px;font-size:16px;font-weight:800;white-space:nowrap}
+.li i{font-style:normal;font-size:18px}
+.sub{font-size:14.5px;font-weight:600;color:var(--ink3);line-height:1.4}
+.sub b{color:var(--teal-d)}
+
+.box{min-width:0}
+.rk{flex:none}
+.chipbox{flex:none}
+.wbox{flex:1;justify-content:flex-start}
+.leg{display:flex;flex-direction:column;gap:5px}
+.leg div{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--ink2);white-space:nowrap}
+.leg i{flex:none;width:10px;height:10px;border-radius:3px}
+.leg b{font-weight:800;color:var(--ink);margin-right:2px}
+.li{flex-wrap:wrap}
+.grp{gap:5px;padding:7px 10px}
+.gn{display:flex;align-items:center;gap:7px;font-size:16px;font-weight:800}
+.gn i{flex:none;width:12px;height:12px;border-radius:3px}
+.grp .tr span{font-size:13px;padding:2px 6px}
+.li{font-size:17px;justify-content:flex-start;flex-wrap:nowrap}
+.mock .chip{font-size:16px;padding:5px 12px}
+.mock .bub{font-size:15.5px;line-height:1.5;gap:9px}
+.mock .bub i{width:36px;height:36px;font-size:20px}
+.li i{font-size:22px}
+.chips.ind{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.chips.ind .chip{text-align:center;padding:6px 0}
+.zx{gap:10px}
+.zh{display:flex;align-items:center;gap:9px;font-size:15.5px;font-weight:800;white-space:nowrap}
+.zh i{flex:none;font-style:normal;width:34px;height:34px;border-radius:50%;background:var(--amber-l);display:flex;align-items:center;justify-content:center;font-size:19px}
+.zf{display:flex;align-items:center;justify-content:space-between}
+.zf span{flex:1;text-align:center;background:var(--teal-ll);color:var(--teal-d);border-radius:7px;padding:6px 0;font-size:14.5px;font-weight:800;white-space:nowrap}
+.zf em{flex:none;width:14px;text-align:center;font-style:normal;color:var(--teal);font-weight:800}
+.zt{font-size:15px;font-weight:600;color:var(--ink2);white-space:nowrap}
+.zt b{color:var(--teal-d)}
+/* 아래 : D:ON이 지키는 4가지 */
+.coreW{flex:none;height:192px;display:flex;flex-direction:column;gap:10px}
+.ctl{flex:none;display:flex;align-items:center;gap:10px}
+.ctl i{flex:none;width:5px;height:22px;background:var(--teal)}
+.ctl span{font-size:21px;font-weight:800;color:var(--ink);white-space:nowrap}
+.ctl em{flex:1;height:1px;background:var(--line)}
+.core .lb{background:#fff!important;color:var(--ink)!important;border:1px solid var(--line);border-top:5px solid var(--teal);align-items:flex-start;justify-content:center!important;gap:6px;padding:0 24px!important;font-size:28px!important;font-weight:800!important;line-height:1.25!important}
+.core .lb small{font-size:16px!important;color:var(--teal)!important;font-weight:800;margin:0!important}
+.core .lb .ln{display:none}
+.core{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,1fr);gap:14px;align-items:stretch}
+.core .lb{background:var(--teal-d);color:#fff;border-radius:14px;display:flex;flex-direction:column;justify-content:center;padding:0 22px;font-size:27px;font-weight:800;line-height:1.3;white-space:nowrap}
+.core .lb small{font-size:17px;font-weight:700;color:#bff0e5;margin-bottom:3px}
+.cc{background:var(--teal-ll);border:1px solid #d3ebe5;border-radius:14px;padding:14px 22px;display:flex;flex-direction:row;justify-content:flex-start;gap:16px;align-items:center;min-width:0}
+.cc .ic{flex:none;width:50px;height:50px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:28px}
+.cc b{display:block;font-size:23px;font-weight:800;white-space:nowrap}
+.cc span{display:block;word-break:keep-all;font-size:17px;font-weight:600;color:var(--ink2);margin-top:7px;line-height:1.45}
+
+@media print{@page{size:1600px 900px;margin:0}html,body{background:#fff}#stage{position:static}.slide{position:static;transform:none!important;box-shadow:none}}
+&lt;/style&gt;
+&lt;style&gt;html,body{background:#fff!important}.slide{transform:none!important;box-shadow:none!important}#nav{display:none!important}.crt,.sh .pill{display:none!important}&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;div id=&quot;stage&quot;&gt;
+&lt;section class=&quot;slide&quot;&gt;
+  &lt;div class=&quot;bar&quot;&gt;&lt;/div&gt;
+  &lt;div class=&quot;hdr&quot;&gt;&lt;div&gt;&lt;div class=&quot;ch&quot;&gt;3 · 서비스 — D : ON 소개&lt;/div&gt;&lt;div class=&quot;q&quot;&gt;&lt;em&gt;업종&lt;/em&gt;만 고르면, 대구 빈 상가를 &lt;em&gt;점수와 근거&lt;/em&gt;로 추천해요&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;crt&quot;&gt;&lt;span&gt;수행 결과 및 개선 과정&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+  &lt;div class=&quot;body&quot;&gt;
+    &lt;div class=&quot;top&quot;&gt;
+      &lt;!-- D:ON 정체성 --&gt;
+      &lt;div class=&quot;idc&quot;&gt;
+        &lt;div&gt;
+          &lt;div class=&quot;logo&quot;&gt;D : &lt;em&gt;ON&lt;/em&gt;&lt;/div&gt;
+          &lt;div class=&quot;one&quot;&gt;공실 용도별 매물 추천 AI 서비스&lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;say&quot;&gt;“이 자리, &lt;b&gt;내 업종&lt;/b&gt;에 맞을까?”에&lt;br&gt;D:ON은 &lt;b&gt;업종별 점수와 그 이유&lt;/b&gt;로 답해요&lt;/div&gt;
+        &lt;div class=&quot;who&quot;&gt;
+          &lt;div&gt;&lt;b&gt;누가&lt;/b&gt;&lt;span&gt;대구에서 &lt;strong&gt;가게 자리를 찾는 창업자&lt;/strong&gt;&lt;/span&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;b&gt;무엇을&lt;/b&gt;&lt;span&gt;빈 상가 중 &lt;strong&gt;내 업종에 맞는 자리&lt;/strong&gt;&lt;/span&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;b&gt;어떻게&lt;/b&gt;&lt;span&gt;업종별 &lt;strong&gt;100점 점수&lt;/strong&gt; + 근거&lt;/span&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;b&gt;얼마&lt;/b&gt;&lt;span&gt;회원 &lt;strong&gt;무료&lt;/strong&gt; · 구독 &lt;strong&gt;월 9,900원&lt;/strong&gt;&lt;/span&gt;&lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;nums&quot;&gt;
+          &lt;div&gt;&lt;b&gt;8개&lt;/b&gt;&lt;span&gt;업종&lt;/span&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;b&gt;3일마다&lt;/b&gt;&lt;span&gt;매물 갱신&lt;/span&gt;&lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+
+      &lt;!-- 이렇게 써요 --&gt;
+      &lt;div class=&quot;flow&quot;&gt;
+        &lt;div class=&quot;stp&quot;&gt;
+          &lt;div class=&quot;h&quot;&gt;&lt;div class=&quot;no&quot;&gt;1&lt;/div&gt;&lt;h3&gt;찾기&lt;/h3&gt;&lt;/div&gt;
+          &lt;div class=&quot;d&quot;&gt;&lt;b&gt;업종&lt;/b&gt;을 고르거나 &lt;b&gt;찍스&lt;/b&gt;에게 물어봐요&lt;/div&gt;
+          &lt;div class=&quot;mock&quot;&gt;
+            &lt;div class=&quot;ml&quot;&gt;업종 8개&lt;/div&gt;
+            &lt;div class=&quot;box chipbox&quot;&gt;&lt;div class=&quot;chips ind&quot;&gt;&lt;span class=&quot;chip on&quot;&gt;식음료&lt;/span&gt;&lt;span class=&quot;chip&quot;&gt;소매&lt;/span&gt;&lt;span class=&quot;chip&quot;&gt;뷰티&lt;/span&gt;&lt;span class=&quot;chip&quot;&gt;공연문화&lt;/span&gt;&lt;span class=&quot;chip&quot;&gt;사무업무&lt;/span&gt;&lt;span class=&quot;chip&quot;&gt;교육&lt;/span&gt;&lt;span class=&quot;chip&quot;&gt;의료&lt;/span&gt;&lt;span class=&quot;chip&quot;&gt;운동시설&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+            &lt;div class=&quot;ml&quot;&gt;AI 상담 ‘찍스’&lt;/div&gt;
+            &lt;div class=&quot;box zx&quot;&gt;&lt;div class=&quot;zh&quot;&gt;&lt;i&gt;🐭&lt;/i&gt;&lt;span&gt;이 순서로 물어봐요&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;zf&quot;&gt;&lt;span&gt;지역&lt;/span&gt;&lt;em&gt;›&lt;/em&gt;&lt;span&gt;넓이&lt;/span&gt;&lt;em&gt;›&lt;/em&gt;&lt;span&gt;월세&lt;/span&gt;&lt;em&gt;›&lt;/em&gt;&lt;span&gt;층&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;zt&quot;&gt;답하면 &lt;b&gt;바로 검색&lt;/b&gt;해요&lt;/div&gt;&lt;/div&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;stp&quot;&gt;
+          &lt;div class=&quot;h&quot;&gt;&lt;div class=&quot;no&quot;&gt;2&lt;/div&gt;&lt;h3&gt;추천받기&lt;/h3&gt;&lt;/div&gt;
+          &lt;div class=&quot;d&quot;&gt;그 업종 &lt;b&gt;점수 순&lt;/b&gt;으로, &lt;b&gt;왜 높은지&lt;/b&gt;까지&lt;/div&gt;
+          &lt;div class=&quot;mock&quot;&gt;
+            &lt;div class=&quot;ml&quot;&gt;점수 4개 묶음 · 10개 항목&lt;/div&gt;
+            &lt;div class=&quot;box grp&quot;&gt;&lt;div class=&quot;gn&quot;&gt;&lt;i style=&quot;background:#1f6660&quot;&gt;&lt;/i&gt;비용&lt;/div&gt;&lt;div class=&quot;tr&quot;&gt;&lt;span&gt;임대료+보증금&lt;/span&gt;&lt;span&gt;가성비&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+            &lt;div class=&quot;box grp&quot;&gt;&lt;div class=&quot;gn&quot;&gt;&lt;i style=&quot;background:#2b8a7e&quot;&gt;&lt;/i&gt;공간&lt;/div&gt;&lt;div class=&quot;tr&quot;&gt;&lt;span&gt;층&lt;/span&gt;&lt;span&gt;면적&lt;/span&gt;&lt;span&gt;연식&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+            &lt;div class=&quot;box grp&quot;&gt;&lt;div class=&quot;gn&quot;&gt;&lt;i style=&quot;background:#4fa89b&quot;&gt;&lt;/i&gt;입지&lt;/div&gt;&lt;div class=&quot;tr&quot;&gt;&lt;span&gt;교통&lt;/span&gt;&lt;span&gt;상권 활성도&lt;/span&gt;&lt;span&gt;배후 수요&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+            &lt;div class=&quot;box grp&quot;&gt;&lt;div class=&quot;gn&quot;&gt;&lt;i style=&quot;background:#86c5b9&quot;&gt;&lt;/i&gt;업종 적합&lt;/div&gt;&lt;div class=&quot;tr&quot;&gt;&lt;span&gt;용도 일치도&lt;/span&gt;&lt;span&gt;건물 용도&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;stp&quot;&gt;
+          &lt;div class=&quot;h&quot;&gt;&lt;div class=&quot;no&quot;&gt;3&lt;/div&gt;&lt;h3&gt;비교하기&lt;/h3&gt;&lt;/div&gt;
+          &lt;div class=&quot;d&quot;&gt;후보를 &lt;b&gt;살펴보고 담아서&lt;/b&gt; 나란히 놓아요&lt;/div&gt;
+          &lt;div class=&quot;mock&quot;&gt;
+            &lt;div class=&quot;ml&quot;&gt;살펴보기 · 고르기&lt;/div&gt;
+            &lt;div class=&quot;box&quot;&gt;&lt;div class=&quot;li&quot;&gt;&lt;i&gt;📄&lt;/i&gt;매물 정보 · 확인일&lt;/div&gt;&lt;/div&gt;
+            &lt;div class=&quot;box&quot;&gt;&lt;div class=&quot;li&quot;&gt;&lt;i&gt;📌&lt;/i&gt;담기 · 나란히 비교&lt;/div&gt;&lt;/div&gt;
+            &lt;div class=&quot;box&quot;&gt;&lt;div class=&quot;li&quot;&gt;&lt;i&gt;🧮&lt;/i&gt;임대료 시뮬레이터&lt;/div&gt;&lt;/div&gt;
+            &lt;div class=&quot;box&quot;&gt;&lt;div class=&quot;li&quot;&gt;&lt;i&gt;❓&lt;/i&gt;문의 질문 복사&lt;/div&gt;&lt;/div&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;stp&quot;&gt;
+          &lt;div class=&quot;h&quot;&gt;&lt;div class=&quot;no&quot;&gt;4&lt;/div&gt;&lt;h3&gt;남기고 받기&lt;/h3&gt;&lt;/div&gt;
+          &lt;div class=&quot;d&quot;&gt;평가를 남기면 &lt;b&gt;새 매물&lt;/b&gt;이 알아서 와요&lt;/div&gt;
+          &lt;div class=&quot;mock&quot;&gt;
+            &lt;div class=&quot;ml&quot;&gt;남기기 · 받기&lt;/div&gt;
+            &lt;div class=&quot;box&quot;&gt;&lt;div class=&quot;li&quot;&gt;&lt;i&gt;👍&lt;/i&gt;good / bad + 이유&lt;/div&gt;&lt;/div&gt;
+            &lt;div class=&quot;box&quot;&gt;&lt;div class=&quot;li&quot;&gt;&lt;i&gt;🔔&lt;/i&gt;알림함&lt;/div&gt;&lt;/div&gt;
+            &lt;div class=&quot;box&quot;&gt;&lt;div class=&quot;li&quot;&gt;&lt;i&gt;✉️&lt;/i&gt;추천 메일&lt;/div&gt;&lt;/div&gt;
+            &lt;div class=&quot;box&quot;&gt;&lt;div class=&quot;li&quot;&gt;&lt;i&gt;⚡&lt;/i&gt;구독 · 24시간 먼저&lt;/div&gt;&lt;/div&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+
+    &lt;!-- D:ON이 지키는 것 --&gt;
+    &lt;div class=&quot;coreW&quot;&gt;
+    &lt;div class=&quot;ctl&quot;&gt;&lt;i&gt;&lt;/i&gt;&lt;span&gt;D : ON이 지키는 4가지&lt;/span&gt;&lt;em&gt;&lt;/em&gt;&lt;/div&gt;
+    &lt;div class=&quot;core&quot;&gt;
+      &lt;div class=&quot;cc&quot;&gt;&lt;div class=&quot;ic&quot;&gt;🎯&lt;/div&gt;&lt;div&gt;&lt;b&gt;업종마다 다른 기준&lt;/b&gt;&lt;span&gt;8개 업종 × 10개 항목 업종별 100점으로 따로 매겨요&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+      &lt;div class=&quot;cc&quot;&gt;&lt;div class=&quot;ic&quot;&gt;🔎&lt;/div&gt;&lt;div&gt;&lt;b&gt;점수엔 늘 근거&lt;/b&gt;&lt;span&gt;어느 항목에서 점수를 얻었는지 화면에 같이 보여 줘요&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+      &lt;div class=&quot;cc&quot;&gt;&lt;div class=&quot;ic&quot;&gt;🧹&lt;/div&gt;&lt;div&gt;&lt;b&gt;살아 있는 매물만&lt;/b&gt;&lt;span&gt;3일마다 다시 확인하고 나간 매물은 걸러요&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+      &lt;div class=&quot;cc&quot;&gt;&lt;div class=&quot;ic&quot;&gt;📏&lt;/div&gt;&lt;div&gt;&lt;b&gt;AI는 돕기만&lt;/b&gt;&lt;span&gt;점수·순위는 규칙으로 정하고 AI는 설명·변환만 해요&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+    &lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+  &lt;div class=&quot;foot&quot;&gt;&lt;div class=&quot;src&quot;&gt;근거 · new 브랜치 proto (사용자 화면 22) · 점수_v3_config.json (8개 업종 × 10개 항목, 식음료 25·20·35·20) · AI 상담 찍스 · app/alerts · lib/mail · app/subscribe&lt;/div&gt;&lt;div class=&quot;pg&quot;&gt;6&lt;/div&gt;&lt;/div&gt;
+&lt;/section&gt;
+&lt;/div&gt;
+&lt;script&gt;
+const slide=document.querySelector(&#x27;.slide&#x27;);
+function fit(){slide.style.transform=`scale(${Math.min(innerWidth/1600,innerHeight/900)*.96})`;}
+addEventListener(&#x27;resize&#x27;,fit);fit();
+&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+"></iframe>
+<iframe title="7쪽" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;ko&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;title&gt;시스템 아키텍처&lt;/title&gt;
+&lt;link rel=&quot;stylesheet&quot; href=&quot;https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css&quot;&gt;
+&lt;style&gt;
+:root{--teal:#2b8a7e;--teal-d:#1f6660;--teal-l:#e3f2ef;--teal-ll:#f2f9f7;--ink:#1c2321;--ink2:#4a5652;--ink3:#7c8a86;--line:#dde5e2;--red:#c2513f;--bg:#fff;--page:#e9eeec}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--page);font-family:Pretendard,&#x27;Pretendard Variable&#x27;,sans-serif;color:var(--ink);word-break:keep-all}
+#stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.slide{position:absolute;width:1600px;height:900px;background:var(--bg);box-shadow:0 10px 40px rgba(20,40,35,.18);padding:40px 72px 0;display:flex;flex-direction:column;transform-origin:center center}
+.bar{width:56px;height:6px;background:var(--teal);border-radius:3px;margin-bottom:12px}
+.ch{font-size:19px;font-weight:700;color:var(--teal);letter-spacing:.02em;margin-bottom:2px}
+.q{font-size:36px;font-weight:800;line-height:1.25;letter-spacing:-.02em}
+.q em{font-style:normal;color:var(--teal)}
+.foot{flex:none;height:48px;border-top:1px solid var(--line);margin:auto -72px 0;padding:0 72px;display:flex;align-items:center;justify-content:space-between;font-size:14px;color:var(--ink3)}
+.pg{background:var(--teal);color:#fff;font-weight:700;border-radius:6px;padding:3px 10px;font-size:14px}
+.ti{line-height:1;display:inline-flex;align-items:center;justify-content:center;font-style:normal;flex:none}
+.ti svg{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.ti svg .f{fill:currentColor;stroke:none}
+
+.dia{position:relative;width:1456px;height:690px;margin-top:14px;flex:none}
+.dia &gt; *{position:absolute}
+.band{top:0;height:690px;border:1.5px solid #c9d3d0;background:#fafcfb;border-radius:4px}
+.band.v{background:#f4faf8;border-color:#b9ddd6}
+.band.s{background:#f3f5f4;border-color:#b5c0bc}
+.band.x{background:#fdf6f4;border-color:#efd3cc}
+.btag{position:absolute;left:-1.5px;top:-1.5px;display:flex;align-items:center;gap:8px;font-size:15px;font-weight:800;padding-right:10px;white-space:nowrap}
+.btag &gt; .ti{width:30px;height:30px;color:#fff;font-size:17px;border-radius:4px 0 4px 0}
+.btag small{font-size:12px;font-weight:600;color:var(--ink3)}
+svg.w{left:0;top:0;width:1456px;height:690px;z-index:1;overflow:visible}
+
+.lane{z-index:2;left:12px;width:156px;display:flex;flex-direction:column;gap:2px}
+.lane .t{display:flex;align-items:center;gap:7px;font-size:15px;font-weight:800;white-space:nowrap}
+.lane .t b{width:24px;height:24px;border-radius:6px;color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px}
+.lane small{font-size:12px;font-weight:700;color:var(--ink3);padding-left:31px}
+
+.bx{z-index:2;background:#fff;border:1.5px solid #b9ddd6;border-radius:10px;padding:8px 10px 8px;display:flex;flex-direction:column;gap:5px}
+.bx .hd{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.bx .hd &gt; .ti{width:30px;height:30px;border-radius:7px;background:var(--teal);color:#fff;font-size:17px}
+.bx .hd div{font-size:15px;font-weight:800;line-height:1.15}
+.bx .hd small{display:block;font-size:11.5px;font-weight:600;color:var(--ink3);margin-top:1px}
+.bx.s{border-color:#26302d}.bx.s .hd &gt; .ti{background:#26302d;color:#8fd3c7}
+.bx.x{border-color:#e3a497}.bx.x .hd &gt; .ti{background:var(--red)}
+.bx.o{border-color:#c9d3d0}.bx.o .hd &gt; .ti{background:#7c8a86}
+.st{display:flex;flex-direction:column}
+.st .tt{display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:800;white-space:nowrap}
+.st .tt b{width:20px;height:20px;border-radius:50%;color:#fff;font-size:11.5px;display:flex;align-items:center;justify-content:center;flex:none}
+.st .d{font-size:12px;line-height:1.42;color:var(--ink2);font-weight:500;padding-left:26px}
+.bx .d0{font-size:12px;line-height:1.42;color:var(--ink2);font-weight:500}
+.bx .d0 b,.st .d b{color:var(--ink);font-weight:700}
+.two{display:flex;gap:14px}.two &gt; *{flex:1}
+.stg{display:flex;align-items:center;gap:3px;font-size:11.5px;font-weight:700;color:var(--teal-d);white-space:nowrap}
+.stg span{background:var(--teal-ll);border:1px solid #b9ddd6;border-radius:5px;padding:1px 6px}
+.stg i{font-style:normal;color:var(--ink3)}
+.job{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--ink2);white-space:nowrap;font-weight:500}
+.job em{flex:none;font-style:normal;font-size:11px;font-weight:800;color:#b8701f;background:#fbf1e4;border-radius:999px;padding:1px 8px;min-width:76px;text-align:center}
+.bd{z-index:3;transform:translate(-50%,-50%);width:22px;height:22px;border-radius:50%;color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-sizing:content-box}
+.h14{margin-left:auto}.h14 span{font-size:12px;font-weight:500;color:var(--ink2);margin-left:2px}
+@media print{@page{size:1600px 900px;margin:0}html,body{background:#fff}#stage{position:static;display:block}.slide{position:relative;transform:none!important;box-shadow:none}}
+&lt;/style&gt;
+&lt;style&gt;html,body{background:#fff!important}.slide{transform:none!important;box-shadow:none!important}#nav{display:none!important}.crt,.sh .pill{display:none!important}&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;div id=&quot;stage&quot;&gt;
+&lt;section class=&quot;slide&quot;&gt;
+  &lt;div class=&quot;bar&quot;&gt;&lt;/div&gt;
+  &lt;div class=&quot;ch&quot;&gt;3 · 서비스 — 시스템 구조&lt;/div&gt;
+  &lt;div class=&quot;q&quot;&gt;D : ON &lt;em&gt;시스템 아키텍처&lt;/em&gt; — 1번부터 순서대로 읽기&lt;/div&gt;
+&lt;div class=&quot;dia&quot;&gt;
+&lt;div class=&quot;band&quot; style=&quot;left:0;width:176px&quot;&gt;&lt;div class=&quot;btag&quot;&gt;&lt;i class=&quot;ti ti-users&quot; style=&quot;background:#7c8a86&quot;&gt;&lt;/i&gt;바깥&lt;/div&gt;&lt;/div&gt;
+&lt;div class=&quot;band v&quot; style=&quot;left:188px;width:768px&quot;&gt;&lt;div class=&quot;btag&quot;&gt;&lt;i class=&quot;ti ti-brand-vercel&quot; style=&quot;background:var(--teal)&quot;&gt;&lt;/i&gt;Vercel&lt;small&gt;웹 서버 · Next.js 16&lt;/small&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class=&quot;band s&quot; style=&quot;left:968px;width:236px&quot;&gt;&lt;div class=&quot;btag&quot;&gt;&lt;i class=&quot;ti ti-database&quot; style=&quot;background:#26302d&quot;&gt;&lt;/i&gt;Supabase&lt;small&gt;DB · 로그인 · 알람&lt;/small&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class=&quot;band x&quot; style=&quot;left:1216px;width:240px&quot;&gt;&lt;div class=&quot;btag&quot;&gt;&lt;i class=&quot;ti ti-sparkles&quot; style=&quot;background:var(--red)&quot;&gt;&lt;/i&gt;외부 서비스&lt;/div&gt;&lt;/div&gt;
+&lt;svg class=&quot;w&quot; viewBox=&quot;0 0 1456 690&quot;&gt;&lt;defs&gt;&lt;marker id=&quot;g&quot; viewBox=&quot;0 0 10 10&quot; refX=&quot;9&quot; refY=&quot;5&quot; markerWidth=&quot;5&quot; markerHeight=&quot;5&quot; orient=&quot;auto&quot;&gt;&lt;path d=&quot;M0 0L10 5L0 10z&quot; fill=&quot;#4a5652&quot;/&gt;&lt;/marker&gt;&lt;marker id=&quot;p&quot; viewBox=&quot;0 0 10 10&quot; refX=&quot;9&quot; refY=&quot;5&quot; markerWidth=&quot;5&quot; markerHeight=&quot;5&quot; orient=&quot;auto&quot;&gt;&lt;path d=&quot;M0 0L10 5L0 10z&quot; fill=&quot;#4b4f9c&quot;/&gt;&lt;/marker&gt;&lt;marker id=&quot;o&quot; viewBox=&quot;0 0 10 10&quot; refX=&quot;9&quot; refY=&quot;5&quot; markerWidth=&quot;5&quot; markerHeight=&quot;5&quot; orient=&quot;auto&quot;&gt;&lt;path d=&quot;M0 0L10 5L0 10z&quot; fill=&quot;#b8701f&quot;/&gt;&lt;/marker&gt;&lt;/defs&gt;
+&lt;g stroke=&quot;#c9d3d0&quot; stroke-width=&quot;1.5&quot; stroke-dasharray=&quot;5 5&quot;&gt;&lt;path d=&quot;M0 296H1456&quot;/&gt;&lt;path d=&quot;M0 494H1456&quot;/&gt;&lt;/g&gt;
+&lt;g fill=&quot;none&quot; stroke-width=&quot;1.9&quot;&gt;
+&lt;path class=&quot;wl&quot; d=&quot;M168 160H266&quot; stroke=&quot;#4a5652&quot; marker-end=&quot;url(#g)&quot;/&gt;
+&lt;path class=&quot;wl&quot; d=&quot;M518 160H616&quot; stroke=&quot;#4a5652&quot; marker-end=&quot;url(#g)&quot;/&gt;
+&lt;path class=&quot;wl&quot; d=&quot;M884 112H982&quot; stroke=&quot;#4a5652&quot; marker-end=&quot;url(#g)&quot;/&gt;
+&lt;path class=&quot;wl&quot; d=&quot;M884 198H982&quot; stroke=&quot;#4a5652&quot; marker-end=&quot;url(#g)&quot;/&gt;
+&lt;path class=&quot;wl&quot; d=&quot;M393 80V56H1336V72&quot; stroke=&quot;#4a5652&quot; marker-end=&quot;url(#g)&quot;/&gt;
+&lt;path class=&quot;wl&quot; d=&quot;M751 248V272H1336V256&quot; stroke=&quot;#4a5652&quot; marker-end=&quot;url(#g)&quot;/&gt;
+&lt;path class=&quot;wl&quot; d=&quot;M168 410H234&quot; stroke=&quot;#4b4f9c&quot; marker-end=&quot;url(#p)&quot;/&gt;
+&lt;path class=&quot;wl&quot; d=&quot;M416 398H464&quot; stroke=&quot;#4b4f9c&quot; marker-end=&quot;url(#p)&quot;/&gt;
+&lt;path class=&quot;wl&quot; d=&quot;M938 380H982&quot; stroke=&quot;#4b4f9c&quot; marker-end=&quot;url(#p)&quot;/&gt;
+&lt;path class=&quot;wl&quot; d=&quot;M880 460V476H1336V428&quot; stroke=&quot;#4b4f9c&quot; marker-end=&quot;url(#p)&quot;/&gt;
+&lt;path class=&quot;wl&quot; d=&quot;M1086 660V680H326V662&quot; stroke=&quot;#b8701f&quot; stroke-dasharray=&quot;6 4&quot; marker-end=&quot;url(#o)&quot;/&gt;
+&lt;path class=&quot;wl&quot; d=&quot;M416 602H464&quot; stroke=&quot;#b8701f&quot; marker-end=&quot;url(#o)&quot;/&gt;
+&lt;path class=&quot;wl&quot; d=&quot;M880 544V528H1336V542&quot; stroke=&quot;#b8701f&quot; marker-end=&quot;url(#o)&quot;/&gt;
+&lt;/g&gt;&lt;/svg&gt;&lt;div class=&quot;lane&quot; style=&quot;top:48px&quot;&gt;&lt;div class=&quot;t&quot;&gt;&lt;b style=&quot;background:#26302d&quot;&gt;A&lt;/b&gt;사용자가 쓸 때&lt;/div&gt;&lt;small&gt;1 → 6&lt;/small&gt;&lt;/div&gt;&lt;div class=&quot;bx o&quot; style=&quot;left:12px;top:104px;width:156px;height:124px&quot;&gt;&lt;div class=&quot;hd&quot;&gt;&lt;i class=&quot;ti ti-users&quot;&gt;&lt;/i&gt;&lt;div&gt;사용자&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;st&quot;&gt;&lt;div class=&quot;tt&quot;&gt;&lt;b style=&quot;background:#26302d&quot;&gt;1&lt;/b&gt;사이트 접속&lt;/div&gt;&lt;div class=&quot;d&quot;&gt;로그인 안 해도,&lt;/div&gt;&lt;div class=&quot;d&quot;&gt;회원 · 관리자도&lt;/div&gt;&lt;div class=&quot;d&quot;&gt;모두 화면으로&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;bx &quot; style=&quot;left:268px;top:80px;width:250px;height:160px&quot;&gt;&lt;div class=&quot;hd&quot;&gt;&lt;i class=&quot;ti ti-device-desktop&quot;&gt;&lt;/i&gt;&lt;div&gt;화면&lt;small&gt;사용자 화면 · 관리자 화면 10개&lt;/small&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;st&quot;&gt;&lt;div class=&quot;tt&quot;&gt;&lt;b style=&quot;background:#26302d&quot;&gt;2&lt;/b&gt;버튼 클릭&lt;/div&gt;&lt;div class=&quot;d&quot;&gt;검색 · 담기 · 결제 요청을&lt;/div&gt;&lt;div class=&quot;d&quot;&gt;&lt;b&gt;서버 액션&lt;/b&gt;에 보냄&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;st&quot;&gt;&lt;div class=&quot;tt&quot;&gt;&lt;b style=&quot;background:#26302d&quot;&gt;5&lt;/b&gt;지도 · 결제창&lt;/div&gt;&lt;div class=&quot;d&quot;&gt;&lt;b&gt;카카오맵 · 토스&lt;/b&gt; 창을 띄움&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;bx &quot; style=&quot;left:618px;top:80px;width:266px;height:168px&quot;&gt;&lt;div class=&quot;hd&quot;&gt;&lt;i class=&quot;ti ti-bolt&quot;&gt;&lt;/i&gt;&lt;div&gt;서버 액션&lt;small&gt;버튼 요청 처리 · 회원 등급 확인&lt;/small&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;st&quot;&gt;&lt;div class=&quot;tt&quot;&gt;&lt;b style=&quot;background:#26302d&quot;&gt;3&lt;/b&gt;로그인 확인&lt;/div&gt;&lt;div class=&quot;d&quot;&gt;진짜 로그인한 회원인지&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;st&quot;&gt;&lt;div class=&quot;tt&quot;&gt;&lt;b style=&quot;background:#26302d&quot;&gt;4&lt;/b&gt;읽기 · 저장&lt;/div&gt;&lt;div class=&quot;d&quot;&gt;매물 읽기, 담기 · 구독 저장&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;st&quot;&gt;&lt;div class=&quot;tt&quot;&gt;&lt;b style=&quot;background:#26302d&quot;&gt;6&lt;/b&gt;검색 해석 · AI 상담&lt;/div&gt;&lt;div class=&quot;d&quot;&gt;문장 → &lt;b&gt;검색 조건&lt;/b&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;bx s&quot; style=&quot;left:984px;top:80px;width:204px;height:64px&quot;&gt;&lt;div class=&quot;hd&quot;&gt;&lt;i class=&quot;ti ti-user-check&quot;&gt;&lt;/i&gt;&lt;div&gt;Auth&lt;small&gt;로그인 관리 · 카카오 · 구글&lt;/small&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;bx s&quot; style=&quot;left:984px;top:156px;width:204px;height:88px&quot;&gt;&lt;div class=&quot;hd&quot;&gt;&lt;i class=&quot;ti ti-database&quot;&gt;&lt;/i&gt;&lt;div&gt;Postgres&lt;small&gt;데이터 저장소&lt;/small&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;d0&quot;&gt;권한은 &lt;b&gt;RLS가 한 번 더&lt;/b&gt; 판단&lt;/div&gt;&lt;div class=&quot;d0&quot;&gt;점수는 &lt;b&gt;DB 함수 v3&lt;/b&gt;만 계산&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;bx x&quot; style=&quot;left:1232px;top:74px;width:208px;height:86px&quot;&gt;&lt;div class=&quot;hd&quot;&gt;&lt;i class=&quot;ti ti-map-pin&quot;&gt;&lt;/i&gt;&lt;div&gt;카카오맵 · 토스&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;d0&quot;&gt;지도 핀 · 로드뷰&lt;/div&gt;&lt;div class=&quot;d0&quot;&gt;결제창 → 승인 (시험 모드)&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;bx x&quot; style=&quot;left:1232px;top:168px;width:208px;height:86px&quot;&gt;&lt;div class=&quot;hd&quot;&gt;&lt;i class=&quot;ti ti-sparkles&quot;&gt;&lt;/i&gt;&lt;div&gt;Gemini&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;d0&quot;&gt;AI는 점수 &lt;b&gt;설명만&lt;/b&gt;&lt;/div&gt;&lt;div class=&quot;d0&quot;&gt;키 없으면 규칙 방식&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;bd&quot; style=&quot;background:#26302d;left:217px;top:160px&quot;&gt;1&lt;/div&gt;&lt;div class=&quot;bd&quot; style=&quot;background:#26302d;left:567px;top:160px&quot;&gt;2&lt;/div&gt;&lt;div class=&quot;bd&quot; style=&quot;background:#26302d;left:933px;top:112px&quot;&gt;3&lt;/div&gt;&lt;div class=&quot;bd&quot; style=&quot;background:#26302d;left:933px;top:198px&quot;&gt;4&lt;/div&gt;&lt;div class=&quot;bd&quot; style=&quot;background:#26302d;left:1100px;top:56px&quot;&gt;5&lt;/div&gt;&lt;div class=&quot;bd&quot; style=&quot;background:#26302d;left:1100px;top:272px&quot;&gt;6&lt;/div&gt;&lt;div class=&quot;lane&quot; style=&quot;top:306px&quot;&gt;&lt;div class=&quot;t&quot;&gt;&lt;b style=&quot;background:#4b4f9c&quot;&gt;B&lt;/b&gt;새 매물이 들어올 때&lt;/div&gt;&lt;small&gt;7 → 10&lt;/small&gt;&lt;/div&gt;&lt;div class=&quot;bx o&quot; style=&quot;left:12px;top:356px;width:156px;height:106px&quot;&gt;&lt;div class=&quot;hd&quot;&gt;&lt;i class=&quot;ti ti-robot&quot;&gt;&lt;/i&gt;&lt;div&gt;Aside 수집기&lt;small&gt;바깥 프로그램&lt;/small&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;st&quot;&gt;&lt;div class=&quot;tt&quot;&gt;&lt;b style=&quot;background:#4b4f9c&quot;&gt;7&lt;/b&gt;매물 전송&lt;/div&gt;&lt;div class=&quot;d&quot;&gt;3일마다 네이버&lt;/div&gt;&lt;div class=&quot;d&quot;&gt;부동산 상가 매물&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;bx &quot; style=&quot;left:236px;top:336px;width:180px;height:124px&quot;&gt;&lt;div class=&quot;hd&quot;&gt;&lt;i class=&quot;ti ti-download&quot;&gt;&lt;/i&gt;&lt;div&gt;/api/ingest&lt;small&gt;매물 받는 창구&lt;/small&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;st&quot;&gt;&lt;div class=&quot;tt&quot;&gt;&lt;b style=&quot;background:#4b4f9c&quot;&gt;8&lt;/b&gt;처리 시작&lt;/div&gt;&lt;div class=&quot;d&quot;&gt;&lt;b&gt;비밀 키&lt;/b&gt;가 맞을 때만 받음&lt;/div&gt;&lt;div class=&quot;d&quot;&gt;가짜 매물 차단&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;bx &quot; style=&quot;left:466px;top:336px;width:472px;height:124px&quot;&gt;&lt;div class=&quot;hd&quot;&gt;&lt;i class=&quot;ti ti-route&quot;&gt;&lt;/i&gt;&lt;div&gt;파이프라인&lt;small&gt;실패하면 3번까지 다시 · 매번 실행 기록&lt;/small&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;stg&quot;&gt;&lt;span&gt;품질 검사&lt;/span&gt;&lt;i&gt;›&lt;/i&gt;&lt;span&gt;변화 비교&lt;/span&gt;&lt;i&gt;›&lt;/i&gt;&lt;span&gt;검증&lt;/span&gt;&lt;i&gt;›&lt;/i&gt;&lt;span&gt;점수 v3&lt;/span&gt;&lt;i&gt;›&lt;/i&gt;&lt;span&gt;알림 대상 고르기&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;two&quot;&gt;&lt;div class=&quot;st&quot;&gt;&lt;div class=&quot;tt&quot;&gt;&lt;b style=&quot;background:#4b4f9c&quot;&gt;9&lt;/b&gt;결과 저장&lt;/div&gt;&lt;div class=&quot;d&quot;&gt;바뀐 매물 · 새 점수 · 실행 기록&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;st&quot;&gt;&lt;div class=&quot;tt&quot;&gt;&lt;b style=&quot;background:#4b4f9c&quot;&gt;10&lt;/b&gt;알림 발송&lt;/div&gt;&lt;div class=&quot;d&quot;&gt;조건 맞는 회원에게&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;bx s&quot; style=&quot;left:984px;top:336px;width:204px;height:90px&quot;&gt;&lt;div class=&quot;hd&quot;&gt;&lt;i class=&quot;ti ti-database&quot;&gt;&lt;/i&gt;&lt;div&gt;Postgres&lt;small&gt;데이터 저장소&lt;/small&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;d0&quot;&gt;관리자 화면에서&lt;/div&gt;&lt;div class=&quot;d0&quot;&gt;언제 · 왜 멈췄는지 확인&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;bx x&quot; style=&quot;left:1232px;top:336px;width:208px;height:90px&quot;&gt;&lt;div class=&quot;hd&quot;&gt;&lt;i class=&quot;ti ti-mail&quot;&gt;&lt;/i&gt;&lt;div&gt;Gmail · Web Push&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;d0&quot;&gt;새 매물 메일&lt;/div&gt;&lt;div class=&quot;d0&quot;&gt;브라우저 알림&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;bd&quot; style=&quot;background:#4b4f9c;left:201px;top:410px&quot;&gt;7&lt;/div&gt;&lt;div class=&quot;bd&quot; style=&quot;background:#4b4f9c;left:440px;top:398px&quot;&gt;8&lt;/div&gt;&lt;div class=&quot;bd&quot; style=&quot;background:#4b4f9c;left:960px;top:380px&quot;&gt;9&lt;/div&gt;&lt;div class=&quot;bd&quot; style=&quot;background:#4b4f9c;left:1100px;top:476px&quot;&gt;10&lt;/div&gt;&lt;div class=&quot;lane&quot; style=&quot;top:504px&quot;&gt;&lt;div class=&quot;t&quot;&gt;&lt;b style=&quot;background:#b8701f&quot;&gt;C&lt;/b&gt;정해진 시간마다&lt;/div&gt;&lt;small&gt;11 → 13&lt;/small&gt;&lt;/div&gt;&lt;div class=&quot;bx &quot; style=&quot;left:236px;top:544px;width:180px;height:116px&quot;&gt;&lt;div class=&quot;hd&quot;&gt;&lt;i class=&quot;ti ti-clock&quot;&gt;&lt;/i&gt;&lt;div&gt;/api/cron&lt;small&gt;예약 작업 창구&lt;/small&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;st&quot;&gt;&lt;div class=&quot;tt&quot;&gt;&lt;b style=&quot;background:#b8701f&quot;&gt;12&lt;/b&gt;작업 실행&lt;/div&gt;&lt;div class=&quot;d&quot;&gt;비밀값 맞을 때만&lt;/div&gt;&lt;div class=&quot;d&quot;&gt;예약 작업 시작&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;bx jb&quot; style=&quot;left:466px;top:544px;width:472px;height:116px&quot;&gt;&lt;div class=&quot;hd&quot;&gt;&lt;i class=&quot;ti ti-list-check&quot;&gt;&lt;/i&gt;&lt;div&gt;예약 작업 3개&lt;/div&gt;&lt;div class=&quot;st h14&quot;&gt;&lt;div class=&quot;tt&quot;&gt;&lt;b style=&quot;background:#b8701f&quot;&gt;13&lt;/b&gt;메일 · 분류&lt;span&gt;메일은 Gmail · 리뷰 분류는 Gemini&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;job&quot;&gt;&lt;em&gt;5분마다&lt;/em&gt;상태 점검 → 이상 있으면 관리자에게 메일&lt;/div&gt;&lt;div class=&quot;job&quot;&gt;&lt;em&gt;매시&lt;/em&gt;조건 맞는 회원에게 추천 메일&lt;/div&gt;&lt;div class=&quot;job&quot;&gt;&lt;em&gt;월 새벽 3시&lt;/em&gt;리뷰 분류 → 가중치 보정안 → 관리자 승인 후 반영 (설계)&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;bx s&quot; style=&quot;left:984px;top:544px;width:204px;height:116px&quot;&gt;&lt;div class=&quot;hd&quot;&gt;&lt;i class=&quot;ti ti-alarm&quot;&gt;&lt;/i&gt;&lt;div&gt;pg_cron&lt;small&gt;DB 안의 알람 시계&lt;/small&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;st&quot;&gt;&lt;div class=&quot;tt&quot;&gt;&lt;b style=&quot;background:#b8701f&quot;&gt;11&lt;/b&gt;시간 되면 호출&lt;/div&gt;&lt;div class=&quot;d&quot;&gt;비밀값은 &lt;b&gt;Vault&lt;/b&gt; 금고에&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;bx x&quot; style=&quot;left:1232px;top:544px;width:208px;height:86px&quot;&gt;&lt;div class=&quot;hd&quot;&gt;&lt;i class=&quot;ti ti-mail&quot;&gt;&lt;/i&gt;&lt;div&gt;Gmail · Gemini&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;d0&quot;&gt;점검 · 추천 메일 발송&lt;/div&gt;&lt;div class=&quot;d0&quot;&gt;리뷰 분류&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;bd&quot; style=&quot;background:#b8701f;left:700px;top:680px&quot;&gt;11&lt;/div&gt;&lt;div class=&quot;bd&quot; style=&quot;background:#b8701f;left:440px;top:602px&quot;&gt;12&lt;/div&gt;&lt;div class=&quot;bd&quot; style=&quot;background:#b8701f;left:1100px;top:528px&quot;&gt;13&lt;/div&gt;&lt;/div&gt;
+  &lt;div class=&quot;foot&quot;&gt;
+    &lt;div&gt;근거 · proto/app · proto/lib/pipeline/orchestrator.ts · proto/supabase/migrations · proto/supabase/scheduled/cron_jobs.sql&lt;/div&gt;
+    &lt;div class=&quot;pg&quot;&gt;7&lt;/div&gt;
+  &lt;/div&gt;
+&lt;/section&gt;
+&lt;/div&gt;
+&lt;script&gt;
+const SH=&#x27;M12 3a12 12 0 0 0 8.5 3A12 12 0 0 1 12 21 12 12 0 0 1 3.5 6 12 12 0 0 0 12 3&#x27;;
+const ROB=&#x27;&lt;path d=&quot;M7 7h10a2 2 0 0 1 2 2v1l1 1v3l-1 1v3a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-3l-1-1v-3l1-1V9a2 2 0 0 1 2-2z&quot;/&gt;&lt;path d=&quot;M10 16h4M12 7V4&quot;/&gt;&lt;circle cx=&quot;9.5&quot; cy=&quot;11.5&quot; r=&quot;.6&quot;/&gt;&lt;circle cx=&quot;14.5&quot; cy=&quot;11.5&quot; r=&quot;.6&quot;/&gt;&#x27;;
+const IC={
+users:&#x27;&lt;circle cx=&quot;9&quot; cy=&quot;7&quot; r=&quot;4&quot;/&gt;&lt;path d=&quot;M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M16 3.13a4 4 0 0 1 0 7.75M21 21v-2a4 4 0 0 0-3-3.85&quot;/&gt;&#x27;,
+robot:ROB,
+&#x27;robot-off&#x27;:ROB+&#x27;&lt;path d=&quot;M3 3l18 18&quot;/&gt;&#x27;,
+&#x27;shield-lock&#x27;:&#x27;&lt;path d=&quot;&#x27;+SH+&#x27;&quot;/&gt;&lt;circle cx=&quot;12&quot; cy=&quot;11&quot; r=&quot;1&quot;/&gt;&lt;path d=&quot;M12 12v2.5&quot;/&gt;&#x27;,
+&#x27;shield-check&#x27;:&#x27;&lt;path d=&quot;&#x27;+SH+&#x27;&quot;/&gt;&lt;path d=&quot;M9 12l2 2 4-4&quot;/&gt;&#x27;,
+&#x27;device-desktop&#x27;:&#x27;&lt;rect x=&quot;3&quot; y=&quot;4&quot; width=&quot;18&quot; height=&quot;12&quot; rx=&quot;1&quot;/&gt;&lt;path d=&quot;M7 20h10M9 16v4M15 16v4&quot;/&gt;&#x27;,
+&#x27;layout-dashboard&#x27;:&#x27;&lt;rect x=&quot;4&quot; y=&quot;4&quot; width=&quot;6&quot; height=&quot;8&quot; rx=&quot;1&quot;/&gt;&lt;rect x=&quot;4&quot; y=&quot;16&quot; width=&quot;6&quot; height=&quot;4&quot; rx=&quot;1&quot;/&gt;&lt;rect x=&quot;14&quot; y=&quot;12&quot; width=&quot;6&quot; height=&quot;8&quot; rx=&quot;1&quot;/&gt;&lt;rect x=&quot;14&quot; y=&quot;4&quot; width=&quot;6&quot; height=&quot;4&quot; rx=&quot;1&quot;/&gt;&#x27;,
+bolt:&#x27;&lt;path d=&quot;M13 3v7h6l-8 11v-7H5l8-11&quot;/&gt;&#x27;,
+download:&#x27;&lt;path d=&quot;M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M7 11l5 5 5-5M12 4v12&quot;/&gt;&#x27;,
+clock:&#x27;&lt;circle cx=&quot;12&quot; cy=&quot;12&quot; r=&quot;9&quot;/&gt;&lt;path d=&quot;M12 7v5l3 3&quot;/&gt;&#x27;,
+route:&#x27;&lt;circle cx=&quot;6&quot; cy=&quot;19&quot; r=&quot;2&quot;/&gt;&lt;circle cx=&quot;18&quot; cy=&quot;5&quot; r=&quot;2&quot;/&gt;&lt;path d=&quot;M12 19h4.5a3.5 3.5 0 0 0 0-7h-8a3.5 3.5 0 0 1 0-7H12&quot;/&gt;&#x27;,
+&#x27;list-check&#x27;:&#x27;&lt;path d=&quot;M3.5 5.5l1.5 1.5 2.5-2.5M3.5 11.5l1.5 1.5 2.5-2.5M3.5 17.5l1.5 1.5 2.5-2.5M11 6h9M11 12h9M11 18h9&quot;/&gt;&#x27;,
+&#x27;arrows-diff&#x27;:&#x27;&lt;path d=&quot;M11 16h10M11 16l4 4M11 16l4-4M13 8H3M13 8l-4 4M13 8l-4-4&quot;/&gt;&#x27;,
+calculator:&#x27;&lt;rect x=&quot;4&quot; y=&quot;3&quot; width=&quot;16&quot; height=&quot;18&quot; rx=&quot;2&quot;/&gt;&lt;rect x=&quot;8&quot; y=&quot;7&quot; width=&quot;8&quot; height=&quot;3&quot; rx=&quot;1&quot;/&gt;&lt;path d=&quot;M8 14v.01M12 14v.01M16 14v.01M8 17v.01M12 17v.01M16 17v.01&quot;/&gt;&#x27;,
+send:&#x27;&lt;path d=&quot;M10 14L21 3M21 3l-6.5 18a.55.55 0 0 1-1 0L10 14l-7-3.5a.55.55 0 0 1 0-1L21 3&quot;/&gt;&#x27;,
+&#x27;user-check&#x27;:&#x27;&lt;circle cx=&quot;9&quot; cy=&quot;7&quot; r=&quot;4&quot;/&gt;&lt;path d=&quot;M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M15 11l2 2 4-4&quot;/&gt;&#x27;,
+database:&#x27;&lt;ellipse cx=&quot;12&quot; cy=&quot;6&quot; rx=&quot;8&quot; ry=&quot;3&quot;/&gt;&lt;path d=&quot;M4 6v6a8 3 0 0 0 16 0V6M4 12v6a8 3 0 0 0 16 0v-6&quot;/&gt;&#x27;,
+lock:&#x27;&lt;rect x=&quot;5&quot; y=&quot;11&quot; width=&quot;14&quot; height=&quot;10&quot; rx=&quot;2&quot;/&gt;&lt;circle cx=&quot;12&quot; cy=&quot;16&quot; r=&quot;1&quot;/&gt;&lt;path d=&quot;M8 11V7a4 4 0 0 1 8 0v4&quot;/&gt;&#x27;,
+&#x27;math-function&#x27;:&#x27;&lt;rect x=&quot;3&quot; y=&quot;3&quot; width=&quot;18&quot; height=&quot;18&quot; rx=&quot;3&quot;/&gt;&lt;path d=&quot;M14 7h-1.5A2 2 0 0 0 10.5 9l-1 8a2 2 0 0 1-2 1.5H7M8 12h6&quot;/&gt;&#x27;,
+history:&#x27;&lt;path d=&quot;M12 8v4l2 2M3.05 11a9 9 0 1 1 .5 4M3 20v-5h5&quot;/&gt;&#x27;,
+&#x27;building-store&#x27;:&#x27;&lt;path d=&quot;M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6&quot;/&gt;&#x27;,
+alarm:&#x27;&lt;circle cx=&quot;12&quot; cy=&quot;13&quot; r=&quot;7&quot;/&gt;&lt;path d=&quot;M12 10v3h2M7 4L4.25 6M17 4l2.75 2&quot;/&gt;&#x27;,
+folder:&#x27;&lt;path d=&quot;M5 4h4l3 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2&quot;/&gt;&#x27;,
+&#x27;map-pin&#x27;:&#x27;&lt;circle cx=&quot;12&quot; cy=&quot;11&quot; r=&quot;3&quot;/&gt;&lt;path d=&quot;M17.66 16.66L13.41 20.9a2 2 0 0 1-2.83 0l-4.24-4.24a8 8 0 1 1 11.32 0z&quot;/&gt;&#x27;,
+&#x27;credit-card&#x27;:&#x27;&lt;rect x=&quot;3&quot; y=&quot;5&quot; width=&quot;18&quot; height=&quot;14&quot; rx=&quot;3&quot;/&gt;&lt;path d=&quot;M3 10h18M7 15h.01M11 15h2&quot;/&gt;&#x27;,
+sparkles:&#x27;&lt;path d=&quot;M16 18a2 2 0 0 1 2 2 2 2 0 0 1 2-2 2 2 0 0 1-2-2 2 2 0 0 1-2 2zm0-12a2 2 0 0 1 2 2 2 2 0 0 1 2-2 2 2 0 0 1-2-2 2 2 0 0 1-2 2zM9 18a6 6 0 0 1 6-6 6 6 0 0 1-6-6 6 6 0 0 1-6 6 6 6 0 0 1 6 6z&quot;/&gt;&#x27;,
+mail:&#x27;&lt;rect x=&quot;3&quot; y=&quot;5&quot; width=&quot;18&quot; height=&quot;14&quot; rx=&quot;2&quot;/&gt;&lt;path d=&quot;M3 7l9 6 9-6&quot;/&gt;&#x27;,
+bell:&#x27;&lt;path d=&quot;M10 5a2 2 0 1 1 4 0 7 7 0 0 1 4 6v3a4 4 0 0 0 2 3H4a4 4 0 0 0 2-3v-3a7 7 0 0 1 4-6M9 17v1a3 3 0 0 0 6 0v-1&quot;/&gt;&#x27;,
+&#x27;brand-vercel&#x27;:&#x27;&lt;path class=&quot;f&quot; d=&quot;M3 19h18L12 4z&quot;/&gt;&#x27;,
+key:&#x27;&lt;circle cx=&quot;8&quot; cy=&quot;15&quot; r=&quot;4&quot;/&gt;&lt;path d=&quot;M10.85 12.15L19 4M18 5l2 2M15 8l2 2&quot;/&gt;&#x27;,
+&#x27;arrow-back-up&#x27;:&#x27;&lt;path d=&quot;M9 14l-4-4 4-4M5 10h11a4 4 0 1 1 0 8h-1&quot;/&gt;&#x27;
+};
+document.querySelectorAll(&#x27;i.ti&#x27;).forEach(el=&gt;{const k=[...el.classList].find(c=&gt;c.startsWith(&#x27;ti-&#x27;));if(k&amp;&amp;IC[k.slice(3)])el.innerHTML=&#x27;&lt;svg viewBox=&quot;0 0 24 24&quot;&gt;&#x27;+IC[k.slice(3)]+&#x27;&lt;/svg&gt;&#x27;;});
+const slide=document.querySelector(&#x27;.slide&#x27;);
+function fit(){slide.style.transform=`scale(${Math.min(innerWidth/1600,innerHeight/900)*.96})`;}
+addEventListener(&#x27;resize&#x27;,fit);fit();
+&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+"></iframe>
+<iframe title="8쪽" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;ko&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;title&gt;스코어링 ① 결과와 항목&lt;/title&gt;
+&lt;link rel=&quot;stylesheet&quot; href=&quot;https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css&quot;&gt;
+&lt;style&gt;
+:root{
+  --teal:#2b8a7e; --teal-d:#1f6660; --teal-l:#e3f2ef; --teal-ll:#f2f9f7;
+  --ink:#1c2321; --ink2:#4a5652; --ink3:#7c8a86; --line:#dde5e2;
+  --bg:#ffffff; --page:#e9eeec;
+  --red:#c2513f; --red-l:#fbebe7; --amber:#b9821c; --amber-l:#fbf2df; --green:#2f8a4e; --green-l:#e5f3ea; --gray-l:#eef1f0;
+  --blue:#3b6fb6; --blue-l:#e6eef9;
+  --g1:#1f6660; --g2:#3b6fb6; --g3:#2f8a4e; --g4:#b9821c;
+  --h0:#f2f9f7; --h1:#e3f2ef; --h2:#c9e7e0; --h3:#a6d6cc; --h4:#7cc0b3; --h5:#4fa89b; --h6:#2b8a7e; --h7:#1f6660;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--page);font-family:Pretendard,&quot;Pretendard Variable&quot;,-apple-system,&quot;Apple SD Gothic Neo&quot;,&quot;Malgun Gothic&quot;,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
+button{font-family:inherit}
+#stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.slide{position:absolute;width:1600px;height:900px;background:var(--bg);box-shadow:0 10px 40px rgba(20,40,35,.18);padding:52px 72px 0;display:none;flex-direction:column;transform-origin:center center}
+.slide.on{display:flex}
+
+.bar{width:56px;height:6px;background:var(--teal);border-radius:3px;margin-bottom:16px}
+.hdr{display:flex;justify-content:space-between;align-items:flex-start;gap:24px}
+.crt{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:6px;padding-top:2px}
+.crt span{background:var(--teal-l);color:var(--teal-d);font-size:15px;font-weight:700;padding:7px 16px;border-radius:999px;white-space:nowrap}
+.crt span.alt{background:var(--amber-l);color:var(--amber)}
+.ch{font-size:20px;font-weight:700;color:var(--teal);letter-spacing:.02em;margin-bottom:6px}
+.q{font-size:40px;font-weight:800;line-height:1.25;letter-spacing:-.02em}
+.q em{font-style:normal;color:var(--teal)}
+.body{flex:1;display:flex;flex-direction:column;gap:16px;margin:24px 0 18px;min-height:0}
+.foot{flex:none;height:50px;border-top:1px solid var(--line);margin:auto -72px 0;padding:0 72px;display:flex;align-items:center;justify-content:space-between;gap:24px;font-size:14px;color:var(--ink3)}
+.foot .src{max-width:1300px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pg{flex:none;background:var(--teal);color:#fff;font-weight:700;border-radius:6px;padding:3px 10px;font-size:14px}
+.note{flex:none;display:inline-flex;align-items:center;gap:8px;align-self:flex-start;font-size:15.5px;font-weight:700;color:var(--amber);background:var(--amber-l);padding:8px 16px;border-radius:999px}
+.note::before{content:&quot;ⓘ&quot;}
+.lbl{font-size:14px;font-weight:800;color:var(--ink3);letter-spacing:.04em}
+
+/* ===== 8 : 결과와 항목 ===== */
+.s1{flex:1;display:grid;grid-template-columns:340px 1fr;gap:24px;min-height:0}
+.tiles{display:flex;flex-direction:column;gap:14px;min-height:0}
+.tile{flex:1;background:var(--teal-ll);border:1px solid var(--line);border-radius:14px;padding:18px 24px;display:flex;flex-direction:column;justify-content:center;gap:6px}
+.tile .big{font-size:52px;font-weight:800;letter-spacing:-.02em;line-height:1.05;color:var(--teal-d)}
+.tile .big small{font-size:22px;font-weight:700;margin-left:6px;color:var(--ink2)}
+.tile p{font-size:16px;line-height:1.45;color:var(--ink2);font-weight:500}
+.tile.dark{background:var(--teal-d);border:0}
+.tile.dark .lbl{color:#bff0e5}
+.tile.dark .big{color:#fff}
+.tile.dark .big small,.tile.dark p{color:#d8ece8}
+.items{width:100%;flex:1;border-collapse:collapse}
+.items th{height:34px;text-align:left;font-size:14px;font-weight:800;color:var(--ink3);letter-spacing:.04em;padding:0 14px 10px;border-bottom:2px solid var(--ink)}
+.items td{padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:middle;font-size:17px;line-height:1.4;color:var(--ink2)}
+.items td.g{width:128px;font-size:17px;font-weight:800;color:var(--c);border-left:6px solid var(--c);background:color-mix(in srgb,var(--c) 9%,#fff)}
+.items td.name{width:170px;font-size:19px;font-weight:800;color:var(--ink)}
+.items td.ex{width:450px;font-size:16.5px}
+.items td.ex b{font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
+
+/* ===== 9 : 업종별 중요도 ===== */
+.s2{flex:1;display:grid;grid-template-columns:1fr 380px;gap:24px;min-height:0}
+.hm{width:100%;border-collapse:separate;border-spacing:5px;margin:-5px}
+.hm th{font-size:15px;font-weight:700;color:var(--ink2);padding:4px 2px;text-align:center;line-height:1.25}
+.hm thead tr.grp th{font-size:16px;font-weight:800;color:var(--c);padding:6px 2px;border-bottom:4px solid var(--c)}
+.hm tbody th{text-align:left;font-size:18px;font-weight:800;color:var(--ink);padding-left:4px;width:104px}
+.hm td{height:56px;border-radius:9px;text-align:center;font-size:20px;font-weight:800;position:relative;font-variant-numeric:tabular-nums}
+.hm td.top{box-shadow:inset 0 0 0 3px var(--ink)}
+.hm td.top::after{content:attr(data-rank);position:absolute;top:4px;right:6px;font-size:11px;font-weight:800;opacity:.85}
+.side{display:flex;flex-direction:column;gap:14px;min-height:0}
+.box{flex:1;background:var(--teal-ll);border:1px solid var(--line);border-radius:14px;padding:18px 22px;display:flex;flex-direction:column;justify-content:center;gap:10px}
+.box h3{font-size:20px;font-weight:800;color:var(--teal-d)}
+.box p{font-size:16px;line-height:1.55;color:var(--ink2);font-weight:500}
+.box p b{color:var(--ink)}
+.scale{display:flex;gap:4px;align-items:center;font-size:13px;font-weight:700;color:var(--ink3)}
+.scale i{flex:1;height:14px;border-radius:4px}
+.key{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--ink2);font-weight:600}
+.key .sw{width:28px;height:20px;border-radius:6px;box-shadow:inset 0 0 0 3px var(--ink);flex:none;background:#fff}
+
+/* ===== 10 : 고친 과정 ===== */
+.fixes{flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:14px;min-height:0}
+.fix{background:#fff;border:1px solid var(--line);border-top:5px solid var(--teal);border-radius:12px;padding:20px 22px;display:flex;flex-direction:column;gap:16px;min-width:0}
+.fix .k{font-size:15px;font-weight:800;color:var(--teal)}
+.fix h3{font-size:23px;font-weight:800;line-height:1.3}
+.ba{display:flex;flex-direction:column;gap:14px}
+.ba div{display:grid;grid-template-columns:46px 1fr;gap:8px;align-items:start;font-size:17.5px;line-height:1.45;color:var(--ink2)}
+.ba div::before{font-size:12.5px;font-weight:800;text-align:center;padding:3px 0;border-radius:6px;margin-top:1px}
+.ba .b::before{content:&quot;문제&quot;;background:var(--red-l);color:var(--red)}
+.ba .a::before{content:&quot;고침&quot;;background:var(--green-l);color:var(--green)}
+.ba .a{color:var(--ink);font-weight:600}
+.fix .num{margin-top:auto;background:var(--teal-ll);border-radius:10px;padding:14px 16px;font-size:32px;font-weight:800;color:var(--teal-d);letter-spacing:-.01em}
+.fix .num small{display:block;font-size:13.5px;font-weight:600;color:var(--ink3);margin-top:4px;letter-spacing:0;line-height:1.35}
+.bottom{flex:none;display:grid;grid-template-columns:1.25fr 1fr .9fr;gap:14px}
+.col{background:var(--teal-ll);border:1px solid var(--line);border-top:5px solid var(--c);border-radius:12px;padding:14px 18px;display:flex;flex-direction:column;gap:8px}
+.col .lbl{color:var(--c)}
+ul.li{list-style:none;display:flex;flex-direction:column;gap:5px}
+ul.li li{font-size:15.5px;line-height:1.5;padding-left:14px;position:relative;color:var(--ink2)}
+ul.li li::before{content:&quot;&quot;;position:absolute;left:0;top:10px;width:6px;height:6px;border-radius:50%;background:var(--c)}
+ul.li li b{color:var(--ink)}
+.checks{display:flex;flex-direction:column;gap:8px}
+.checks div{display:flex;align-items:baseline;gap:12px;font-size:15.5px;line-height:1.4;color:var(--ink2)}
+.checks b{flex:none;font-size:26px;font-weight:800;color:var(--teal-d);min-width:92px}
+
+#nav{position:fixed;right:18px;bottom:14px;font-size:13px;color:#5f6d69;background:rgba(255,255,255,.88);padding:6px 12px;border-radius:8px;user-select:none;display:flex;gap:10px;align-items:center}
+#nav button{border:0;background:var(--teal-l);color:var(--teal-d);font-weight:800;border-radius:6px;width:26px;height:22px;cursor:pointer}
+
+/* ===== 3·4페이지·목차 디자인 맞춤 ===== */
+:root{--g1:#1f6660;--g2:#2b8a7e;--g3:#4fa89b;--g4:#86c5b9}
+.step{font-size:15px;font-weight:800;letter-spacing:.1em;color:var(--ink3)}
+.wcard{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px 24px;box-shadow:0 4px 14px rgba(20,60,50,.05);display:flex;flex-direction:column;gap:12px;min-height:0;min-width:0}
+.ic{flex:none;width:46px;height:46px;border-radius:50%;background:#fff;border:2px solid var(--teal);display:flex;align-items:center;justify-content:center;font-size:22px}
+.minty{background:radial-gradient(circle at 85% 8%,rgba(43,138,126,.16),transparent 40%),linear-gradient(165deg,#e9f6f2 0%,#f7fcfa 60%,#fff 100%)!important;border:1.5px solid #bfe3da!important}
+.note{background:var(--amber-l);border:1px solid #f0dfb8}
+
+.s1{grid-template-columns:330px 1fr;gap:20px}
+.tiles{gap:12px}
+.tile{flex-direction:row;align-items:center;gap:18px;background:#fff;border-radius:16px;box-shadow:0 4px 14px rgba(20,60,50,.05);padding:16px 22px}
+.tile .tx{display:flex;flex-direction:column;gap:4px;min-width:0}
+.tile .big{font-size:46px}
+.tile p{font-size:15px}
+.tile.dark{background:none}
+.tile.dark .lbl{color:var(--teal)}
+.tile.dark .big{color:var(--teal-d)}
+.tile.dark .big small,.tile.dark p{color:var(--ink2)}
+.tbl{padding:18px 22px 10px}
+.items td.g{color:var(--ink);background:color-mix(in srgb,var(--c) 12%,#fff)}
+.items td.g i{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c);margin-right:7px;vertical-align:1px}
+.items tr:last-child td{border-bottom:0}
+.items th{border-bottom:2px solid var(--teal-d)}
+
+/* ===== 3판: 설계 근거 추가 ===== */
+.s1{display:flex;flex-direction:column;gap:14px}
+.tiles{flex:none;flex-direction:row;gap:14px}
+.tile{flex:1;padding:12px 20px;gap:16px}
+.tile .big{font-size:36px}
+.tile .big small{font-size:18px}
+.tile p{font-size:14.5px}
+.row8{flex:1;display:grid;grid-template-columns:1fr 400px;gap:14px;min-height:0}
+.tbl{padding:14px 20px 6px;gap:6px}
+.items th{height:30px;padding:0 12px 8px;font-size:13.5px}
+.items td{padding:7px 12px;font-size:15.5px;line-height:1.35}
+.items td.g{width:112px;font-size:16px}
+.items td.name{width:140px;font-size:17px}
+.items td.ex{width:380px;font-size:15px}
+.why{display:flex;flex-direction:column;gap:12px;min-height:0}
+.why .wcard{flex:1;padding:14px 18px;gap:8px;justify-content:center}
+.why .hd{display:flex;align-items:center;gap:12px}
+.why .hd .ic{width:38px;height:38px;font-size:18px}
+.why h3{font-size:18.5px;font-weight:800;color:var(--teal-d)}
+.why p{font-size:14.5px;line-height:1.45;color:var(--ink2)}
+.why p b{color:var(--ink)}
+.pick{display:flex;flex-direction:column;gap:5px}
+.pick div{display:grid;grid-template-columns:62px 1fr;gap:8px;align-items:baseline;font-size:14.5px;line-height:1.4;color:var(--ink2)}
+.pick div b{color:var(--ink)}
+.pick i{font-style:normal;font-size:12.5px;font-weight:800;text-align:center;border-radius:6px;padding:2px 0}
+.pick .y{background:var(--teal-l);color:var(--teal-d)}
+.pick .m{background:var(--amber-l);color:var(--amber)}
+.pick .x{background:var(--gray-l);color:var(--ink3)}
+.f1{display:flex;flex-direction:column;gap:6px}
+.f1 div{display:grid;grid-template-columns:44px 1fr 44px;gap:8px;align-items:center;font-size:14px;font-weight:700;color:var(--ink2)}
+.f1 span.bar1{height:14px;border-radius:4px;background:var(--teal-ll);position:relative;overflow:hidden}
+.f1 span.bar1 em{position:absolute;inset:0 auto 0 0;background:var(--teal);border-radius:4px}
+.f1 b{font-size:15px;color:var(--teal-d);text-align:right}
+.gb{display:flex;gap:6px;align-items:center;font-size:14.5px;color:var(--ink2);font-weight:600;flex-wrap:wrap}
+.gb .gd,.gb .bd{font-weight:800;border-radius:999px;padding:2px 10px;font-size:13.5px}
+.gb .gd{background:var(--teal-l);color:var(--teal-d)}
+.gb .bd{background:var(--red-l);color:var(--red)}
+
+/* ===== 4판: 묶음 카드 · 세부 업종 ===== */
+.body{gap:14px}
+.top8{flex:none;display:grid;grid-template-columns:1fr 230px 230px;gap:14px}
+.top8 .wcard{padding:14px 20px;gap:8px;justify-content:center}
+.inds{display:grid;grid-template-columns:repeat(8,1fr);gap:7px}
+.ind{border:1.5px solid #bfe3da;background:var(--teal-ll);border-radius:10px;padding:6px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;min-width:0}
+.ind b{font-size:16px;font-weight:800;color:var(--ink)}
+.ind small{font-size:12px;font-weight:600;color:var(--teal-d);line-height:1.3;white-space:nowrap}
+.ind.solo{background:#fff;border-color:var(--line);justify-content:center}
+.stat{display:flex;align-items:center;gap:14px}
+.stat .big{font-size:34px;font-weight:800;color:var(--teal-d);letter-spacing:-.02em;line-height:1.05}
+.stat .big small{font-size:18px;font-weight:700;color:var(--ink2);margin-left:4px}
+.stat p{font-size:13.5px;color:var(--ink2);line-height:1.35;margin-top:3px}
+.mid8{flex:1;display:grid;grid-template-columns:1fr 1fr 430px;gap:14px;min-height:0}
+.gcol{display:flex;flex-direction:column;gap:14px;min-height:0;min-width:0}
+.grp{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 4px 14px rgba(20,60,50,.05);display:flex;flex-direction:column}
+.grp .gh{display:flex;align-items:baseline;gap:10px;padding:9px 18px;background:var(--c);color:#fff}
+.grp .gh b{font-size:19px;font-weight:800}
+.grp .gh span{font-size:14px;font-weight:600;opacity:.92}
+.grp.lt .gh{color:var(--ink)}
+.fr{flex:1;display:grid;grid-template-columns:112px 1fr;gap:12px;align-items:center;padding:9px 18px;border-top:1px solid var(--line);background:color-mix(in srgb,var(--c) 5%,#fff)}
+.fr:first-of-type{border-top:0}
+.fr .nm{font-size:17px;font-weight:800;color:var(--ink);line-height:1.3}
+.fr p{font-size:14.5px;line-height:1.42;color:var(--ink2)}
+.fr .ex{display:inline-block;margin-top:4px;background:#fff;border:1px solid color-mix(in srgb,var(--c) 40%,#fff);color:var(--teal-d);font-size:13.5px;font-weight:700;border-radius:6px;padding:1px 8px;font-variant-numeric:tabular-nums}
+.cut{flex:1;border:1.5px dashed #bfe3da;border-radius:14px;background:var(--teal-ll);padding:12px 18px;display:flex;flex-direction:column;justify-content:center;gap:6px}
+.cut h4{font-size:16px;font-weight:800;color:var(--teal-d)}
+.cut p{font-size:14px;line-height:1.45;color:var(--ink2)}
+.cut p b{color:var(--ink)}
+.why2{display:flex;flex-direction:column;gap:12px;min-height:0}
+.why2 .wcard{padding:13px 18px;gap:7px;justify-content:center}
+.why2 .hd{display:flex;align-items:center;gap:10px}
+.why2 .hd .ic{width:34px;height:34px;font-size:16px}
+.why2 h3{font-size:17.5px;font-weight:800;color:var(--teal-d)}
+.why2 p{font-size:14px;line-height:1.45;color:var(--ink2)}
+.why2 p b{color:var(--ink)}
+.pk{display:grid;grid-template-columns:auto 1fr;gap:6px 9px;align-items:baseline}
+.pk i{font-style:normal;font-size:12px;font-weight:800;text-align:center;border-radius:6px;padding:2px 7px;white-space:nowrap}
+.pk span{font-size:13.5px;line-height:1.42;color:var(--ink2)}
+.pk span b{color:var(--ink)}
+.pk .y{background:var(--teal-l);color:var(--teal-d)}
+.pk .m{background:var(--amber-l);color:var(--amber)}
+.pk .x{background:var(--gray-l);color:var(--ink3)}
+.bars{display:flex;flex-direction:column;gap:4px}
+.bars div{display:grid;grid-template-columns:118px 1fr 40px;gap:8px;align-items:center;font-size:13px;font-weight:700;color:var(--ink2)}
+.bars s{height:11px;border-radius:4px;background:var(--teal-ll);position:relative;text-decoration:none;overflow:hidden}
+.bars s u{position:absolute;inset:0 auto 0 0;background:var(--teal);border-radius:4px}
+.bars div.sub s u{background:var(--g3)}
+.bars b{text-align:right;color:var(--teal-d)}
+.bars .sep{display:block;border-top:1px dashed var(--line);margin:2px 0}
+.gbx{display:inline-block;font-weight:800;border-radius:999px;padding:0 8px;font-size:12.5px}
+.gbx.gd{background:var(--teal-l);color:var(--teal-d)}
+.gbx.bd{background:var(--red-l);color:var(--red)}
+
+/* ===== 5판: 업종 소개 ===== */
+.top8 .indw{flex-direction:row;align-items:stretch;gap:18px;padding:14px 18px}
+.ihd{flex:none;width:184px;display:flex;flex-direction:column;justify-content:center;gap:2px;padding-right:18px;border-right:1px dashed #bfe3da}
+.ihd .big{font-size:34px;font-weight:800;color:var(--teal-d);letter-spacing:-.02em;line-height:1.05}
+.ihd .big small{font-size:17px;font-weight:700;color:var(--ink2);margin-left:4px}
+.ihd p{font-size:13px;line-height:1.4;color:var(--ink2);margin-top:3px}
+.ihd p b{color:var(--teal-d)}
+.ixs{flex:1;display:grid;grid-template-columns:repeat(8,1fr);gap:0;min-width:0}
+.ix{display:flex;flex-direction:column;align-items:center;gap:6px;padding:0 4px;border-left:1px solid var(--line);min-width:0}
+.ix:first-child{border-left:0}
+.in{display:flex;flex-direction:column;align-items:center;gap:2px}
+.in .em{font-size:19px;line-height:1}
+.in b{font-size:15.5px;font-weight:800;color:var(--ink);white-space:nowrap}
+.br{display:flex;flex-direction:column;align-items:center;gap:3px;position:relative;padding-top:6px}
+.br::before{content:&quot;&quot;;position:absolute;top:0;left:50%;width:1.5px;height:6px;background:#bfe3da}
+.sb{font-size:12px;font-weight:700;color:var(--teal-d);background:var(--teal-ll);border:1px solid #bfe3da;border-radius:999px;padding:1px 7px;white-space:nowrap;letter-spacing:-.02em}
+.ix.one .br::before{display:none}
+.nb{font-size:12px;font-weight:600;color:var(--ink3)}
+
+/* ===== 7판: 업종 칸 · 인자 카드 정리 ===== */
+.ihd{width:214px}
+.ihd p{display:flex;flex-direction:column;gap:1px;font-size:13px;line-height:1.4}
+.ihd p span{white-space:nowrap}
+.ix{justify-content:flex-start;gap:8px;padding:0 4px}
+.in{flex-direction:row;gap:5px;height:24px;align-items:center}
+.in .em{font-size:17px}
+.in b{font-size:15.5px}
+.sbx{width:100%;flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;background:var(--teal-ll);border:1px solid #cfe9e2;border-radius:8px;padding:4px 2px}
+.sbx span{font-size:12px;font-weight:700;color:var(--teal-d);line-height:1.5;white-space:nowrap;letter-spacing:-.02em}
+.sbx span+span{border-top:1px solid #cfe9e2;padding:0 4px;text-align:center}
+.sbx.none{background:#fff;border:1px dashed var(--line)}
+.sbx.none span{color:var(--ink3);font-weight:600}
+.br,.sb,.nb{display:none}
+.gg{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:2fr 3fr;gap:14px;min-height:0;grid-column:span 2}
+.gg .grp{min-height:0}
+.fr{flex:1 1 0;min-height:0;grid-template-columns:104px 1fr;padding:6px 16px;gap:12px}
+.fr .tx{display:flex;flex-direction:column;gap:4px;min-width:0}
+.fr p{font-size:15px;font-weight:600;color:var(--ink);line-height:1.35}
+.fr code{font-family:inherit;font-size:13px;white-space:nowrap;line-height:1.4;color:var(--ink2);background:#fff;border:1px solid color-mix(in srgb,var(--c) 35%,#fff);border-radius:6px;padding:2px 8px;align-self:flex-start}
+.fr code::before{content:&quot;식&quot;;font-weight:800;color:var(--teal);margin-right:6px}
+
+/* ===== 8판 ===== */
+.grp.g4h .gh{background:#6aaea1;color:#fff}
+.why2 p.ln{display:flex;flex-direction:column}
+.why2 p.ln span{white-space:nowrap}
+.bl{font-size:12.5px;font-weight:800;color:var(--ink3);letter-spacing:.04em}
+ol.steps{list-style:none;display:flex;flex-direction:column;gap:6px}
+ol.steps li{display:flex;align-items:center;gap:9px;font-size:14px;color:var(--ink2);white-space:nowrap}
+ol.steps li b{color:var(--ink)}
+ol.steps li&gt;i{flex:none;font-style:normal;width:20px;height:20px;border-radius:50%;background:var(--teal);color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center}
+
+/* ===== 9판: 두 카드 쉬운 말 ===== */
+.why2 .lead{font-size:15px;font-weight:700;color:var(--ink);line-height:1.35}
+.why2 .lead b{color:var(--teal-d)}
+.rule{display:grid;grid-template-columns:auto 1fr;gap:7px 10px;align-items:start}
+.rule&gt;i{font-style:normal;font-size:12px;font-weight:800;text-align:center;border-radius:6px;padding:3px 8px;white-space:nowrap;margin-top:1px}
+.rule .y{background:var(--teal-l);color:var(--teal-d)}
+.rule .m{background:var(--amber-l);color:var(--amber)}
+.rule .x{background:var(--gray-l);color:var(--ink3)}
+.rule&gt;div{display:flex;flex-direction:column;gap:1px;min-width:0}
+.rule&gt;div b{font-size:14px;font-weight:800;color:var(--ink)}
+.rule&gt;div span{font-size:13px;line-height:1.35;color:var(--ink2);white-space:nowrap;letter-spacing:-.01em}
+.pairs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pair{display:flex;flex-direction:column;gap:5px;align-items:center}
+.pt{font-size:12px;font-weight:800;color:var(--ink3);letter-spacing:.03em}
+.bds{display:flex;gap:10px;justify-content:center}
+.bld{display:flex;flex-direction:column;align-items:center;gap:3px}
+.bx{width:78px;display:flex;flex-direction:column;border:1.5px solid #9fd1c6;border-radius:6px 6px 2px 2px;overflow:hidden;background:#fff}
+.fl{height:21px;display:flex;align-items:center;justify-content:space-between;padding:0 6px;font-size:11px;color:var(--ink2);background:rgba(43,138,126,calc(var(--a)*.55));border-top:1px solid #d6ece7}
+.fl:first-child{border-top:0}
+.fl b{font-weight:800;font-variant-numeric:tabular-nums}
+.fl.hi{background:var(--teal);color:#fff}
+.bn{font-size:12.5px;font-weight:800;color:var(--ink);white-space:nowrap}
+.why2 .foot2{font-size:13.5px;color:var(--ink2)}
+.why2 .foot2 b{color:var(--ink)}
+
+/* 9판 높이 맞춤 */
+.why2{gap:9px}
+.why2 .wcard{padding:10px 16px;gap:6px}
+.why2 .hd .ic{width:30px;height:30px;font-size:15px}
+.why2 h3{font-size:17px}
+.rule{gap:5px 10px}
+.rule&gt;div span{white-space:normal}
+.fl{height:19px}
+ol.steps{gap:4px}
+.why2 .wcard{padding:9px 16px;gap:5px}
+.fl{height:17px}
+.rule&gt;div span{line-height:1.3}
+.pair{gap:3px}
+
+
+/* ===== 10판: 오른쪽 3칸 통일 ===== */
+.mid8{grid-template-columns:1fr 1fr 450px}
+.why2{gap:9px}
+.why2 .wcard{padding:12px 18px;gap:7px;border-width:1.5px}
+.why2 .hd{display:flex;align-items:center;gap:10px;height:32px}
+.why2 .hd .ic{width:32px;height:32px;font-size:16px;flex:none}
+.why2 .hd h3{font-size:18px;font-weight:800;color:var(--teal-d);line-height:1}
+.why2 .lead,.why2 .foot2,.rule&gt;div b,.rule&gt;div span,ol.steps li{font-size:14px;line-height:1.4}
+.why2 .lead{font-weight:700}
+.rule{gap:4px 10px}
+.rule&gt;div span{white-space:nowrap}
+.rule&gt;i{font-size:12px}
+.cmp{display:grid;grid-template-columns:1fr auto 1fr;gap:3px 8px;align-items:center}
+.ct{grid-column:1/-1;font-size:12px;font-weight:800;color:var(--ink3);white-space:nowrap}
+.ct~.ct{margin-top:3px}
+.vs{font-size:12px;font-weight:800;color:var(--ink3)}
+.lk{display:flex;align-items:center;gap:6px;background:var(--teal-ll);border:1px solid #cfe9e2;border-radius:8px;padding:4px 8px;min-width:0}
+.lk b{font-size:14px;font-weight:800;color:var(--ink);white-space:nowrap}
+.lk .fb{background:var(--teal);color:#fff;font-size:13px;font-weight:800;border-radius:999px;padding:1px 8px;white-space:nowrap}
+.lk .pc{font-size:12px;color:var(--ink3);white-space:nowrap;margin-left:auto}
+
+/* ===== 11판: 칸 안 여백 · 이모지 가운데 ===== */
+.body{margin-top:16px;gap:10px}
+.top8 .wcard{padding:10px 18px}
+.ihd .big,.stat .big{font-size:30px}
+.ix{gap:6px}
+.sbx{padding:3px 2px}
+.sbx span{line-height:1.4}
+.why2{gap:8px}
+.why2 .wcard{flex:1 1 auto;padding:10px 18px;gap:6px;justify-content:space-evenly}
+.ic{line-height:1;text-align:center}
+.ic{padding-top:1px}
+
+@media print{
+  @page{size:1600px 900px;margin:0}
+  html,body{background:#fff}
+  #stage{position:static;display:block}
+  .slide{position:relative;display:flex!important;transform:none!important;box-shadow:none;page-break-after:always;break-after:page}
+  #nav{display:none}
+}
+&lt;/style&gt;
+&lt;style&gt;html,body{background:#fff!important}.slide{transform:none!important;box-shadow:none!important}#nav{display:none!important}.crt,.sh .pill{display:none!important}&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;div id=&quot;stage&quot;&gt;
+&lt;!-- ===== 8 결과와 항목 ===== --&gt;
+&lt;section class=&quot;slide on&quot; data-label=&quot;스코어링 ① 결과와 항목&quot;&gt;
+  &lt;div class=&quot;bar&quot;&gt;&lt;/div&gt;
+  &lt;div class=&quot;hdr&quot;&gt;&lt;div&gt;&lt;div class=&quot;ch&quot;&gt;4 · 스코어링 — ① 실제 결과와 쓰인 항목&lt;/div&gt;&lt;div class=&quot;q&quot;&gt;업종을 고르면, 빈 상가를 &lt;em&gt;0~100점 순서대로&lt;/em&gt; 보여 줘요&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;crt&quot;&gt;&lt;span&gt;수행 결과 및 개선 과정&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+  &lt;div class=&quot;body&quot;&gt;
+    &lt;div class=&quot;top8&quot;&gt;
+      &lt;div class=&quot;wcard indw&quot;&gt;
+        &lt;div class=&quot;ihd&quot;&gt;&lt;span class=&quot;lbl&quot;&gt;고르는 것&lt;/span&gt;&lt;div class=&quot;big&quot;&gt;8&lt;small&gt;개 업종&lt;/small&gt;&lt;/div&gt;
+          &lt;p&gt;&lt;span&gt;5개 업종은 층·넓이가 갈려&lt;/span&gt;&lt;span&gt;&lt;b&gt;세부 업종 10개&lt;/b&gt;로 나눠요&lt;/span&gt;&lt;/p&gt;&lt;/div&gt;
+        &lt;div class=&quot;ixs&quot;&gt;&lt;div class=&quot;ix&quot;&gt;&lt;div class=&quot;in&quot;&gt;&lt;span class=&quot;em&quot;&gt;☕&lt;/span&gt;&lt;b&gt;식음료&lt;/b&gt;&lt;/div&gt;&lt;div class=&quot;sbx&quot;&gt;&lt;span&gt;일반&lt;/span&gt;&lt;span&gt;배달전문&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;ix&quot;&gt;&lt;div class=&quot;in&quot;&gt;&lt;span class=&quot;em&quot;&gt;🛍️&lt;/span&gt;&lt;b&gt;소매&lt;/b&gt;&lt;/div&gt;&lt;div class=&quot;sbx&quot;&gt;&lt;span&gt;일반&lt;/span&gt;&lt;span&gt;전시장·쇼룸&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;ix&quot;&gt;&lt;div class=&quot;in&quot;&gt;&lt;span class=&quot;em&quot;&gt;💇&lt;/span&gt;&lt;b&gt;뷰티&lt;/b&gt;&lt;/div&gt;&lt;div class=&quot;sbx&quot;&gt;&lt;span&gt;미용·네일&lt;/span&gt;&lt;span&gt;피부·마사지&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;ix&quot;&gt;&lt;div class=&quot;in&quot;&gt;&lt;span class=&quot;em&quot;&gt;🎭&lt;/span&gt;&lt;b&gt;공연문화&lt;/b&gt;&lt;/div&gt;&lt;div class=&quot;sbx&quot;&gt;&lt;span&gt;스튜디오·연습실&lt;/span&gt;&lt;span&gt;공방·작업실&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;ix&quot;&gt;&lt;div class=&quot;in&quot;&gt;&lt;span class=&quot;em&quot;&gt;📚&lt;/span&gt;&lt;b&gt;교육&lt;/b&gt;&lt;/div&gt;&lt;div class=&quot;sbx&quot;&gt;&lt;span&gt;학원&lt;/span&gt;&lt;span&gt;교습소·공부방&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;ix&quot;&gt;&lt;div class=&quot;in&quot;&gt;&lt;span class=&quot;em&quot;&gt;💼&lt;/span&gt;&lt;b&gt;사무업무&lt;/b&gt;&lt;/div&gt;&lt;div class=&quot;sbx none&quot;&gt;&lt;span&gt;세부 없음&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;ix&quot;&gt;&lt;div class=&quot;in&quot;&gt;&lt;span class=&quot;em&quot;&gt;🏥&lt;/span&gt;&lt;b&gt;의료&lt;/b&gt;&lt;/div&gt;&lt;div class=&quot;sbx none&quot;&gt;&lt;span&gt;세부 없음&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;ix&quot;&gt;&lt;div class=&quot;in&quot;&gt;&lt;span class=&quot;em&quot;&gt;🏋️&lt;/span&gt;&lt;b&gt;운동시설&lt;/b&gt;&lt;/div&gt;&lt;div class=&quot;sbx none&quot;&gt;&lt;span&gt;세부 없음&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;wcard&quot;&gt;&lt;div class=&quot;stat&quot;&gt;&lt;div class=&quot;ic&quot;&gt;📍&lt;/div&gt;&lt;div&gt;&lt;span class=&quot;lbl&quot;&gt;계산한 매물&lt;/span&gt;&lt;div class=&quot;big&quot;&gt;2,669&lt;small&gt;곳&lt;/small&gt;&lt;/div&gt;&lt;p&gt;좌표가 있는 대구 공실 전부&lt;/p&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+      &lt;div class=&quot;wcard minty&quot;&gt;&lt;div class=&quot;stat&quot;&gt;&lt;div class=&quot;ic&quot;&gt;🎯&lt;/div&gt;&lt;div&gt;&lt;span class=&quot;lbl&quot;&gt;결과&lt;/span&gt;&lt;div class=&quot;big&quot;&gt;0~100&lt;small&gt;점&lt;/small&gt;&lt;/div&gt;&lt;p&gt;높을수록 그 업종에 맞는 자리&lt;/p&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+    &lt;/div&gt;
+    &lt;div class=&quot;mid8&quot;&gt;
+      &lt;div class=&quot;gg&quot;&gt;
+        &lt;div class=&quot;grp&quot; style=&quot;--c:var(--g1)&quot;&gt;&lt;div class=&quot;gh&quot;&gt;&lt;b&gt;비용&lt;/b&gt;&lt;span&gt;한 달에 얼마나 드나&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;fr&quot;&gt;&lt;div class=&quot;nm&quot;&gt;임대료 부담&lt;/div&gt;&lt;div class=&quot;tx&quot;&gt;&lt;p&gt;한 달에 실제로 내는 돈이 적을수록 높아요&lt;/p&gt;&lt;code&gt;월세 + 보증금 × 1% → 후보 중 순위 구간 점수&lt;/code&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;fr&quot;&gt;&lt;div class=&quot;nm&quot;&gt;가성비&lt;/div&gt;&lt;div class=&quot;tx&quot;&gt;&lt;p&gt;비슷한 매물보다 싸게 나왔으면 높아요&lt;/p&gt;&lt;code&gt;㎡당 월세 ÷ 비슷한 매물의 ㎡당 월세(중앙값)&lt;/code&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+        &lt;div class=&quot;grp g4h&quot; style=&quot;--c:var(--g4)&quot;&gt;&lt;div class=&quot;gh&quot;&gt;&lt;b&gt;업종 적합&lt;/b&gt;&lt;span&gt;이 업종을 받는 자리인가&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;fr&quot;&gt;&lt;div class=&quot;nm&quot;&gt;용도 일치도&lt;/div&gt;&lt;div class=&quot;tx&quot;&gt;&lt;p&gt;매물 설명에 이 업종이 적혀 있으면 높아요&lt;/p&gt;&lt;code&gt;업종 명시 100 · 다용도 50 · 그 밖 25&lt;/code&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;fr&quot;&gt;&lt;div class=&quot;nm&quot;&gt;건물 용도&lt;/div&gt;&lt;div class=&quot;tx&quot;&gt;&lt;p&gt;이 업종이 들어갈 수 있는 건물이면 높아요&lt;/p&gt;&lt;code&gt;건축물대장 주용도 → 업종별 등급표&lt;/code&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+        &lt;div class=&quot;grp&quot; style=&quot;--c:var(--g2)&quot;&gt;&lt;div class=&quot;gh&quot;&gt;&lt;b&gt;공간&lt;/b&gt;&lt;span&gt;자리 생김새가 이 업종에 맞나&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;fr&quot;&gt;&lt;div class=&quot;nm&quot;&gt;층&lt;/div&gt;&lt;div class=&quot;tx&quot;&gt;&lt;p&gt;이 업종이 많이 들어가는 층일수록 높아요&lt;/p&gt;&lt;code&gt;업종 매물 층 비율 ÷ 전체 층 비율 (선택비)&lt;/code&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;fr&quot;&gt;&lt;div class=&quot;nm&quot;&gt;면적&lt;/div&gt;&lt;div class=&quot;tx&quot;&gt;&lt;p&gt;이 업종이 많이 쓰는 넓이일수록 높아요&lt;/p&gt;&lt;code&gt;넓이 11구간별 선택비 → 가장 높은 곳 100&lt;/code&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;fr&quot;&gt;&lt;div class=&quot;nm&quot;&gt;건물 연식&lt;/div&gt;&lt;div class=&quot;tx&quot;&gt;&lt;p&gt;새 건물일수록 높아요&lt;/p&gt;&lt;code&gt;사용승인 후 햇수 → 연식별 임대료 곡선&lt;/code&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+        &lt;div class=&quot;grp&quot; style=&quot;--c:var(--g3)&quot;&gt;&lt;div class=&quot;gh&quot;&gt;&lt;b&gt;입지&lt;/b&gt;&lt;span&gt;찾아오기 쉽고 붐비는 곳인가&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;fr&quot;&gt;&lt;div class=&quot;nm&quot;&gt;교통&lt;/div&gt;&lt;div class=&quot;tx&quot;&gt;&lt;p&gt;역 · 정류장이 가까울수록 높아요&lt;/p&gt;&lt;code&gt;지하철 점수 × 0.6 + 버스 점수 × 0.4&lt;/code&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;fr&quot;&gt;&lt;div class=&quot;nm&quot;&gt;상권 활성도&lt;/div&gt;&lt;div class=&quot;tx&quot;&gt;&lt;p&gt;주변에 가게가 많은 곳일수록 높아요&lt;/p&gt;&lt;code&gt;반경 200m 가게 수 → 임대료 차이 곡선&lt;/code&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;fr&quot;&gt;&lt;div class=&quot;nm&quot;&gt;배후 수요&lt;/div&gt;&lt;div class=&quot;tx&quot;&gt;&lt;p&gt;손님이 될 사람이 주변에 많을수록 높아요&lt;/p&gt;&lt;code&gt;반경 300m 인구 → 인구별 곡선 (업종별 연령)&lt;/code&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;why2&quot;&gt;
+        &lt;div class=&quot;wcard c1&quot;&gt;&lt;div class=&quot;hd&quot;&gt;&lt;div class=&quot;ic&quot;&gt;🧭&lt;/div&gt;&lt;h3&gt;어떤 정보를 점수에 넣었나&lt;/h3&gt;&lt;/div&gt;
+          &lt;p class=&quot;lead&quot;&gt;좋고 나쁨이 &lt;b&gt;확실한 정보로만&lt;/b&gt; 점수를 매겨요&lt;/p&gt;
+          &lt;div class=&quot;rule&quot;&gt;
+            &lt;i class=&quot;y&quot;&gt;넣음&lt;/i&gt;&lt;div&gt;&lt;b&gt;좋은 쪽이 확실한 것&lt;/b&gt;&lt;span&gt;월세는 쌀수록, 역은 가까울수록 좋아요&lt;/span&gt;&lt;/div&gt;
+            &lt;i class=&quot;m&quot;&gt;보여주기만&lt;/i&gt;&lt;div&gt;&lt;b&gt;좋은지 나쁜지 모르는 것&lt;/b&gt;&lt;span&gt;근처 같은 업종 가게 수 (손님이 몰릴까, 경쟁일까?)&lt;/span&gt;&lt;/div&gt;
+            &lt;i class=&quot;x&quot;&gt;뺌&lt;/i&gt;&lt;div&gt;&lt;b&gt;데이터가 없는 것&lt;/b&gt;&lt;span&gt;유동인구 · 카드 매출 (대구는 무료 공개 안 함)&lt;/span&gt;&lt;/div&gt;
+          &lt;/div&gt;&lt;/div&gt;
+        &lt;div class=&quot;wcard c2&quot;&gt;&lt;div class=&quot;hd&quot;&gt;&lt;div class=&quot;ic&quot;&gt;🧩&lt;/div&gt;&lt;h3&gt;업종을 왜 나눴나&lt;/h3&gt;&lt;/div&gt;
+          &lt;p class=&quot;lead&quot;&gt;업종마다 &lt;b&gt;좋아하는 자리&lt;/b&gt;가 달라서, 점수표를 따로 만들어요&lt;/p&gt;
+          &lt;div class=&quot;cmp&quot;&gt;
+            &lt;span class=&quot;ct&quot;&gt;업종끼리&lt;/span&gt;&lt;div class=&quot;lk&quot;&gt;&lt;b&gt;💇 뷰티&lt;/b&gt;&lt;span class=&quot;fb&quot;&gt;1층&lt;/span&gt;&lt;span class=&quot;pc&quot;&gt;64%&lt;/span&gt;&lt;/div&gt;&lt;span class=&quot;vs&quot;&gt;vs&lt;/span&gt;&lt;div class=&quot;lk&quot;&gt;&lt;b&gt;🏥 의료&lt;/b&gt;&lt;span class=&quot;fb&quot;&gt;3층 이상&lt;/span&gt;&lt;span class=&quot;pc&quot;&gt;56%&lt;/span&gt;&lt;/div&gt;
+            &lt;span class=&quot;ct&quot;&gt;같은 업종 안&lt;/span&gt;&lt;div class=&quot;lk&quot;&gt;&lt;b&gt;공방·작업실&lt;/b&gt;&lt;span class=&quot;fb&quot;&gt;1층&lt;/span&gt;&lt;span class=&quot;pc&quot;&gt;69%&lt;/span&gt;&lt;/div&gt;&lt;span class=&quot;vs&quot;&gt;vs&lt;/span&gt;&lt;div class=&quot;lk&quot;&gt;&lt;b&gt;스튜디오·연습실&lt;/b&gt;&lt;span class=&quot;fb&quot;&gt;2층&lt;/span&gt;&lt;span class=&quot;pc&quot;&gt;40%&lt;/span&gt;&lt;/div&gt;
+          &lt;/div&gt;
+          &lt;/div&gt;
+        &lt;div class=&quot;wcard minty&quot;&gt;&lt;div class=&quot;hd&quot;&gt;&lt;div class=&quot;ic&quot;&gt;✅&lt;/div&gt;&lt;h3&gt;점수가 맞는지는 어떻게 아나&lt;/h3&gt;&lt;/div&gt;
+          &lt;ol class=&quot;steps&quot;&gt;&lt;li&gt;&lt;i&gt;1&lt;/i&gt;&lt;span&gt;매물을 보고 &lt;span class=&quot;gbx gd&quot;&gt;good&lt;/span&gt; 좋았다 · &lt;span class=&quot;gbx bd&quot;&gt;bad&lt;/span&gt; 별로&lt;/span&gt;&lt;/li&gt;&lt;li&gt;&lt;i&gt;2&lt;/i&gt;&lt;span&gt;한 업종에 평가가 &lt;b&gt;30건&lt;/b&gt; 모이면&lt;/span&gt;&lt;/li&gt;&lt;li&gt;&lt;i&gt;3&lt;/i&gt;&lt;span&gt;good이 &lt;b&gt;절반이 안 되는&lt;/b&gt; 업종은 점수 기준을 고쳐요&lt;/span&gt;&lt;/li&gt;&lt;/ol&gt;&lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+  &lt;div class=&quot;foot&quot;&gt;&lt;div class=&quot;src&quot;&gt;근거 · 스코어링 v3 기준본 (점수_v3_config.json) · 스코어링 모델 구축 설계.md (세부 업종 · 인자 선택 · 입지 · 피드백)&lt;/div&gt;&lt;div class=&quot;pg&quot;&gt;8&lt;/div&gt;&lt;/div&gt;
+&lt;/section&gt;
+&lt;/div&gt;
+&lt;script&gt;
+const slide=document.querySelector(&#x27;.slide&#x27;);
+function fit(){slide.style.transform=`scale(${Math.min(innerWidth/1600,innerHeight/900)*.96})`;}
+addEventListener(&#x27;resize&#x27;,fit);fit();
+&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+"></iframe>
+<iframe title="9쪽" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;ko&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;title&gt;스코어링 ② 업종별 중요도&lt;/title&gt;
+&lt;link rel=&quot;stylesheet&quot; href=&quot;https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css&quot;&gt;
+&lt;style&gt;
+:root{
+  --teal:#2b8a7e; --teal-d:#1f6660; --teal-l:#e3f2ef; --teal-ll:#f2f9f7;
+  --ink:#1c2321; --ink2:#4a5652; --ink3:#7c8a86; --line:#dde5e2;
+  --bg:#ffffff; --page:#e9eeec;
+  --red:#c2513f; --red-l:#fbebe7; --amber:#b9821c; --amber-l:#fbf2df; --green:#2f8a4e; --green-l:#e5f3ea; --gray-l:#eef1f0;
+  --blue:#3b6fb6; --blue-l:#e6eef9;
+  --g1:#1f6660; --g2:#3b6fb6; --g3:#2f8a4e; --g4:#b9821c;
+  --h0:#f2f9f7; --h1:#e3f2ef; --h2:#c9e7e0; --h3:#a6d6cc; --h4:#7cc0b3; --h5:#4fa89b; --h6:#2b8a7e; --h7:#1f6660;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--page);font-family:Pretendard,&quot;Pretendard Variable&quot;,-apple-system,&quot;Apple SD Gothic Neo&quot;,&quot;Malgun Gothic&quot;,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
+button{font-family:inherit}
+#stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.slide{position:absolute;width:1600px;height:900px;background:var(--bg);box-shadow:0 10px 40px rgba(20,40,35,.18);padding:52px 72px 0;display:none;flex-direction:column;transform-origin:center center}
+.slide.on{display:flex}
+
+.bar{width:56px;height:6px;background:var(--teal);border-radius:3px;margin-bottom:16px}
+.hdr{display:flex;justify-content:space-between;align-items:flex-start;gap:24px}
+.crt{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:6px;padding-top:2px}
+.crt span{background:var(--teal-l);color:var(--teal-d);font-size:15px;font-weight:700;padding:7px 16px;border-radius:999px;white-space:nowrap}
+.crt span.alt{background:var(--amber-l);color:var(--amber)}
+.ch{font-size:20px;font-weight:700;color:var(--teal);letter-spacing:.02em;margin-bottom:6px}
+.q{font-size:40px;font-weight:800;line-height:1.25;letter-spacing:-.02em}
+.q em{font-style:normal;color:var(--teal)}
+.body{flex:1;display:flex;flex-direction:column;gap:16px;margin:24px 0 18px;min-height:0}
+.foot{flex:none;height:50px;border-top:1px solid var(--line);margin:auto -72px 0;padding:0 72px;display:flex;align-items:center;justify-content:space-between;gap:24px;font-size:14px;color:var(--ink3)}
+.foot .src{max-width:1300px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pg{flex:none;background:var(--teal);color:#fff;font-weight:700;border-radius:6px;padding:3px 10px;font-size:14px}
+.note{flex:none;display:inline-flex;align-items:center;gap:8px;align-self:flex-start;font-size:15.5px;font-weight:700;color:var(--amber);background:var(--amber-l);padding:8px 16px;border-radius:999px}
+.note::before{content:&quot;ⓘ&quot;}
+.lbl{font-size:14px;font-weight:800;color:var(--ink3);letter-spacing:.04em}
+
+/* ===== 8 : 결과와 항목 ===== */
+.s1{flex:1;display:grid;grid-template-columns:340px 1fr;gap:24px;min-height:0}
+.tiles{display:flex;flex-direction:column;gap:14px;min-height:0}
+.tile{flex:1;background:var(--teal-ll);border:1px solid var(--line);border-radius:14px;padding:18px 24px;display:flex;flex-direction:column;justify-content:center;gap:6px}
+.tile .big{font-size:52px;font-weight:800;letter-spacing:-.02em;line-height:1.05;color:var(--teal-d)}
+.tile .big small{font-size:22px;font-weight:700;margin-left:6px;color:var(--ink2)}
+.tile p{font-size:16px;line-height:1.45;color:var(--ink2);font-weight:500}
+.tile.dark{background:var(--teal-d);border:0}
+.tile.dark .lbl{color:#bff0e5}
+.tile.dark .big{color:#fff}
+.tile.dark .big small,.tile.dark p{color:#d8ece8}
+.items{width:100%;height:100%;border-collapse:collapse}
+.items th{height:34px;text-align:left;font-size:14px;font-weight:800;color:var(--ink3);letter-spacing:.04em;padding:0 14px 10px;border-bottom:2px solid var(--ink)}
+.items td{padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:middle;font-size:17px;line-height:1.4;color:var(--ink2)}
+.items td.g{width:128px;font-size:17px;font-weight:800;color:var(--c);border-left:6px solid var(--c);background:color-mix(in srgb,var(--c) 9%,#fff)}
+.items td.name{width:170px;font-size:19px;font-weight:800;color:var(--ink)}
+.items td.ex{width:450px;font-size:16.5px}
+.items td.ex b{font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
+
+/* ===== 9 : 업종별 중요도 ===== */
+.s2{flex:1;display:grid;grid-template-columns:1fr 380px;gap:24px;min-height:0}
+.hm{width:100%;border-collapse:separate;border-spacing:5px;margin:-5px}
+.hm th{font-size:15px;font-weight:700;color:var(--ink2);padding:4px 2px;text-align:center;line-height:1.25}
+.hm thead tr.grp th{font-size:16px;font-weight:800;color:var(--c);padding:6px 2px;border-bottom:4px solid var(--c)}
+.hm tbody th{text-align:left;font-size:18px;font-weight:800;color:var(--ink);padding-left:4px;width:104px}
+.hm td{height:56px;border-radius:9px;text-align:center;font-size:20px;font-weight:800;position:relative;font-variant-numeric:tabular-nums}
+.hm td.top{box-shadow:inset 0 0 0 3px var(--ink)}
+.hm td.top::after{content:attr(data-rank);position:absolute;top:4px;right:6px;font-size:11px;font-weight:800;opacity:.85}
+.side{display:flex;flex-direction:column;gap:14px;min-height:0}
+.box{flex:1;background:var(--teal-ll);border:1px solid var(--line);border-radius:14px;padding:18px 22px;display:flex;flex-direction:column;justify-content:center;gap:10px}
+.box h3{font-size:20px;font-weight:800;color:var(--teal-d)}
+.box p{font-size:16px;line-height:1.55;color:var(--ink2);font-weight:500}
+.box p b{color:var(--ink)}
+.scale{display:flex;gap:4px;align-items:center;font-size:13px;font-weight:700;color:var(--ink3)}
+.scale i{flex:1;height:14px;border-radius:4px}
+.key{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--ink2);font-weight:600}
+.key .sw{width:28px;height:20px;border-radius:6px;box-shadow:inset 0 0 0 3px var(--ink);flex:none;background:#fff}
+
+/* ===== 10 : 고친 과정 ===== */
+.fixes{flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:14px;min-height:0}
+.fix{background:#fff;border:1px solid var(--line);border-top:5px solid var(--teal);border-radius:12px;padding:20px 22px;display:flex;flex-direction:column;gap:16px;min-width:0}
+.fix .k{font-size:15px;font-weight:800;color:var(--teal)}
+.fix h3{font-size:23px;font-weight:800;line-height:1.3}
+.ba{display:flex;flex-direction:column;gap:14px}
+.ba div{display:grid;grid-template-columns:46px 1fr;gap:8px;align-items:start;font-size:17.5px;line-height:1.45;color:var(--ink2)}
+.ba div::before{font-size:12.5px;font-weight:800;text-align:center;padding:3px 0;border-radius:6px;margin-top:1px}
+.ba .b::before{content:&quot;문제&quot;;background:var(--red-l);color:var(--red)}
+.ba .a::before{content:&quot;고침&quot;;background:var(--green-l);color:var(--green)}
+.ba .a{color:var(--ink);font-weight:600}
+.fix .num{margin-top:auto;background:var(--teal-ll);border-radius:10px;padding:14px 16px;font-size:32px;font-weight:800;color:var(--teal-d);letter-spacing:-.01em}
+.fix .num small{display:block;font-size:13.5px;font-weight:600;color:var(--ink3);margin-top:4px;letter-spacing:0;line-height:1.35}
+.bottom{flex:none;display:grid;grid-template-columns:1.25fr 1fr .9fr;gap:14px}
+.col{background:var(--teal-ll);border:1px solid var(--line);border-top:5px solid var(--c);border-radius:12px;padding:14px 18px;display:flex;flex-direction:column;gap:8px}
+.col .lbl{color:var(--c)}
+ul.li{list-style:none;display:flex;flex-direction:column;gap:5px}
+ul.li li{font-size:15.5px;line-height:1.5;padding-left:14px;position:relative;color:var(--ink2)}
+ul.li li::before{content:&quot;&quot;;position:absolute;left:0;top:10px;width:6px;height:6px;border-radius:50%;background:var(--c)}
+ul.li li b{color:var(--ink)}
+.checks{display:flex;flex-direction:column;gap:8px}
+.checks div{display:flex;align-items:baseline;gap:12px;font-size:15.5px;line-height:1.4;color:var(--ink2)}
+.checks b{flex:none;font-size:26px;font-weight:800;color:var(--teal-d);min-width:92px}
+
+#nav{position:fixed;right:18px;bottom:14px;font-size:13px;color:#5f6d69;background:rgba(255,255,255,.88);padding:6px 12px;border-radius:8px;user-select:none;display:flex;gap:10px;align-items:center}
+#nav button{border:0;background:var(--teal-l);color:var(--teal-d);font-weight:800;border-radius:6px;width:26px;height:22px;cursor:pointer}
+
+/* ===== 3·4페이지·목차 디자인 맞춤 ===== */
+:root{--g1:#1f6660;--g2:#2b8a7e;--g3:#4fa89b;--g4:#86c5b9}
+.step{font-size:15px;font-weight:800;letter-spacing:.1em;color:var(--ink3)}
+.wcard{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px 24px;box-shadow:0 4px 14px rgba(20,60,50,.05);display:flex;flex-direction:column;gap:12px;min-height:0;min-width:0}
+.ic{flex:none;width:46px;height:46px;border-radius:50%;background:#fff;border:2px solid var(--teal);display:flex;align-items:center;justify-content:center;font-size:22px}
+.minty{background:radial-gradient(circle at 85% 8%,rgba(43,138,126,.16),transparent 40%),linear-gradient(165deg,#e9f6f2 0%,#f7fcfa 60%,#fff 100%)!important;border:1.5px solid #bfe3da!important}
+.note{background:var(--amber-l);border:1px solid #f0dfb8}
+
+.s2{gap:20px}
+.hmw{padding:14px 20px;gap:8px}
+.hm td{height:52px}
+.hm thead tr.grp th{color:var(--ink)}
+.side{gap:12px}
+.box{background:#fff;border-radius:16px;box-shadow:0 4px 14px rgba(20,60,50,.05);flex-direction:row;align-items:center;gap:16px}
+.box .tx{display:flex;flex-direction:column;gap:8px;min-width:0;flex:1}
+.box h3{color:var(--teal-d)}
+
+/* ===== 3판: 비중 정하는 법 추가 ===== */
+.how{flex:none;display:grid;grid-template-columns:auto 1fr 40px 1.55fr 40px .85fr;align-items:stretch;gap:0;padding:14px 20px}
+.how .st{display:flex;flex-direction:column;justify-content:center;gap:2px;padding-right:20px;margin-right:16px;border-right:1px dashed #bfe3da}
+.how .st .step{white-space:nowrap}
+.how .st b{font-size:20px;font-weight:800;color:var(--teal-d);white-space:nowrap}
+.how .op{display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:800;color:var(--teal)}
+.hb{border-radius:12px;padding:10px 16px;display:flex;flex-direction:column;gap:4px;background:var(--teal-ll);border:1px solid var(--line)}
+.hb h4{font-size:17px;font-weight:800;color:var(--ink)}
+.hb h4 small{font-size:13px;font-weight:800;color:var(--teal);margin-left:6px}
+.hb p{font-size:14.5px;line-height:1.4;color:var(--ink2)}
+.hb p b{color:var(--ink)}
+.hb.res{background:var(--teal-d);border:0}
+.hb.res h4{color:#fff}.hb.res p{color:#d8ece8}.hb.res p b{color:#fff}
+.hm td{height:40px;font-size:17px}
+.hm tbody th{font-size:17px}
+.hm th{font-size:13.5px;padding:2px;letter-spacing:-.02em}
+.hm thead tr.grp th{padding:4px 2px}
+.hmw{padding:12px 18px}
+.box{padding:14px 20px;gap:14px}
+.box p{font-size:15px;line-height:1.5}
+.box h3{font-size:19px}
+
+/* ===== 5판: 표 → 그룹 막대 ===== */
+.stk{gap:10px}
+.sth{display:flex;justify-content:space-between;align-items:center}
+.stt{font-size:18px;font-weight:800;color:var(--teal-d)}
+.lgs{display:flex;gap:16px}
+.lgs div{display:flex;align-items:center;gap:7px;font-size:15px;font-weight:700;color:var(--ink2)}
+.lgs span{width:16px;height:16px;border-radius:4px}
+.g1{background:var(--g1)}.g2{background:var(--g2)}.g3{background:var(--g3)}.g4{background:var(--g4)}
+.srs{flex:1;display:flex;flex-direction:column;justify-content:space-around;min-height:0}
+.sr{display:grid;grid-template-columns:100px 1fr 200px;align-items:center;gap:16px}
+.sr&gt;b{font-size:18px;font-weight:800}
+.sr&gt;span{font-size:16px;color:var(--ink2);white-space:nowrap}
+.sr&gt;span b{color:var(--ink)}
+.sbar{display:flex;height:44px;border-radius:10px;overflow:hidden}
+.sbar i{font-style:normal;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:800;color:#fff;border-left:2px solid #fff}
+.sbar i:first-child{border-left:0}
+.sbar i.g4{color:#1f4a44}
+.sbar i.big{box-shadow:inset 0 0 0 3px var(--ink)}
+
+/* ===== 11판: 그룹을 세로줄로 고정 ===== */
+.gt{gap:8px;padding:14px 20px}
+.gt-t{display:flex;justify-content:space-between;align-items:center}
+.stt{font-size:18px;font-weight:800;color:var(--teal-d)}
+.sth2{font-size:13.5px;font-weight:600;color:var(--ink3)}
+.gt-h,.gt-r{display:grid;grid-template-columns:88px repeat(4,1fr) 160px;gap:10px;align-items:center}
+.gt-h{padding-bottom:8px;border-bottom:2px solid var(--teal-d)}
+.gh{display:flex;flex-direction:column;gap:3px;padding-left:8px;border-left:4px solid var(--c)}
+.gh&gt;b{font-size:17px;font-weight:800;color:var(--ink)}
+.gh&gt;div{display:flex;flex-wrap:wrap;gap:2px 8px}
+.gh span{display:flex;align-items:center;gap:4px;font-size:12.5px;color:var(--ink2);white-space:nowrap}
+.gh span u{width:11px;height:11px;border-radius:3px;display:block}
+.gh span:nth-child(1) u,.seg u:nth-child(1){background:color-mix(in srgb,var(--c) 92%,#000)}
+.gh span:nth-child(2) u,.seg u:nth-child(2){background:color-mix(in srgb,var(--c) 55%,#fff)}
+.gh span:nth-child(3) u,.seg u:nth-child(3){background:color-mix(in srgb,var(--c) 25%,#fff)}
+.rh{font-size:13px;font-weight:800;color:var(--ink3);align-self:end}
+.c1{--c:var(--g1)}.c2{--c:var(--g2)}.c3{--c:var(--g3)}.c4{--c:#5fae9f}
+.gt-b{flex:1;display:flex;flex-direction:column;justify-content:space-between;min-height:0}
+.gt-r{flex:1;border-bottom:1px solid var(--line)}
+.gt-r:last-child{border-bottom:0}
+.nm{font-size:17px;font-weight:800}
+.gc{display:flex;flex-direction:column;gap:3px;padding:4px 8px;border-radius:8px;border:1.5px solid transparent}
+.gc.mx{background:color-mix(in srgb,var(--c) 10%,#fff);border-color:var(--c)}
+.gv{display:flex;align-items:baseline;gap:2px;line-height:1}
+.gv b{font-size:18px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
+.gv small{font-size:12px;font-weight:700;color:var(--ink3)}
+.gv em{font-style:normal;margin-left:auto;font-size:11.5px;font-weight:800;color:#fff;background:var(--teal-d);border-radius:999px;padding:2px 8px;align-self:center}
+.gc.mx .gv b{color:var(--teal-d)}
+.gb{height:15px;background:var(--gray-l);border-radius:4px;overflow:hidden}
+.seg{display:flex;height:100%;gap:1px}
+.seg u{text-decoration:none;display:flex;align-items:center;justify-content:center;min-width:0;font-size:10.5px;font-weight:800;line-height:1;color:#fff;overflow:hidden;font-variant-numeric:tabular-nums}
+.seg u:nth-child(3){color:var(--ink)}
+.c4 .seg u:nth-child(2),.c3 .seg u:nth-child(2){color:var(--ink)}
+.seg u:first-child{border-radius:4px 0 0 4px}
+.seg u:last-child{border-radius:0 4px 4px 0}
+.rs{font-size:15.5px;color:var(--ink2);white-space:nowrap}
+.rs b{color:var(--ink)}
+.key .kmx{flex:none;font-size:12px;font-weight:800;background:var(--teal-d);color:#fff;border-radius:999px;padding:2px 9px}
+.box .tx{gap:6px}
+.gh&gt;div{gap:2px 6px;flex-wrap:nowrap}
+.gh span{font-size:12px;gap:3px;letter-spacing:-.02em}
+.gt-h,.gt-r{grid-template-columns:84px repeat(4,1fr) 156px}
+
+/* ===== 12판: 나누는 법 단순화 · 가장 크게 보는 것 ===== */
+.how2{flex:none;display:grid;grid-template-columns:auto auto 34px 1fr 34px 1fr;align-items:center;gap:0;padding:12px 20px}
+.how2 .st{display:flex;flex-direction:column;gap:2px;padding-right:20px;margin-right:18px;border-right:1px dashed #bfe3da}
+.how2 .st b{font-size:20px;font-weight:800;color:var(--teal-d);white-space:nowrap}
+.p0{width:74px;height:74px;border-radius:50%;background:var(--teal-d);color:#fff;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800}
+.p0 small{font-size:13px;margin-left:1px}
+.ar{text-align:center;font-size:26px;font-weight:800;color:var(--teal)}
+.ps{background:var(--teal-ll);border:1px solid #cfe9e2;border-radius:12px;padding:10px 16px;display:flex;flex-direction:column;gap:4px}
+.ps b{display:flex;align-items:center;gap:8px;font-size:18px;font-weight:800;color:var(--ink)}
+.ps b i{font-style:normal;width:22px;height:22px;border-radius:50%;background:var(--teal);color:#fff;font-size:13px;display:flex;align-items:center;justify-content:center}
+.ps span{font-size:15px;color:var(--ink2);padding-left:30px}
+.ps em{font-style:normal;font-weight:800;color:var(--teal-d)}
+.gt-h,.gt-r{grid-template-columns:80px repeat(4,1fr) 208px}
+.rh{display:flex;flex-direction:column;gap:1px;font-size:14px;color:var(--ink)}
+.rh small{font-size:11.5px;font-weight:700;color:var(--ink3)}
+.rs2{display:flex;flex-direction:column;gap:3px;min-width:0}
+.rs2 .l1{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.tg{font-size:12.5px;font-weight:800;color:#fff;background:var(--c);border-radius:6px;padding:2px 7px}
+.tg.c4{color:#173c37}
+.rs2 .it{font-size:13.5px;color:var(--ink2)}
+.rs2 .it b{color:var(--ink);font-weight:800}
+.gt-h,.gt-r{grid-template-columns:80px repeat(4,1fr) 216px}
+.rs2 .l1{gap:4px}
+.tg{padding:2px 6px}
+.rs2 .l2{font-size:15px;font-weight:800;color:var(--teal-d);white-space:nowrap}
+
+/* ===== 13판: 나누는 법 여백 채움 · 읽는 법 정리 ===== */
+.how2{grid-template-columns:auto auto 30px 1fr 30px 1fr;padding:12px 18px}
+.ps{flex-direction:row;align-items:center;gap:16px;padding:10px 16px}
+.pt{flex:none;display:flex;flex-direction:column;gap:3px}
+.ps .pt span{padding-left:30px;font-size:14.5px}
+.ex{flex:1;display:flex;flex-direction:column;gap:4px;min-width:0}
+.el{font-size:12.5px;font-weight:700;color:var(--ink3)}
+.mb{display:flex;height:30px;gap:2px}
+.mb i{font-style:normal;display:flex;align-items:center;justify-content:center;gap:3px;min-width:0;white-space:nowrap;font-size:13px;font-weight:700;border-radius:6px;background:color-mix(in srgb,var(--c) 30%,#fff);color:var(--teal-d)}
+.mb i b{font-weight:800}
+.mb i.on{background:var(--c);color:#fff}
+.mb.m2 i:not(.on){background:color-mix(in srgb,var(--g3) 30%,#fff)}
+.mb.m1 i{font-size:12px;gap:2px;letter-spacing:-.03em}
+.how2 .st{padding-right:16px;margin-right:14px}
+.ps{gap:14px;padding:10px 14px}
+ul.rd{list-style:none;display:flex;flex-direction:column;gap:3px}
+ul.rd li{font-size:15px;line-height:1.45;color:var(--ink2);white-space:nowrap;padding-left:12px;position:relative}
+ul.rd li::before{content:&quot;&quot;;position:absolute;left:0;top:9px;width:5px;height:5px;border-radius:50%;background:var(--teal)}
+ul.rd li b{color:var(--ink)}
+
+/* ===== 15판: 예시 칸 글자 안 넘치게 ===== */
+.mb i{min-width:max-content;padding:0 8px}
+
+/* ===== 16판: 예) 글자 왼쪽 맞춤 ===== */
+.ps .ex .el{padding-left:0}
+
+@media print{
+  @page{size:1600px 900px;margin:0}
+  html,body{background:#fff}
+  #stage{position:static;display:block}
+  .slide{position:relative;display:flex!important;transform:none!important;box-shadow:none;page-break-after:always;break-after:page}
+  #nav{display:none}
+}
+&lt;/style&gt;
+&lt;style&gt;html,body{background:#fff!important}.slide{transform:none!important;box-shadow:none!important}#nav{display:none!important}.crt,.sh .pill{display:none!important}&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;div id=&quot;stage&quot;&gt;
+&lt;!-- ===== 9 업종별 중요도 ===== --&gt;
+&lt;section class=&quot;slide on&quot; data-label=&quot;스코어링 ② 업종별 중요도&quot;&gt;
+  &lt;div class=&quot;bar&quot;&gt;&lt;/div&gt;
+  &lt;div class=&quot;hdr&quot;&gt;&lt;div&gt;&lt;div class=&quot;ch&quot;&gt;4 · 스코어링 — ② 업종별 중요도&lt;/div&gt;&lt;div class=&quot;q&quot;&gt;같은 매물도 &lt;em&gt;업종에 따라&lt;/em&gt; 점수가 달라져요&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;crt&quot;&gt;&lt;span&gt;수행 결과 및 개선 과정&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+  &lt;div class=&quot;body&quot;&gt;
+    &lt;div class=&quot;wcard how2&quot;&gt;
+      &lt;div class=&quot;st&quot;&gt;&lt;span class=&quot;step&quot;&gt;점수 나누는 법&lt;/span&gt;&lt;b&gt;100점을 2번 나눠요&lt;/b&gt;&lt;/div&gt;
+      &lt;div class=&quot;p0&quot;&gt;100&lt;small&gt;점&lt;/small&gt;&lt;/div&gt;
+      &lt;div class=&quot;ar&quot;&gt;→&lt;/div&gt;
+      &lt;div class=&quot;ps&quot;&gt;&lt;div class=&quot;pt&quot;&gt;&lt;b&gt;&lt;i&gt;1&lt;/i&gt;4개 그룹에 나눠요&lt;/b&gt;&lt;span&gt;업종마다 다르게&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;ex&quot;&gt;&lt;span class=&quot;el&quot;&gt;예) 식음료 100점&lt;/span&gt;&lt;div class=&quot;mb m1&quot;&gt;&lt;i class=&quot;c1&quot; style=&quot;flex:25&quot;&gt;비용 &lt;b&gt;25&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;c2&quot; style=&quot;flex:20&quot;&gt;공간 &lt;b&gt;20&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;c3 on&quot; style=&quot;flex:35&quot;&gt;입지 &lt;b&gt;35&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;c4&quot; style=&quot;flex:20&quot;&gt;업종 적합 &lt;b&gt;20&lt;/b&gt;&lt;/i&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+      &lt;div class=&quot;ar&quot;&gt;→&lt;/div&gt;
+      &lt;div class=&quot;ps&quot;&gt;&lt;div class=&quot;pt&quot;&gt;&lt;b&gt;&lt;i&gt;2&lt;/i&gt;그룹 안 항목에 나눠요&lt;/b&gt;&lt;span&gt;데이터로 계산&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;ex&quot;&gt;&lt;span class=&quot;el&quot;&gt;예) 식음료 입지 35점&lt;/span&gt;&lt;div class=&quot;mb m2&quot;&gt;&lt;i class=&quot;c3 on&quot; style=&quot;flex:14&quot;&gt;교통 &lt;b&gt;14&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;c3&quot; style=&quot;flex:11&quot;&gt;상권 &lt;b&gt;11&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;c3&quot; style=&quot;flex:11&quot;&gt;배후 &lt;b&gt;11&lt;/b&gt;&lt;/i&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+    &lt;/div&gt;
+    &lt;div class=&quot;s2&quot;&gt;
+      &lt;div class=&quot;wcard hmw gt&quot;&gt;&lt;div class=&quot;gt-t&quot;&gt;&lt;span class=&quot;stt&quot;&gt;업종마다 100점을 이렇게 나눠요&lt;/span&gt;&lt;span class=&quot;sth2&quot;&gt;숫자 = 그룹 점수 · 막대 = 그룹 안 항목 점수 (진한 색부터 위 목록 순서)&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;gt-h&quot;&gt;&lt;span&gt;&lt;/span&gt;&lt;div class=&quot;gh c1&quot;&gt;&lt;b&gt;비용&lt;/b&gt;&lt;div&gt;&lt;span&gt;&lt;u&gt;&lt;/u&gt;임대료 부담&lt;/span&gt;&lt;span&gt;&lt;u&gt;&lt;/u&gt;가성비&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;gh c2&quot;&gt;&lt;b&gt;공간&lt;/b&gt;&lt;div&gt;&lt;span&gt;&lt;u&gt;&lt;/u&gt;층&lt;/span&gt;&lt;span&gt;&lt;u&gt;&lt;/u&gt;면적&lt;/span&gt;&lt;span&gt;&lt;u&gt;&lt;/u&gt;건물 연식&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;gh c3&quot;&gt;&lt;b&gt;입지&lt;/b&gt;&lt;div&gt;&lt;span&gt;&lt;u&gt;&lt;/u&gt;교통&lt;/span&gt;&lt;span&gt;&lt;u&gt;&lt;/u&gt;상권 활성도&lt;/span&gt;&lt;span&gt;&lt;u&gt;&lt;/u&gt;배후 수요&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;gh c4&quot;&gt;&lt;b&gt;업종 적합&lt;/b&gt;&lt;div&gt;&lt;span&gt;&lt;u&gt;&lt;/u&gt;용도 일치도&lt;/span&gt;&lt;span&gt;&lt;u&gt;&lt;/u&gt;건물 용도&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;span class=&quot;rh&quot;&gt;가장 크게 보는 것&lt;small&gt;가장 큰 그룹 · 그중 가장 큰 항목&lt;/small&gt;&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;gt-b&quot;&gt;&lt;div class=&quot;gt-r&quot;&gt;&lt;b class=&quot;nm&quot;&gt;식음료&lt;/b&gt;&lt;div class=&quot;gc c1&quot;&gt;&lt;div class=&quot;gv&quot;&gt;&lt;b&gt;25&lt;/b&gt;&lt;small&gt;점&lt;/small&gt;&lt;/div&gt;&lt;div class=&quot;gb&quot;&gt;&lt;div class=&quot;seg&quot; style=&quot;width:71.4%&quot;&gt;&lt;u style=&quot;flex:12.25&quot;&gt;12&lt;/u&gt;&lt;u style=&quot;flex:12.75&quot;&gt;13&lt;/u&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;gc c2&quot;&gt;&lt;div class=&quot;gv&quot;&gt;&lt;b&gt;20&lt;/b&gt;&lt;small&gt;점&lt;/small&gt;&lt;/div&gt;&lt;div class=&quot;gb&quot;&gt;&lt;div class=&quot;seg&quot; style=&quot;width:57.1%&quot;&gt;&lt;u style=&quot;flex:13&quot;&gt;13&lt;/u&gt;&lt;u style=&quot;flex:3&quot;&gt;3&lt;/u&gt;&lt;u style=&quot;flex:4&quot;&gt;4&lt;/u&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;gc c3 mx&quot;&gt;&lt;div class=&quot;gv&quot;&gt;&lt;b&gt;35&lt;/b&gt;&lt;small&gt;점&lt;/small&gt;&lt;em&gt;가장 큼&lt;/em&gt;&lt;/div&gt;&lt;div class=&quot;gb&quot;&gt;&lt;div class=&quot;seg&quot; style=&quot;width:100.0%&quot;&gt;&lt;u style=&quot;flex:14&quot;&gt;14&lt;/u&gt;&lt;u style=&quot;flex:10.5&quot;&gt;11&lt;/u&gt;&lt;u style=&quot;flex:10.5&quot;&gt;11&lt;/u&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;gc c4&quot;&gt;&lt;div class=&quot;gv&quot;&gt;&lt;b&gt;20&lt;/b&gt;&lt;small&gt;점&lt;/small&gt;&lt;/div&gt;&lt;div class=&quot;gb&quot;&gt;&lt;div class=&quot;seg&quot; style=&quot;width:57.1%&quot;&gt;&lt;u style=&quot;flex:11.6&quot;&gt;12&lt;/u&gt;&lt;u style=&quot;flex:8.4&quot;&gt;8&lt;/u&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;rs2&quot;&gt;&lt;div class=&quot;l1&quot;&gt;&lt;span class=&quot;tg c3&quot;&gt;입지&lt;/span&gt;&lt;span class=&quot;it&quot;&gt;그중 &lt;b&gt;교통 14&lt;/b&gt;&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;l2&quot;&gt;→ 찾아오기 쉬운 곳&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;gt-r&quot;&gt;&lt;b class=&quot;nm&quot;&gt;소매&lt;/b&gt;&lt;div class=&quot;gc c1&quot;&gt;&lt;div class=&quot;gv&quot;&gt;&lt;b&gt;25&lt;/b&gt;&lt;small&gt;점&lt;/small&gt;&lt;/div&gt;&lt;div class=&quot;gb&quot;&gt;&lt;div class=&quot;seg&quot; style=&quot;width:71.4%&quot;&gt;&lt;u style=&quot;flex:12.25&quot;&gt;12&lt;/u&gt;&lt;u style=&quot;flex:12.75&quot;&gt;13&lt;/u&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;gc c2&quot;&gt;&lt;div class=&quot;gv&quot;&gt;&lt;b&gt;20&lt;/b&gt;&lt;small&gt;점&lt;/small&gt;&lt;/div&gt;&lt;div class=&quot;gb&quot;&gt;&lt;div class=&quot;seg&quot; style=&quot;width:57.1%&quot;&gt;&lt;u style=&quot;flex:15&quot;&gt;15&lt;/u&gt;&lt;u style=&quot;flex:2&quot;&gt;2&lt;/u&gt;&lt;u style=&quot;flex:3&quot;&gt;3&lt;/u&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;gc c3 mx&quot;&gt;&lt;div class=&quot;gv&quot;&gt;&lt;b&gt;35&lt;/b&gt;&lt;small&gt;점&lt;/small&gt;&lt;em&gt;가장 큼&lt;/em&gt;&lt;/div&gt;&lt;div class=&quot;gb&quot;&gt;&lt;div class=&quot;seg&quot; style=&quot;width:100.0%&quot;&gt;&lt;u style=&quot;flex:14&quot;&gt;14&lt;/u&gt;&lt;u style=&quot;flex:10.5&quot;&gt;11&lt;/u&gt;&lt;u style=&quot;flex:10.5&quot;&gt;11&lt;/u&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;gc c4&quot;&gt;&lt;div class=&quot;gv&quot;&gt;&lt;b&gt;20&lt;/b&gt;&lt;small&gt;점&lt;/small&gt;&lt;/div&gt;&lt;div class=&quot;gb&quot;&gt;&lt;div class=&quot;seg&quot; style=&quot;width:57.1%&quot;&gt;&lt;u style=&quot;flex:10.8&quot;&gt;11&lt;/u&gt;&lt;u style=&quot;flex:9.2&quot;&gt;9&lt;/u&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;rs2&quot;&gt;&lt;div class=&quot;l1&quot;&gt;&lt;span class=&quot;tg c3&quot;&gt;입지&lt;/span&gt;&lt;span class=&quot;it&quot;&gt;그중 &lt;b&gt;교통 14&lt;/b&gt;&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;l2&quot;&gt;→ 찾아오기 쉬운 곳&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;gt-r&quot;&gt;&lt;b class=&quot;nm&quot;&gt;뷰티&lt;/b&gt;&lt;div class=&quot;gc c1&quot;&gt;&lt;div class=&quot;gv&quot;&gt;&lt;b&gt;25&lt;/b&gt;&lt;small&gt;점&lt;/small&gt;&lt;/div&gt;&lt;div class=&quot;gb&quot;&gt;&lt;div class=&quot;seg&quot; style=&quot;width:71.4%&quot;&gt;&lt;u style=&quot;flex:12.25&quot;&gt;12&lt;/u&gt;&lt;u style=&quot;flex:12.75&quot;&gt;13&lt;/u&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;gc c2&quot;&gt;&lt;div class=&quot;gv&quot;&gt;&lt;b&gt;20&lt;/b&gt;&lt;small&gt;점&lt;/small&gt;&lt;/div&gt;&lt;div class=&quot;gb&quot;&gt;&lt;div class=&quot;seg&quot; style=&quot;width:57.1%&quot;&gt;&lt;u style=&quot;flex:2&quot;&gt;2&lt;/u&gt;&lt;u style=&quot;flex:12&quot;&gt;12&lt;/u&gt;&lt;u style=&quot;flex:6&quot;&gt;6&lt;/u&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;gc c3 mx&quot;&gt;&lt;div class=&quot;gv&quot;&gt;&lt;b&gt;35&lt;/b&gt;&lt;small&gt;점&lt;/small&gt;&lt;em&gt;가장 큼&lt;/em&gt;&lt;/div&gt;&lt;div class=&quot;gb&quot;&gt;&lt;div class=&quot;seg&quot; style=&quot;width:100.0%&quot;&gt;&lt;u style=&quot;flex:14&quot;&gt;14&lt;/u&gt;&lt;u style=&quot;flex:10.5&quot;&gt;11&lt;/u&gt;&lt;u style=&quot;flex:10.5&quot;&gt;11&lt;/u&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;gc c4&quot;&gt;&lt;div class=&quot;gv&quot;&gt;&lt;b&gt;20&lt;/b&gt;&lt;small&gt;점&lt;/small&gt;&lt;/div&gt;&lt;div class=&quot;gb&quot;&gt;&lt;div class=&quot;seg&quot; style=&quot;width:57.1%&quot;&gt;&lt;u style=&quot;flex:10.6&quot;&gt;11&lt;/u&gt;&lt;u style=&quot;flex:9.4&quot;&gt;9&lt;/u&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;rs2&quot;&gt;&lt;div class=&quot;l1&quot;&gt;&lt;span class=&quot;tg c3&quot;&gt;입지&lt;/span&gt;&lt;span class=&quot;it&quot;&gt;그중 &lt;b&gt;교통 14&lt;/b&gt;&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;l2&quot;&gt;→ 찾아오기 쉬운 곳&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;gt-r&quot;&gt;&lt;b class=&quot;nm&quot;&gt;공연문화&lt;/b&gt;&lt;div class=&quot;gc c1 mx&quot;&gt;&lt;div class=&quot;gv&quot;&gt;&lt;b&gt;35&lt;/b&gt;&lt;small&gt;점&lt;/small&gt;&lt;em&gt;가장 큼&lt;/em&gt;&lt;/div&gt;&lt;div class=&quot;gb&quot;&gt;&lt;div class=&quot;seg&quot; style=&quot;width:100.0%&quot;&gt;&lt;u style=&quot;flex:17.15&quot;&gt;17&lt;/u&gt;&lt;u style=&quot;flex:17.85&quot;&gt;18&lt;/u&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;gc c2&quot;&gt;&lt;div class=&quot;gv&quot;&gt;&lt;b&gt;30&lt;/b&gt;&lt;small&gt;점&lt;/small&gt;&lt;/div&gt;&lt;div class=&quot;gb&quot;&gt;&lt;div class=&quot;seg&quot; style=&quot;width:85.7%&quot;&gt;&lt;u style=&quot;flex:6&quot;&gt;6&lt;/u&gt;&lt;u style=&quot;flex:21&quot;&gt;21&lt;/u&gt;&lt;u style=&quot;flex:3&quot;&gt;3&lt;/u&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;gc c3&quot;&gt;&lt;div class=&quot;gv&quot;&gt;&lt;b&gt;20&lt;/b&gt;&lt;small&gt;점&lt;/small&gt;&lt;/div&gt;&lt;div class=&quot;gb&quot;&gt;&lt;div class=&quot;seg&quot; style=&quot;width:57.1%&quot;&gt;&lt;u style=&quot;flex:8&quot;&gt;8&lt;/u&gt;&lt;u style=&quot;flex:6&quot;&gt;6&lt;/u&gt;&lt;u style=&quot;flex:6&quot;&gt;6&lt;/u&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;gc c4&quot;&gt;&lt;div class=&quot;gv&quot;&gt;&lt;b&gt;15&lt;/b&gt;&lt;small&gt;점&lt;/small&gt;&lt;/div&gt;&lt;div class=&quot;gb&quot;&gt;&lt;div class=&quot;seg&quot; style=&quot;width:42.9%&quot;&gt;&lt;u style=&quot;flex:7.05&quot;&gt;7&lt;/u&gt;&lt;u style=&quot;flex:7.95&quot;&gt;8&lt;/u&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;rs2&quot;&gt;&lt;div class=&quot;l1&quot;&gt;&lt;span class=&quot;tg c1&quot;&gt;비용&lt;/span&gt;&lt;span class=&quot;it&quot;&gt;그중 &lt;b&gt;가성비 18&lt;/b&gt;&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;l2&quot;&gt;→ 싸게 구하는 곳&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;gt-r&quot;&gt;&lt;b class=&quot;nm&quot;&gt;사무업무&lt;/b&gt;&lt;div class=&quot;gc c1 mx&quot;&gt;&lt;div class=&quot;gv&quot;&gt;&lt;b&gt;35&lt;/b&gt;&lt;small&gt;점&lt;/small&gt;&lt;em&gt;가장 큼&lt;/em&gt;&lt;/div&gt;&lt;div class=&quot;gb&quot;&gt;&lt;div class=&quot;seg&quot; style=&quot;width:100.0%&quot;&gt;&lt;u style=&quot;flex:17.15&quot;&gt;17&lt;/u&gt;&lt;u style=&quot;flex:17.85&quot;&gt;18&lt;/u&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;gc c2&quot;&gt;&lt;div class=&quot;gv&quot;&gt;&lt;b&gt;25&lt;/b&gt;&lt;small&gt;점&lt;/small&gt;&lt;/div&gt;&lt;div class=&quot;gb&quot;&gt;&lt;div class=&quot;seg&quot; style=&quot;width:71.4%&quot;&gt;&lt;u style=&quot;flex:17.5&quot;&gt;18&lt;/u&gt;&lt;u style=&quot;flex:5&quot;&gt;5&lt;/u&gt;&lt;u style=&quot;flex:2.5&quot;&gt;3&lt;/u&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;gc c3&quot;&gt;&lt;div class=&quot;gv&quot;&gt;&lt;b&gt;30&lt;/b&gt;&lt;small&gt;점&lt;/small&gt;&lt;/div&gt;&lt;div class=&quot;gb&quot;&gt;&lt;div class=&quot;seg&quot; style=&quot;width:85.7%&quot;&gt;&lt;u style=&quot;flex:12&quot;&gt;12&lt;/u&gt;&lt;u style=&quot;flex:9&quot;&gt;9&lt;/u&gt;&lt;u style=&quot;flex:9&quot;&gt;9&lt;/u&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;gc c4&quot;&gt;&lt;div class=&quot;gv&quot;&gt;&lt;b&gt;10&lt;/b&gt;&lt;small&gt;점&lt;/small&gt;&lt;/div&gt;&lt;div class=&quot;gb&quot;&gt;&lt;div class=&quot;seg&quot; style=&quot;width:28.6%&quot;&gt;&lt;u style=&quot;flex:6&quot;&gt;6&lt;/u&gt;&lt;u style=&quot;flex:4&quot;&gt;4&lt;/u&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;rs2&quot;&gt;&lt;div class=&quot;l1&quot;&gt;&lt;span class=&quot;tg c1&quot;&gt;비용&lt;/span&gt;&lt;span class=&quot;it&quot;&gt;그중 &lt;b&gt;가성비 18&lt;/b&gt;&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;l2&quot;&gt;→ 싸게 구하는 곳&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;gt-r&quot;&gt;&lt;b class=&quot;nm&quot;&gt;교육&lt;/b&gt;&lt;div class=&quot;gc c1 mx&quot;&gt;&lt;div class=&quot;gv&quot;&gt;&lt;b&gt;30&lt;/b&gt;&lt;small&gt;점&lt;/small&gt;&lt;em&gt;가장 큼&lt;/em&gt;&lt;/div&gt;&lt;div class=&quot;gb&quot;&gt;&lt;div class=&quot;seg&quot; style=&quot;width:85.7%&quot;&gt;&lt;u style=&quot;flex:14.7&quot;&gt;15&lt;/u&gt;&lt;u style=&quot;flex:15.3&quot;&gt;15&lt;/u&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;gc c2&quot;&gt;&lt;div class=&quot;gv&quot;&gt;&lt;b&gt;20&lt;/b&gt;&lt;small&gt;점&lt;/small&gt;&lt;/div&gt;&lt;div class=&quot;gb&quot;&gt;&lt;div class=&quot;seg&quot; style=&quot;width:57.1%&quot;&gt;&lt;u style=&quot;flex:13&quot;&gt;13&lt;/u&gt;&lt;u style=&quot;flex:2&quot;&gt;2&lt;/u&gt;&lt;u style=&quot;flex:5&quot;&gt;5&lt;/u&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;gc c3&quot;&gt;&lt;div class=&quot;gv&quot;&gt;&lt;b&gt;25&lt;/b&gt;&lt;small&gt;점&lt;/small&gt;&lt;/div&gt;&lt;div class=&quot;gb&quot;&gt;&lt;div class=&quot;seg&quot; style=&quot;width:71.4%&quot;&gt;&lt;u style=&quot;flex:7.5&quot;&gt;8&lt;/u&gt;&lt;u style=&quot;flex:5&quot;&gt;5&lt;/u&gt;&lt;u style=&quot;flex:12.5&quot;&gt;13&lt;/u&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;gc c4&quot;&gt;&lt;div class=&quot;gv&quot;&gt;&lt;b&gt;25&lt;/b&gt;&lt;small&gt;점&lt;/small&gt;&lt;/div&gt;&lt;div class=&quot;gb&quot;&gt;&lt;div class=&quot;seg&quot; style=&quot;width:71.4%&quot;&gt;&lt;u style=&quot;flex:14&quot;&gt;14&lt;/u&gt;&lt;u style=&quot;flex:11&quot;&gt;11&lt;/u&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;rs2&quot;&gt;&lt;div class=&quot;l1&quot;&gt;&lt;span class=&quot;tg c1&quot;&gt;비용&lt;/span&gt;&lt;span class=&quot;it&quot;&gt;그중 &lt;b&gt;가성비 15&lt;/b&gt;&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;l2&quot;&gt;→ 싸게 구하는 곳&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;gt-r&quot;&gt;&lt;b class=&quot;nm&quot;&gt;의료&lt;/b&gt;&lt;div class=&quot;gc c1&quot;&gt;&lt;div class=&quot;gv&quot;&gt;&lt;b&gt;20&lt;/b&gt;&lt;small&gt;점&lt;/small&gt;&lt;/div&gt;&lt;div class=&quot;gb&quot;&gt;&lt;div class=&quot;seg&quot; style=&quot;width:57.1%&quot;&gt;&lt;u style=&quot;flex:9.8&quot;&gt;10&lt;/u&gt;&lt;u style=&quot;flex:10.2&quot;&gt;10&lt;/u&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;gc c2&quot;&gt;&lt;div class=&quot;gv&quot;&gt;&lt;b&gt;20&lt;/b&gt;&lt;small&gt;점&lt;/small&gt;&lt;/div&gt;&lt;div class=&quot;gb&quot;&gt;&lt;div class=&quot;seg&quot; style=&quot;width:57.1%&quot;&gt;&lt;u style=&quot;flex:4&quot;&gt;4&lt;/u&gt;&lt;u style=&quot;flex:9&quot;&gt;9&lt;/u&gt;&lt;u style=&quot;flex:7&quot;&gt;7&lt;/u&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;gc c3&quot;&gt;&lt;div class=&quot;gv&quot;&gt;&lt;b&gt;25&lt;/b&gt;&lt;small&gt;점&lt;/small&gt;&lt;/div&gt;&lt;div class=&quot;gb&quot;&gt;&lt;div class=&quot;seg&quot; style=&quot;width:71.4%&quot;&gt;&lt;u style=&quot;flex:10&quot;&gt;10&lt;/u&gt;&lt;u style=&quot;flex:7.5&quot;&gt;8&lt;/u&gt;&lt;u style=&quot;flex:7.5&quot;&gt;8&lt;/u&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;gc c4 mx&quot;&gt;&lt;div class=&quot;gv&quot;&gt;&lt;b&gt;35&lt;/b&gt;&lt;small&gt;점&lt;/small&gt;&lt;em&gt;가장 큼&lt;/em&gt;&lt;/div&gt;&lt;div class=&quot;gb&quot;&gt;&lt;div class=&quot;seg&quot; style=&quot;width:100.0%&quot;&gt;&lt;u style=&quot;flex:18.55&quot;&gt;19&lt;/u&gt;&lt;u style=&quot;flex:16.45&quot;&gt;16&lt;/u&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;rs2&quot;&gt;&lt;div class=&quot;l1&quot;&gt;&lt;span class=&quot;tg c4&quot;&gt;업종 적합&lt;/span&gt;&lt;span class=&quot;it&quot;&gt;그중 &lt;b&gt;용도 일치도 19&lt;/b&gt;&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;l2&quot;&gt;→ 병원을 받는 건물&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;gt-r&quot;&gt;&lt;b class=&quot;nm&quot;&gt;운동시설&lt;/b&gt;&lt;div class=&quot;gc c1 mx&quot;&gt;&lt;div class=&quot;gv&quot;&gt;&lt;b&gt;30&lt;/b&gt;&lt;small&gt;점&lt;/small&gt;&lt;em&gt;가장 큼&lt;/em&gt;&lt;/div&gt;&lt;div class=&quot;gb&quot;&gt;&lt;div class=&quot;seg&quot; style=&quot;width:85.7%&quot;&gt;&lt;u style=&quot;flex:14.7&quot;&gt;15&lt;/u&gt;&lt;u style=&quot;flex:15.3&quot;&gt;15&lt;/u&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;gc c2 mx&quot;&gt;&lt;div class=&quot;gv&quot;&gt;&lt;b&gt;30&lt;/b&gt;&lt;small&gt;점&lt;/small&gt;&lt;em&gt;가장 큼&lt;/em&gt;&lt;/div&gt;&lt;div class=&quot;gb&quot;&gt;&lt;div class=&quot;seg&quot; style=&quot;width:85.7%&quot;&gt;&lt;u style=&quot;flex:7.5&quot;&gt;8&lt;/u&gt;&lt;u style=&quot;flex:12&quot;&gt;12&lt;/u&gt;&lt;u style=&quot;flex:10.5&quot;&gt;11&lt;/u&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;gc c3&quot;&gt;&lt;div class=&quot;gv&quot;&gt;&lt;b&gt;20&lt;/b&gt;&lt;small&gt;점&lt;/small&gt;&lt;/div&gt;&lt;div class=&quot;gb&quot;&gt;&lt;div class=&quot;seg&quot; style=&quot;width:57.1%&quot;&gt;&lt;u style=&quot;flex:8&quot;&gt;8&lt;/u&gt;&lt;u style=&quot;flex:6&quot;&gt;6&lt;/u&gt;&lt;u style=&quot;flex:6&quot;&gt;6&lt;/u&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;gc c4&quot;&gt;&lt;div class=&quot;gv&quot;&gt;&lt;b&gt;20&lt;/b&gt;&lt;small&gt;점&lt;/small&gt;&lt;/div&gt;&lt;div class=&quot;gb&quot;&gt;&lt;div class=&quot;seg&quot; style=&quot;width:57.1%&quot;&gt;&lt;u style=&quot;flex:9.6&quot;&gt;10&lt;/u&gt;&lt;u style=&quot;flex:10.4&quot;&gt;10&lt;/u&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;rs2&quot;&gt;&lt;div class=&quot;l1&quot;&gt;&lt;span class=&quot;tg c1&quot;&gt;비용&lt;/span&gt;&lt;span class=&quot;tg c2&quot;&gt;공간&lt;/span&gt;&lt;span class=&quot;it&quot;&gt;그중 &lt;b&gt;가성비 15&lt;/b&gt; · &lt;b&gt;면적 12&lt;/b&gt;&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;l2&quot;&gt;→ 싸고 넓은 곳&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+      &lt;div class=&quot;side&quot;&gt;
+        &lt;div class=&quot;box minty&quot;&gt;&lt;div class=&quot;ic&quot;&gt;📖&lt;/div&gt;&lt;div class=&quot;tx&quot;&gt;
+          &lt;span class=&quot;lbl&quot;&gt;읽는 법&lt;/span&gt;
+          &lt;ul class=&quot;rd&quot;&gt;&lt;li&gt;한 줄 = 그 업종의 &lt;b&gt;100점&lt;/b&gt;&lt;/li&gt;&lt;li&gt;같은 세로줄 = &lt;b&gt;같은 그룹&lt;/b&gt;&lt;/li&gt;&lt;li&gt;막대가 길수록 &lt;b&gt;중요하게 보는 것&lt;/b&gt;&lt;/li&gt;&lt;/ul&gt;
+          &lt;div class=&quot;key&quot;&gt;&lt;span class=&quot;kmx&quot;&gt;가장 큼&lt;/span&gt;업종마다 가장 큰 그룹&lt;/div&gt;
+        &lt;/div&gt;&lt;/div&gt;
+        &lt;div class=&quot;box&quot;&gt;&lt;div class=&quot;ic&quot;&gt;🚇&lt;/div&gt;&lt;div class=&quot;tx&quot;&gt;
+          &lt;h3&gt;입지 안에서는&lt;/h3&gt;
+          &lt;p&gt;교통 &lt;b&gt;40&lt;/b&gt; · 상권 활성도 &lt;b&gt;30&lt;/b&gt; · 배후 수요 &lt;b&gt;30&lt;/b&gt;. 교육만 배후 수요(학생 수)를 &lt;b&gt;50&lt;/b&gt;으로 더 크게 봐요.&lt;/p&gt;
+        &lt;/div&gt;&lt;/div&gt;
+        &lt;div class=&quot;box&quot;&gt;&lt;div class=&quot;ic&quot;&gt;🎚️&lt;/div&gt;&lt;div class=&quot;tx&quot;&gt;
+          &lt;h3&gt;묶음 비중은 가설이에요&lt;/h3&gt;
+          &lt;p&gt;그래서 사용자가 &lt;b&gt;슬라이더로 바꾸면&lt;/b&gt; 바로 다시 계산하고, 평가가 쌓이면 고쳐요.&lt;/p&gt;
+        &lt;/div&gt;&lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+  &lt;div class=&quot;foot&quot;&gt;&lt;div class=&quot;src&quot;&gt;근거 · 스코어링 v3 기준본 (점수_v3_config.json 업종별 그룹 가중치 · 그룹 안 비중) · 스코어링 모델 구축 설계.md (D1 · D2 · D3)&lt;/div&gt;&lt;div class=&quot;pg&quot;&gt;9&lt;/div&gt;&lt;/div&gt;
+&lt;/section&gt;
+&lt;/div&gt;
+&lt;script&gt;
+const slide=document.querySelector(&#x27;.slide&#x27;);
+function fit(){slide.style.transform=`scale(${Math.min(innerWidth/1600,innerHeight/900)*.96})`;}
+addEventListener(&#x27;resize&#x27;,fit);fit();
+&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+"></iframe>
+<iframe title="10쪽" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;ko&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;title&gt;에이전트 자동화&lt;/title&gt;
+&lt;link rel=&quot;stylesheet&quot; href=&quot;https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css&quot;&gt;
+&lt;style&gt;
+:root{
+  --teal:#2b8a7e; --teal-d:#1f6660; --teal-l:#e3f2ef; --teal-ll:#f2f9f7;
+  --ink:#1c2321; --ink2:#4a5652; --ink3:#7c8a86; --line:#dde5e2;
+  --bg:#ffffff; --page:#e9eeec;
+  --amber:#b9821c; --amber-l:#fbf2df; --green:#2f8a4e; --green-l:#e5f3ea; --gray-l:#eef1f0;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--page);font-family:Pretendard,&quot;Pretendard Variable&quot;,-apple-system,&quot;Apple SD Gothic Neo&quot;,&quot;Malgun Gothic&quot;,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
+#stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.slide{position:absolute;width:1600px;height:900px;background:var(--bg);box-shadow:0 10px 40px rgba(20,40,35,.18);padding:52px 72px 0;display:flex;flex-direction:column;transform-origin:center center}
+.bar{width:56px;height:6px;background:var(--teal);border-radius:3px;margin-bottom:16px}
+.hdr{display:flex;justify-content:space-between;align-items:flex-start;gap:24px}
+.crt{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:6px;padding-top:2px}
+.crt span{background:var(--teal-l);color:var(--teal-d);font-size:15px;font-weight:700;padding:7px 16px;border-radius:999px;white-space:nowrap}
+.crt span.alt{background:#fff;border:1px solid var(--line);color:var(--ink3)}
+.ch{font-size:20px;font-weight:700;color:var(--teal);letter-spacing:.02em;margin-bottom:6px}
+.q{font-size:40px;font-weight:800;line-height:1.25;letter-spacing:-.02em}
+.q em{font-style:normal;color:var(--teal)}
+.body{flex:1;display:flex;flex-direction:column;gap:12px;margin:24px 0 22px;min-height:0}
+.foot{flex:none;height:50px;border-top:1px solid var(--line);margin:auto -72px 0;padding:0 72px;display:flex;align-items:center;justify-content:space-between;font-size:14px;color:var(--ink3)}
+.foot .src{max-width:1300px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pg{background:var(--teal);color:#fff;font-weight:700;border-radius:6px;padding:3px 10px;font-size:14px}
+
+
+.crt span.am{background:var(--amber-l);color:var(--amber)}
+.body{gap:14px;margin:22px 0 18px}
+.top{flex:1;display:grid;grid-template-columns:316px 1fr;gap:20px;min-height:0}
+.orc{background:linear-gradient(160deg,var(--teal-ll),var(--teal-l));border:1px solid #cfe7e1;border-radius:18px;padding:26px 22px 22px;display:flex;flex-direction:column;min-height:0}
+.orc h3{font-size:40px;font-weight:800;letter-spacing:-.04em;line-height:1.1;color:var(--teal-d);white-space:nowrap}
+.orc .s{font-size:20px;font-weight:700;color:var(--teal);margin-top:9px}
+.tl{background:#fff;border-radius:14px;padding:16px 18px;box-shadow:0 3px 12px rgba(20,60,50,.06)}
+.tl b{display:block;font-size:36px;font-weight:800;letter-spacing:-.03em;color:var(--teal);line-height:1.2}
+.tl span{font-size:18px;color:var(--ink2);margin-top:4px;letter-spacing:-.04em;white-space:nowrap}
+.tl.r{margin-top:24px;flex:1;display:flex;flex-direction:column;justify-content:center}
+.tl.a{margin-top:14px;flex:1.75;display:flex;flex-direction:column;justify-content:center}
+.tl.a b{color:var(--amber)}
+.dots{display:grid;gap:11px;margin-bottom:20px}
+.dots div{display:flex;gap:7px;align-items:center}
+.dots i{font-style:normal;font-size:16px;font-weight:800;color:var(--teal);width:16px}
+.dots u{width:24px;height:20px;border-radius:5px;background:#a9d3cb}
+.dots u.x{background:#e0aa3e}
+.ag{display:grid;grid-template-rows:1fr 1fr;gap:14px;min-height:0}
+.pn{position:relative;background:#fff;border:1px solid var(--line);border-top:5px solid var(--teal);border-radius:16px;padding:13px 14px 14px;display:flex;flex-direction:column;gap:12px;min-height:0}
+.pn::before{content:&quot;›&quot;;position:absolute;left:-19px;top:6px;width:18px;text-align:center;font-size:32px;font-weight:800;color:var(--teal);line-height:1}
+.h{display:flex;align-items:baseline;gap:12px;padding:0 4px}
+.h b{font-size:26px;font-weight:800;letter-spacing:-.03em;color:var(--teal-d)}
+.h b i{font-style:normal;color:var(--teal);margin-right:9px}
+.h span{font-size:17px;color:var(--ink2)}
+.h em{margin-left:auto;font-style:normal;font-size:16px;font-weight:700;color:var(--teal-d);background:var(--teal-l);border-radius:999px;padding:4px 14px;align-self:center}
+.st{flex:1;background:#eef4f2;border-radius:13px;padding:11px;display:flex;gap:20px;min-height:0}
+.c{flex:1;position:relative;background:#fff;border-radius:11px;box-shadow:0 3px 12px rgba(20,60,50,.06);display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;white-space:nowrap}
+.c:not(:last-child)::after{content:&quot;›&quot;;position:absolute;right:-20px;width:20px;text-align:center;top:50%;transform:translateY(-55%);font-size:26px;font-weight:800;color:var(--teal)}
+.c .ic{width:52px;height:52px;border-radius:50%;background:var(--teal-ll);display:flex;align-items:center;justify-content:center;font-size:27px;margin-bottom:8px}
+.c b{font-size:24px;font-weight:800;letter-spacing:-.04em;line-height:1.2}
+.c span{font-size:17px;color:var(--ink2);letter-spacing:-.02em;margin-top:4px}
+.c.x{background:#fffaf0;box-shadow:0 0 0 1.5px #ecd9ae}
+.c.x .ic{background:#fbedcf}
+.c .tag{position:absolute;top:9px;right:9px;font-style:normal;font-size:13px;font-weight:800;color:#fff;background:#c8932b;border-radius:6px;padding:2px 7px}
+.lo{flex:none;height:116px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.cc{background:var(--teal-ll);border:1px solid #d3ebe5;border-radius:16px;padding:0 24px;display:flex;align-items:center;gap:18px;min-width:0}
+.cc .ic{flex:none;width:56px;height:56px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:29px}
+.cc b{font-size:25px;font-weight:800;letter-spacing:-.03em;color:var(--teal-d);white-space:nowrap}
+.cc b i{font-style:normal;color:var(--teal);margin-right:8px}
+.cc small{font-size:16px;color:var(--ink2);margin-left:9px}
+.cc p{font-size:18px;color:var(--ink2);margin-top:6px;white-space:nowrap;letter-spacing:-.02em}
+.cc.am{background:var(--amber-l);border-color:#ecd9ae}
+.cc.am b{color:var(--amber)}
+
+.orc h3{font-size:31px;font-weight:800}
+.orc .s{font-size:17px;font-weight:500}
+.tl b{font-size:25px;font-weight:700}
+.tl span{font-size:16px;letter-spacing:-.02em}
+.h b{font-size:22px;font-weight:700}
+.h span{font-size:15.5px}
+.h em{font-size:14.5px;font-weight:600}
+.c b{font-size:19px;font-weight:700;letter-spacing:-.03em}
+.c span{font-size:15px;margin-top:6px}
+.c .ic{width:48px;height:48px;font-size:24px;margin-bottom:10px}
+.c .tag{font-size:12px;font-weight:700}
+.cc b{font-size:20px;font-weight:700}
+.cc small{font-size:15px}
+.cc p{font-size:16px}
+.cc .ic{width:50px;height:50px;font-size:25px}
+
+.top{grid-template-columns:236px 1fr}
+.orc{align-items:center;justify-content:center;text-align:center;padding:22px}
+.orc .ic{width:72px;height:72px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:36px;margin-bottom:18px}
+.tl.r{flex:none;width:100%;margin-top:30px;padding:20px 12px}
+.lo{height:132px;grid-template-columns:236px 1fr 312px;gap:20px}
+.orc.au{background:linear-gradient(160deg,#f6f7f8,#e9edef);border-color:#d5dce0;padding:0 12px}
+.orc.au h3{color:#4d5c66;font-size:26px}
+.orc.au .s{color:#5b6b75;font-size:16px}
+.au2{border-top-color:#5b6b75;padding:12px;display:grid;grid-template-columns:1.08fr 1fr;gap:12px}
+.pn::before{top:50%;transform:translateY(-55%)}
+.au2::before{color:#5b6b75}
+.au2 .cc{background:#f0f2f3;border:0;border-radius:12px;padding:0 18px;gap:14px}
+.au2 .cc b,.au2 .cc b i{color:#4d5c66}
+.lo .cc.am{padding:0 20px;gap:14px}
+.cc p{white-space:nowrap}
+
+@media print{@page{size:1600px 900px;margin:0}html,body{background:#fff}#stage{position:static}.slide{position:static;transform:none!important;box-shadow:none}}
+&lt;/style&gt;
+&lt;style&gt;html,body{background:#fff!important}.slide{transform:none!important;box-shadow:none!important}#nav{display:none!important}.crt,.sh .pill{display:none!important}&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;div id=&quot;stage&quot;&gt;
+&lt;section class=&quot;slide&quot; data-label=&quot;에이전트 자동화&quot;&gt;
+&lt;div class=&quot;bar&quot;&gt;&lt;/div&gt;
+&lt;div class=&quot;hdr&quot;&gt;&lt;div&gt;&lt;div class=&quot;ch&quot;&gt;5 · 에이전트 — 자동화 구조&lt;/div&gt;&lt;div class=&quot;q&quot;&gt;&lt;em&gt;에이전트 4개&lt;/em&gt;로 자동화 구조를 만들었어요&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;crt&quot;&gt;&lt;span&gt;수행 결과 및 개선 과정&lt;/span&gt;&lt;span class=&quot;am&quot;&gt;AI 및 학습 내용 활용&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class=&quot;body&quot;&gt;
+&lt;div class=&quot;top&quot;&gt;
+&lt;div class=&quot;orc&quot;&gt;&lt;div class=&quot;ic&quot;&gt;👑&lt;/div&gt;&lt;h3&gt;오케스트레이터&lt;/h3&gt;&lt;div class=&quot;s&quot;&gt;순서와 재시도를 지휘&lt;/div&gt;
+&lt;div class=&quot;tl r&quot;&gt;&lt;b&gt;최대 3번 시도&lt;/b&gt;&lt;span&gt;단계마다&lt;/span&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;div class=&quot;ag&quot;&gt;
+&lt;div class=&quot;pn&quot;&gt;&lt;div class=&quot;h&quot;&gt;&lt;b&gt;&lt;i&gt;1&lt;/i&gt;매물 갱신&lt;/b&gt;&lt;span&gt;3일 주기 · 매물 파일이 오면 시작&lt;/span&gt;&lt;em&gt;서브 5단계&lt;/em&gt;&lt;/div&gt;&lt;div class=&quot;st&quot;&gt;&lt;div class=&quot;c&quot;&gt;&lt;div class=&quot;ic&quot;&gt;🔍&lt;/div&gt;&lt;b&gt;품질 검사&lt;/b&gt;&lt;span&gt;빈칸 10%↑이면 보류&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;c&quot;&gt;&lt;div class=&quot;ic&quot;&gt;🔄&lt;/div&gt;&lt;b&gt;변경 비교&lt;/b&gt;&lt;span&gt;신규 · 변경 · 나감&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;c&quot;&gt;&lt;div class=&quot;ic&quot;&gt;✅&lt;/div&gt;&lt;b&gt;검증&lt;/b&gt;&lt;span&gt;의심 매물 표시&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;c&quot;&gt;&lt;div class=&quot;ic&quot;&gt;🧮&lt;/div&gt;&lt;b&gt;점수 계산&lt;/b&gt;&lt;span&gt;업종 8개&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;c&quot;&gt;&lt;div class=&quot;ic&quot;&gt;🔔&lt;/div&gt;&lt;b&gt;메일·알림&lt;/b&gt;&lt;span&gt;구독 회원에게&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class=&quot;pn&quot;&gt;&lt;div class=&quot;h&quot;&gt;&lt;b&gt;&lt;i&gt;2&lt;/i&gt;주간 분석&lt;/b&gt;&lt;span&gt;월요일 새벽 3시&lt;/span&gt;&lt;em&gt;서브 7단계&lt;/em&gt;&lt;/div&gt;&lt;div class=&quot;st&quot;&gt;&lt;div class=&quot;c&quot;&gt;&lt;div class=&quot;ic&quot;&gt;📥&lt;/div&gt;&lt;b&gt;알림함&lt;/b&gt;&lt;span&gt;7일 매물 소식&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;c x&quot;&gt;&lt;i class=tag&gt;AI&lt;/i&gt;&lt;div class=&quot;ic&quot;&gt;🏷️&lt;/div&gt;&lt;b&gt;리뷰 분류&lt;/b&gt;&lt;span&gt;6개 사유&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;c x&quot;&gt;&lt;i class=tag&gt;AI&lt;/i&gt;&lt;div class=&quot;ic&quot;&gt;👀&lt;/div&gt;&lt;b&gt;2차 확인&lt;/b&gt;&lt;span&gt;AI 2개 답 비교&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;c&quot;&gt;&lt;div class=&quot;ic&quot;&gt;📄&lt;/div&gt;&lt;b&gt;리포트&lt;/b&gt;&lt;span&gt;분류 결과 계산&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;c&quot;&gt;&lt;div class=&quot;ic&quot;&gt;📏&lt;/div&gt;&lt;b&gt;품질 평가&lt;/b&gt;&lt;span&gt;서비스 전체 점검&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;c x&quot;&gt;&lt;i class=tag&gt;AI&lt;/i&gt;&lt;div class=&quot;ic&quot;&gt;🧩&lt;/div&gt;&lt;b&gt;개선 묶기&lt;/b&gt;&lt;span&gt;같은 불만끼리 묶기&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;c&quot;&gt;&lt;div class=&quot;ic&quot;&gt;💡&lt;/div&gt;&lt;b&gt;개선 후보&lt;/b&gt;&lt;span&gt;관리자에게&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;div class=&quot;lo&quot;&gt;
+&lt;div class=&quot;orc au&quot;&gt;&lt;h3&gt;자동 실행&lt;/h3&gt;&lt;div class=&quot;s&quot;&gt;오케스트레이터 없이 따로&lt;/div&gt;&lt;/div&gt;
+&lt;div class=&quot;pn au2&quot;&gt;
+&lt;div class=&quot;cc&quot;&gt;&lt;div class=&quot;ic&quot;&gt;🩺&lt;/div&gt;&lt;div&gt;&lt;b&gt;&lt;i&gt;3&lt;/i&gt;시스템 점검&lt;/b&gt;&lt;small&gt;5분마다&lt;/small&gt;&lt;p&gt;2번 연속 이상이면 관리자에게 메일&lt;/p&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class=&quot;cc&quot;&gt;&lt;div class=&quot;ic&quot;&gt;✉️&lt;/div&gt;&lt;div&gt;&lt;b&gt;&lt;i&gt;4&lt;/i&gt;추천 메일&lt;/b&gt;&lt;small&gt;매시간&lt;/small&gt;&lt;p&gt;첫 추천 · 미룬 메일 · 동의 안내&lt;/p&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;div class=&quot;cc am&quot;&gt;&lt;div class=&quot;ic&quot;&gt;🙋&lt;/div&gt;&lt;div&gt;&lt;b&gt;결정은 사람&lt;/b&gt;&lt;small&gt;관리자&lt;/small&gt;&lt;p&gt;개선 후보 채택 · 보류 · 반려&lt;/p&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;div class=&quot;foot&quot;&gt;&lt;div class=&quot;src&quot;&gt;근거 · lib/pipeline/orchestrator.ts · app/api/ingest · app/api/cron · lib/monitor · lib/mail · lib/admin/agent-view.ts (new 브랜치, 12/2) · 주기는 설계 기준&lt;/div&gt;&lt;div class=&quot;pg&quot;&gt;10&lt;/div&gt;&lt;/div&gt;
+&lt;/section&gt;
+&lt;/div&gt;
+&lt;script&gt;
+const slide=document.querySelector(&#x27;.slide&#x27;);
+function fit(){slide.style.transform=`scale(${Math.min(innerWidth/1600,innerHeight/900)*.96})`;}
+addEventListener(&#x27;resize&#x27;,fit);fit();
+&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+"></iframe>
+<iframe title="11쪽" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;ko&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;title&gt;배운 점&lt;/title&gt;
+&lt;link rel=&quot;stylesheet&quot; href=&quot;https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css&quot;&gt;
+&lt;style&gt;
+:root{
+  --teal:#2b8a7e; --teal-d:#1f6660; --teal-l:#e3f2ef; --teal-ll:#f2f9f7;
+  --ink:#1c2321; --ink2:#4a5652; --ink3:#7c8a86; --line:#dde5e2;
+  --bg:#ffffff; --page:#e9eeec;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--page);font-family:Pretendard,&quot;Pretendard Variable&quot;,-apple-system,&quot;Apple SD Gothic Neo&quot;,&quot;Malgun Gothic&quot;,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
+#stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.slide{position:absolute;width:1600px;height:900px;background:var(--bg);box-shadow:0 10px 40px rgba(20,40,35,.18);display:flex;transform-origin:center center}
+
+.side{width:372px;flex:none;padding:38px 0 60px 64px;display:flex;flex-direction:column}
+.side .bar{width:56px;height:6px;background:var(--teal);border-radius:4px;margin-bottom:14px}
+.side .en{font-size:20px;font-weight:700;color:var(--teal)}
+.side h1{font-size:60px;font-weight:800;letter-spacing:-.04em;line-height:1.12;margin-top:8px}
+.side h1 em{font-style:normal;color:var(--teal)}
+.side p{font-size:18px;line-height:1.55;color:var(--ink2);margin-top:12px;font-weight:500}
+.tm{flex:1;margin:24px 0 20px;background:linear-gradient(160deg,var(--teal-ll),var(--teal-l));border:1px solid #cfe7e1;border-radius:18px;padding:20px 22px;display:flex;flex-direction:column;min-height:0}
+.tm h3{font-size:17px;font-weight:800;color:var(--teal-d);margin-bottom:14px}
+.tm ol{list-style:none;flex:1;display:grid;grid-template-rows:1fr 1fr 1fr auto}
+.tm li{position:relative;padding-left:30px}
+.tm li::before{content:&quot;&quot;;position:absolute;left:0;top:4px;width:16px;height:16px;border-radius:50%;background:#fff;border:4px solid #9ccbc1}
+.tm li:not(:last-child)::after{content:&quot;&quot;;position:absolute;left:11px;top:28px;bottom:-4px;width:2px;background:#a9d3cb}
+.tm li:last-child::before{background:var(--teal);border-color:var(--teal)}
+.tm u{text-decoration:none;font-size:16px;font-weight:800;color:var(--teal)}
+.tm b{display:block;font-size:21px;font-weight:800;letter-spacing:-.03em;margin-top:1px}
+.tm span{display:block;font-size:15px;color:var(--ink2);margin-top:2px;line-height:1.4}
+.tm li:last-child b{color:var(--teal-d);font-size:25px}
+.say{flex:none;height:138px;border:1px solid var(--line);border-top:5px solid var(--teal);border-radius:16px;padding:0 22px;display:flex;flex-direction:column;justify-content:center;color:var(--ink2);font-size:17px;box-shadow:0 6px 22px rgba(20,60,50,.07)}
+.say b{font-size:23px;font-weight:800;color:var(--teal-d);line-height:1.36;margin-top:4px;letter-spacing:-.03em}
+
+.main{flex:1;min-width:0;padding:38px 64px 60px 26px;display:flex;flex-direction:column}
+.sh{flex:none;display:flex;align-items:center;gap:12px}
+.sh i{width:5px;height:24px;background:var(--teal)}
+.sh b{font-size:25px;font-weight:800;letter-spacing:-.03em;white-space:nowrap}
+.sh em{flex:1;height:1px;background:var(--line)}
+.sh .pill{background:var(--teal-l);color:var(--teal-d);font-size:14.5px;font-weight:700;padding:6px 15px;border-radius:999px}
+.ls{flex:1;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:max-content auto auto auto max-content;column-gap:14px;margin-top:16px;min-height:0}
+.ca{display:grid;grid-row:span 5;grid-template-rows:subgrid;border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 6px 22px rgba(20,60,50,.07);min-width:0}
+.hd{display:flex;align-items:center;gap:12px;padding:13px 20px 11px;border-bottom:1px solid #e8efec}
+.hd u{text-decoration:none;font-size:38px;font-weight:800;color:var(--teal);line-height:1;letter-spacing:-.04em}
+.hd b{font-size:25px;font-weight:800;letter-spacing:-.03em}
+.hd s{text-decoration:none;margin-left:auto;width:46px;height:46px;border-radius:50%;background:var(--teal-ll);display:flex;align-items:center;justify-content:center;font-size:24px}
+.fs{padding:13px 20px 12px;background:#f4f6f6}
+.bx{padding:30px 20px 8px}
+.ls h4{font-size:15px;font-weight:800;color:var(--d,#6d7b80);margin-bottom:6px}
+.fs p{font-size:17.5px;font-weight:600;line-height:1.42;letter-spacing:-.025em;word-break:keep-all;color:#3f4b48}
+.bx ul{list-style:none;display:flex;flex-direction:column;gap:18px}
+.bx li{position:relative;padding-left:15px;font-size:17.5px;line-height:1.38;letter-spacing:-.03em;color:var(--ink2);word-break:keep-all}
+.bx li::before{content:&quot;&quot;;position:absolute;left:1px;top:9px;width:6px;height:6px;border-radius:50%;background:var(--d)}
+.bx li b{color:var(--ink);font-weight:700}
+.bx.q{--d:#b9821c}.bx.f{--d:#2b8a7e;padding-top:0}
+.ok{margin:0 16px 13px;background:#fbf2df;border-radius:11px;padding:9px 14px;font-size:16.5px;font-weight:700;color:#8a5f0e;letter-spacing:-.03em;display:flex;gap:8px;align-items:center;white-space:nowrap}
+.ft{background:var(--teal-d);color:#fff;padding:13px 20px 17px}
+.ft h4{color:#bff0e5;font-size:14.5px;margin-bottom:2px}
+.ft b{display:block;font-size:24px;font-weight:800;letter-spacing:-.03em;line-height:1.3;white-space:nowrap}
+.ft span{display:block;font-size:15.5px;line-height:1.42;color:#d3ebe6;margin-top:4px;word-break:keep-all;letter-spacing:-.02em;min-height:0}
+.foot{position:absolute;left:0;right:0;bottom:0;height:44px;border-top:1px solid var(--line);padding:0 64px;display:flex;align-items:center;justify-content:space-between;font-size:13.5px;color:var(--ink3);background:#fff}
+.pg{background:var(--teal);color:#fff;font-weight:700;border-radius:6px;padding:3px 10px;font-size:14px}
+
+.fs p b{font-weight:800;color:var(--teal-d)}
+.tm{margin:18px 0 16px;padding:16px 22px}
+.tm h3{font-size:18px;line-height:1.35;margin-bottom:12px}
+.tm b{font-size:19px}
+.tm li:last-child b{font-size:23px}
+.say{height:126px}
+.tm li:first-child::before{border-color:#b5c0c5}
+.tm li:first-child u{color:#6d7b80}
+
+.fs,.bx,.bx.f{background:none;position:relative;padding:0 18px 0 48px}
+.fs{--d:#8a979c;padding-top:26px}
+.fs::before,.bx::before{content:&quot;&quot;;position:absolute;left:22px;top:3px;width:13px;height:13px;border-radius:50%;background:var(--d)}
+.fs::before{top:29px}
+.fs::after,.bx.q::after{content:&quot;&quot;;position:absolute;left:28px;top:22px;bottom:1px;width:2px;background:#d3e2de}
+.fs::after{top:48px}
+.ls .ca .fs h4,.ls .bx h4{color:var(--d);font-size:16px;line-height:19px;margin-bottom:6px}
+.fs&gt;b{display:block;font-size:22px;font-weight:700;letter-spacing:-.03em;line-height:1.35}
+.fs&gt;span{display:block;font-size:17px;color:var(--ink2);line-height:1.45;margin-top:4px;word-break:keep-all;letter-spacing:-.02em}
+.bx ul{gap:9px}
+.bx li{padding-left:0;font-size:17.5px}
+.bx li::before{display:none}
+
+@media print{@page{size:1600px 900px;margin:0}html,body{background:#fff}#stage{position:static;display:block}.slide{position:relative;transform:none!important;box-shadow:none}}
+.bx li.lim{color:#8a5f0e;font-size:16.5px}.bx li.lim b{color:#8a5f0e;margin-right:6px}
+&lt;/style&gt;
+&lt;style&gt;html,body{background:#fff!important}.slide{transform:none!important;box-shadow:none!important}#nav{display:none!important}.crt,.sh .pill{display:none!important}&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;div id=&quot;stage&quot;&gt;
+&lt;section class=&quot;slide&quot; data-label=&quot;배운 점&quot;&gt;
+&lt;div class=&quot;side&quot;&gt;&lt;div class=&quot;bar&quot;&gt;&lt;/div&gt;&lt;div class=&quot;en&quot;&gt;6 · Behind D : ON&lt;/div&gt;&lt;h1&gt;&lt;em&gt;막히면서&lt;/em&gt;&lt;br&gt;배웠어요&lt;/h1&gt;&lt;p&gt;처음 해 본 비전공자 팀이&lt;br&gt;D : ON을 만들기까지&lt;/p&gt;
+&lt;div class=&quot;tm&quot;&gt;&lt;h3&gt;git init도 모르던 팀이&lt;br&gt;실서비스까지&lt;/h3&gt;&lt;ol&gt;&lt;li&gt;&lt;u&gt;시작&lt;/u&gt;&lt;b&gt;아무것도 몰랐어요&lt;/b&gt;&lt;span&gt;git init도, md 파일도&lt;/span&gt;&lt;/li&gt;&lt;li&gt;&lt;u&gt;11/18&lt;/u&gt;&lt;b&gt;빈 화면&lt;/b&gt;&lt;span&gt;“연결 정상”만 떴어요&lt;/span&gt;&lt;/li&gt;&lt;li&gt;&lt;u&gt;11/27&lt;/u&gt;&lt;b&gt;시험 사이트&lt;/b&gt;&lt;span&gt;환경변수를 넣고 다시 배포&lt;/span&gt;&lt;/li&gt;&lt;li&gt;&lt;u&gt;12/3&lt;/u&gt;&lt;b&gt;실서비스 배포&lt;/b&gt;&lt;/li&gt;&lt;/ol&gt;&lt;/div&gt;
+&lt;div class=&quot;say&quot;&gt;코드는 AI가 도왔지만&lt;b&gt;무엇을 만들고 믿을지는&lt;br&gt;사람이 정했어요&lt;/b&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class=&quot;main&quot;&gt;
+&lt;div class=&quot;sh&quot;&gt;&lt;i&gt;&lt;/i&gt;&lt;b&gt;비전공자로서 배운 점&lt;/b&gt;&lt;em&gt;&lt;/em&gt;&lt;span class=&quot;pill&quot;&gt;수행 결과 및 개선 과정&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;ls&quot;&gt;&lt;div class=&quot;ca&quot;&gt;&lt;div class=&quot;hd&quot;&gt;&lt;u&gt;1&lt;/u&gt;&lt;b&gt;AI 활용&lt;/b&gt;&lt;s&gt;🤖&lt;/s&gt;&lt;/div&gt;&lt;div class=&quot;fs&quot;&gt;&lt;h4&gt;처음엔&lt;/h4&gt;&lt;b&gt;AI를 채팅으로만 썼어요&lt;/b&gt;&lt;span&gt;어떻게 지시하는지, 어떤 기능이 있는지 몰랐어요&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;bx q&quot;&gt;&lt;h4&gt;막힌 일&lt;/h4&gt;&lt;ul&gt;&lt;li&gt;AI를 믿고 진행하다 &lt;b&gt;원하지 않는 방향&lt;/b&gt;으로 감&lt;/li&gt;&lt;li&gt;AI가 쓴 &lt;b&gt;숫자&lt;/b&gt;와 실제 데이터가 달랐음&lt;/li&gt;&lt;li&gt;문서마다 적힌 &lt;b&gt;기준&lt;/b&gt;이 서로 달랐음&lt;/li&gt;&lt;/ul&gt;&lt;/div&gt;&lt;div class=&quot;bx f&quot;&gt;&lt;h4&gt;해결 방안&lt;/h4&gt;&lt;ul&gt;&lt;li&gt;&lt;b&gt;컨텍스트 엔지니어링&lt;/b&gt;: 목표, 규칙, 자료를 먼저 알려 줌&lt;/li&gt;&lt;li&gt;&lt;b&gt;Codex&lt;/b&gt;와 &lt;b&gt;Claude Code&lt;/b&gt;의 사용법을 익힘&lt;/li&gt;&lt;li&gt;&lt;b&gt;단계별 md 파일&lt;/b&gt;로 폴더를 나누고 작업 기록을 이어 감&lt;/li&gt;&lt;/ul&gt;&lt;/div&gt;&lt;div class=&quot;ft&quot;&gt;&lt;h4&gt;그래서 배웠어요&lt;/h4&gt;&lt;b&gt;알려 준 만큼 결과가 나와요&lt;/b&gt;&lt;span&gt;그리고 나온 결과는 직접 확인해야 해요&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;ca&quot;&gt;&lt;div class=&quot;hd&quot;&gt;&lt;u&gt;2&lt;/u&gt;&lt;b&gt;데이터 분석&lt;/b&gt;&lt;s&gt;📊&lt;/s&gt;&lt;/div&gt;&lt;div class=&quot;fs&quot;&gt;&lt;h4&gt;처음엔&lt;/h4&gt;&lt;b&gt;방대한 양의 데이터&lt;/b&gt;&lt;span&gt;살면서 처음 세우는 기준도요&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;bx q&quot;&gt;&lt;h4&gt;막힌 일&lt;/h4&gt;&lt;ul&gt;&lt;li&gt;매물이 적은 &lt;b&gt;층&lt;/b&gt;의 점수가 과하게 높음&lt;/li&gt;&lt;li&gt;&lt;b&gt;입지&lt;/b&gt; 점수가 실제 가치를 반영하지 못함&lt;/li&gt;&lt;li&gt;&lt;b&gt;건물 용도&lt;/b&gt;가 불확실한 매물이 많음&lt;/li&gt;&lt;/ul&gt;&lt;/div&gt;&lt;div class=&quot;bx f&quot;&gt;&lt;h4&gt;해결 방안&lt;/h4&gt;&lt;ul&gt;&lt;li&gt;적은 데이터는 &lt;b&gt;전체 평균&lt;/b&gt; 쪽으로 당김&lt;/li&gt;&lt;li&gt;실제 &lt;b&gt;임대료 차이&lt;/b&gt;로 만든 곡선으로 바꿈&lt;/li&gt;&lt;li&gt;“&lt;b&gt;확인 필요&lt;/b&gt;”로 표시하고 중앙값으로 채움&lt;/li&gt;&lt;li class=&quot;lim&quot;&gt;&lt;b&gt;한계&lt;/b&gt; 자료를 이해하는 것이 너무 어려웠음&lt;/li&gt;&lt;/ul&gt;&lt;/div&gt;&lt;div class=&quot;ft&quot;&gt;&lt;h4&gt;그래서 배웠어요&lt;/h4&gt;&lt;b&gt;설계보다 데이터 확인이 먼저예요&lt;/b&gt;&lt;span&gt;같은 동 같은 점수는 숫자를 보기 전엔 몰랐어요&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;ca&quot;&gt;&lt;div class=&quot;hd&quot;&gt;&lt;u&gt;3&lt;/u&gt;&lt;b&gt;배포&lt;/b&gt;&lt;s&gt;🚀&lt;/s&gt;&lt;/div&gt;&lt;div class=&quot;fs&quot;&gt;&lt;h4&gt;처음엔&lt;/h4&gt;&lt;b&gt;md 파일부터 몰랐어요&lt;/b&gt;&lt;span&gt;GitHub · Supabase · Vercel의 관계도요&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;bx q&quot;&gt;&lt;h4&gt;막힌 일&lt;/h4&gt;&lt;ul&gt;&lt;li&gt;DB, 배포 사이트 &lt;b&gt;개념&lt;/b&gt;을 이해하기 어려웠음&lt;/li&gt;&lt;li&gt;GitHub, Supabase, Vercel을 &lt;b&gt;연결&lt;/b&gt;하는 것부터 막힘&lt;/li&gt;&lt;li&gt;수정할 때마다 푸시해 &lt;b&gt;하루 배포 한도&lt;/b&gt;에 걸림&lt;/li&gt;&lt;/ul&gt;&lt;/div&gt;&lt;div class=&quot;bx f&quot;&gt;&lt;h4&gt;해결 방안&lt;/h4&gt;&lt;ul&gt;&lt;li&gt;&lt;b&gt;코드, 데이터, 화면&lt;/b&gt;으로 역할을 나눠 연결&lt;/li&gt;&lt;li&gt;예시 파일에는 &lt;b&gt;이름만&lt;/b&gt; 적고 키 값은 각자 넣음&lt;/li&gt;&lt;li&gt;&lt;b&gt;main만 배포&lt;/b&gt;하게 설정해 횟수를 아낌&lt;/li&gt;&lt;/ul&gt;&lt;/div&gt;&lt;div class=&quot;ft&quot;&gt;&lt;h4&gt;그래서 배웠어요&lt;/h4&gt;&lt;b&gt;개념을 알아야 연결이 보여요&lt;/b&gt;&lt;span&gt;코드, 데이터, 화면이 이어져야 서비스가 움직여요&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;div class=&quot;foot&quot;&gt;&lt;div&gt;근거 · 팀 경험 · 매물 검증 기록(11/13) · 매물 수집 프롬프트 · git 기록 · 작업 기록 progress.md · CLAUDE.md&lt;/div&gt;&lt;div class=&quot;pg&quot;&gt;11&lt;/div&gt;&lt;/div&gt;
+&lt;/section&gt;
+&lt;/div&gt;
+&lt;script&gt;
+const slide=document.querySelector(&#x27;.slide&#x27;);
+function fit(){slide.style.transform=`scale(${Math.min(innerWidth/1600,innerHeight/900)*.96})`;}
+addEventListener(&#x27;resize&#x27;,fit);fit();
+&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+"></iframe>
+</div>
+<div id="hud"><span id="no">1</span> / 11 · ← → 넘기기 · F 전체 화면</div>
+<script>
+const deck=document.getElementById('deck'),fr=[...deck.querySelectorAll('iframe')],no=document.getElementById('no');
+let cur=0;
+function fit(){const s=Math.min(innerWidth/1600,innerHeight/900);deck.style.transform=`translate(-50%,-50%) scale(${s})`;}
+function go(i){cur=Math.max(0,Math.min(fr.length-1,i));fr.forEach((f,k)=>f.classList.toggle('on',k===cur));no.textContent=cur+1;history.replaceState(null,'','#'+(cur+1));}
+addEventListener('resize',fit);
+addEventListener('keydown',e=>{
+  if(['ArrowRight','PageDown',' ','Enter'].includes(e.key)){e.preventDefault();go(cur+1)}
+  else if(['ArrowLeft','PageUp','Backspace'].includes(e.key)){e.preventDefault();go(cur-1)}
+  else if(e.key==='Home')go(0);else if(e.key==='End')go(fr.length-1);
+  else if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}
+});
+addEventListener('click',e=>{e.clientX<innerWidth/3?go(cur-1):go(cur+1)});
+fit();go((parseInt(location.hash.slice(1))||1)-1);
+</script>
+</body>
+</html>
