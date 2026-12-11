@@ -12,7 +12,8 @@
     "dummy": "node --env-file=.env.local scripts/dummy.ts",
     "connect": "node scripts/connect.mjs",
     "db": "node scripts/db.mjs",
-    "db:all": "node scripts/db.mjs && node scripts/db-all.mjs",
+    "db:all": "node scripts/db.mjs && node scripts/db-all.mjs && node scripts/db-dummy.mjs",
+    "db:dummy": "node scripts/db-dummy.mjs",
     "db:tags": "node scripts/db-tags.mjs",
     "test": "node --test \"tests/*.test.ts\""
   },
