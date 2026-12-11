@@ -108,11 +108,14 @@ CREATE TABLE IF NOT EXISTS "긴급" (
   "긴급번호" TEXT NOT NULL PRIMARY KEY DEFAULT (lower(hex(randomblob(16)))),
   "사례번호" TEXT NOT NULL REFERENCES "어르신" ("사례번호"),
   "기록번호" TEXT REFERENCES "방문기록" ("기록번호"), -- 어느 방문에서 나왔는지
-  "종류" TEXT NOT NULL, -- 긴급 10가지 중 하나. 여러 개면 쌍반점으로 나눠요
+  "종류" TEXT NOT NULL, -- 긴급 11가지 중 하나. 여러 개면 쌍반점으로 나눠요
   "내용" TEXT NOT NULL, -- 메모 원문
   "등록시각" TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
-  "처리결과" TEXT CHECK ("처리결과" IN ('종결', '서비스 중지', '계속+관찰 강화', '오분류')), -- 빈칸이면 아직 처리 전
+  "등록자" TEXT, -- 직접 등록한 전담복지사. 예: S-01. 생활지원사 메모에서 저절로 올라온 것은 빈칸
+  "처리결과" TEXT CHECK ("처리결과" IN ('종결', '서비스 중지', '계속+관찰 강화', '입원·사고 처리함', '오분류')), -- 빈칸이면 아직 처리 전
   "처리시각" TEXT,
+  "신고자" TEXT, -- 학대 의심 카드에서 [신고함]을 누른 사람. 빈칸이면 신고 기록 없음
+  "신고시각" TEXT,
   "서식13호" TEXT CHECK (json_valid("서식13호")), -- 특이사항 보고 초안
   "서식13호_확인" INTEGER NOT NULL DEFAULT 0 CHECK ("서식13호_확인" IN (0, 1)) -- 사람이 확인했으면 1
 );

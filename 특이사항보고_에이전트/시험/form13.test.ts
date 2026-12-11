@@ -166,7 +166,7 @@ test("정한 종류만 초안을 만든다", () => {
 // ---------- DB (진짜 D1 대신 같은 SQLite로 답하는 가짜 서버) ----------
 const { DatabaseSync } = await import("node:sqlite" as string);
 const schema = readFileSync(new URL("./시험용_표.sql", import.meta.url), "utf8");
-let db = new DatabaseSync(":memory:"), server: Server, asked = 0, aiDown = false, whileAsking = () => {};
+let db = new DatabaseSync(":memory:"), server: Server, asked = 0, aiDown = false, busy = 0, stuck = false, whileAsking = () => {};
 const saved = { ...process.env };
 before(async () => {
   server = createServer(async (req, res) => {
@@ -176,18 +176,20 @@ before(async () => {
     if (req.url?.includes("interactions")) {
       asked++;
       whileAsking();
+      if (busy-- > 0) return send(503, {});
       return aiDown ? send(400, {}) : send(200, { steps: [{ type: "model_output", content: [{ text: JSON.stringify(good049) }] }] });
     }
     const { sql, params } = JSON.parse(body);
+    if (stuck && sql.includes("AI사용")) return; // 횟수를 세는 DB가 답하지 않는 척
     try { send(200, { success: true, result: [{ success: true, results: db.prepare(sql).all(...params) }] }); } catch (e) { send(400, { success: false, errors: [String(e)] }); }
   });
   await new Promise<void>((ok) => server.listen(0, "127.0.0.1", ok));
   const url = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
   Object.assign(process.env, { CLOUDFLARE_API_BASE: url, CLOUDFLARE_ACCOUNT_ID: "a", CLOUDFLARE_D1_DATABASE_ID: "d", CLOUDFLARE_API_TOKEN: "t", GEMINI_API_KEY: "k", GEMINI_BASE_URL: url });
 });
-after(() => { server.close(); process.env = saved; });
+after(() => { server.closeAllConnections(); server.close(); process.env = saved; });
 beforeEach(() => {
-  asked = 0; aiDown = false; whileAsking = () => {};
+  asked = 0; aiDown = false; busy = 0; stuck = false; whileAsking = () => {};
   db = new DatabaseSync(":memory:");
   db.exec(schema);
   const e: Record<string, unknown> = { 사례번호: "E-049", 담당_생활지원사: "W-04", ...elder };
@@ -299,4 +301,36 @@ test("DB 설정이 없으면 503으로 알려 준다", async () => {
   delete process.env.CLOUDFLARE_API_TOKEN;
   await assert.rejects(makeForm13("u1"), fails(503));
   process.env.CLOUDFLARE_API_TOKEN = token;
+});
+
+// ---------- AI 사용 횟수 ----------
+const used = () => db.prepare(`SELECT "에이전트", "횟수" FROM "AI사용"`).all().map((r: object) => ({ ...r }));
+
+test("AI를 부르면 '특이사항 보고'로 센다. 저장된 초안을 다시 볼 때는 세지 않는다", async () => {
+  await makeForm13("u1");
+  await makeForm13("u1");
+  assert.deepEqual(used(), [{ 에이전트: "특이사항 보고", 횟수: 1 }]);
+});
+
+test("실패해서 다시 부른 것도 센다", async () => {
+  busy = 1;
+  assert.equal((await makeForm13("u1")).저장됨, true);
+  assert.deepEqual(used(), [{ 에이전트: "특이사항 보고", 횟수: 2 }]);
+});
+
+test("횟수를 세지 못해도 초안은 그대로 만든다", async () => {
+  db.exec(`DROP TABLE "AI사용"`);
+  assert.equal((await makeForm13("u1")).저장됨, true);
+});
+
+test("횟수를 세는 DB가 답하지 않아도 오래 기다리지 않는다", async () => {
+  stuck = true;
+  const began = Date.now();
+  assert.equal((await makeForm13("u1")).저장됨, true);
+  assert.ok(Date.now() - began < 5000);
+});
+
+test("사이트의 AI 연결을 쓰면 사이트가 세도록 여기서는 세지 않는다", async () => {
+  await makeForm13("u1", { runSql: async (sql: string, params: string[]) => db.prepare(sql).all(...params), ask: async () => good049 });
+  assert.deepEqual(used(), []);
 });

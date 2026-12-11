@@ -1,4 +1,4 @@
-// 진짜 DB의 가상 어르신과 진짜 AI로 초안을 만들어 봐요. DB는 읽기만 하고 저장하지 않아요.
+// 진짜 DB의 가상 어르신과 진짜 AI로 초안을 만들어 봐요. 초안은 DB에 저장하지 않고, AI를 부른 횟수만 적어요.
 // 이 폴더에서:  node --env-file=../음성_에이전트/.env.local 시험/돌려보기.ts E-049 "급격한 건강악화"
 import { collectCase, draftForm13, Form13Error } from "../사이트에_넣을_것/lib/form13.ts";
 

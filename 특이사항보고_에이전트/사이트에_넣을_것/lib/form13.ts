@@ -7,13 +7,14 @@
 // ========== 1. 설정 (바꿀 것은 여기에 모아 뒀어요) ==========
 
 const 설정: {
-  시도: string; 수행기관명: string; 앞_며칠: number; 물어볼것_최대: number;
+  시도: string; 수행기관명: string; 앞_며칠: number; 물어볼것_최대: number; 세는_이름: string;
   종류: Record<string, string[]>;
 } = {
   시도: "대구광역시",
   수행기관명: "",
   앞_며칠: 3, // 사고가 난 날과 그 앞 며칠의 기록을 볼지
   물어볼것_최대: 3,
+  세는_이름: "특이사항 보고", // 팀이 함께 쓰는 "AI사용" 표에 적을 이름
   // 초안을 만들 긴급 종류와 사고유형 후보. 종류를 더하려면 한 줄을 더해요
   종류: {
     "사고(부상·입원)": ["위기 예방(대응) 사례", "기타"],
@@ -252,12 +253,12 @@ export type Tools = {
 };
 
 /** 기본 연결: Cloudflare D1 */
-async function d1(sql: string, params: string[]) {
+async function d1(sql: string, params: string[], timeoutMs = 30_000) {
   const { CLOUDFLARE_ACCOUNT_ID: account, CLOUDFLARE_D1_DATABASE_ID: database, CLOUDFLARE_API_TOKEN: token, CLOUDFLARE_API_BASE: base } = process.env;
   if (!account || !database || !token) throw new Form13Error("DB가 연결돼 있지 않아요. .env.local을 확인해 주세요.", 503);
   const res = await fetch(`${base || "https://api.cloudflare.com/client/v4"}/accounts/${encodeURIComponent(account)}/d1/database/${encodeURIComponent(database)}/query`, {
     method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ sql, params }), signal: AbortSignal.timeout(30_000),
+    body: JSON.stringify({ sql, params }), signal: AbortSignal.timeout(timeoutMs),
   }).catch(() => null);
   const data = await res?.json().catch(() => null);
   if (!res?.ok || !data?.success || !data.result?.[0]?.success) {
@@ -267,6 +268,10 @@ async function d1(sql: string, params: string[]) {
   return (data.result[0].results ?? []) as Record<string, unknown>[];
 }
 
+/** AI를 한 번 불렀다고 "AI사용" 표에 적어요. 적지 못해도 초안은 그대로 만들어요. 날짜는 DB가 오후 5시(한도가 채워지는 때) 기준으로 넣어요. */
+const countAi = () => d1(`INSERT INTO "AI사용" ("에이전트") VALUES (?1) ON CONFLICT ("날짜", "에이전트") DO UPDATE SET "횟수" = "횟수" + 1`, [설정.세는_이름], 3000)
+  .catch(() => console.error("제13호: AI 사용 횟수를 세지 못했어요."));
+
 /** 기본 연결: 제미나이. 붐비거나 답이 이상하면 두 번 더 물어봐요 */
 async function gemini({ system, user }: { system: string; user: string }, schema: object): Promise<unknown> {
   const { GEMINI_API_KEY: key, GEMINI_MODEL: model, GEMINI_BASE_URL: base } = process.env;
@@ -274,6 +279,7 @@ async function gemini({ system, user }: { system: string; user: string }, schema
   let why = "";
   for (const wait of [0, 2000, 5000]) {
     if (wait) await new Promise((done) => setTimeout(done, wait));
+    const counted = countAi(); // 부르면서 횟수를 세요
     const res = await fetch(`${base || "https://generativelanguage.googleapis.com"}/v1beta/interactions`, {
       method: "POST", headers: { "x-goog-api-key": key, "Content-Type": "application/json", "Api-Revision": "2026-05-20" },
       body: JSON.stringify({
@@ -281,7 +287,7 @@ async function gemini({ system, user }: { system: string; user: string }, schema
         response_format: { type: "text", mime_type: "application/json", schema },
       }),
       signal: AbortSignal.timeout(30_000),
-    });
+    }).finally(() => counted);
     if (res.ok) {
       type Step = { type?: string; content?: { text?: string }[] };
       const steps: Step[] = (await res.json())?.steps ?? [];

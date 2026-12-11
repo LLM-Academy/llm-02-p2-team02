@@ -45,7 +45,7 @@ for (let n = 0; n < list.length; n++) {
     const { history, past } = await recentHistory(elder, v.일자);
     if (!history.length) throw new Error("지난 기록을 읽지 못했어요");
     const raw = await tagMemo(tags, { memo: v.메모, usual: elder.평소, history, visitDate: v.일자, method: "방문" }, {
-      key: process.env.GEMINI_API_KEY, model: process.env.GEMINI_MODEL, baseUrl: process.env.GEMINI_BASE_URL,
+      key: process.env.GEMINI_API_KEY, model: process.env.GEMINI_MODEL, baseUrl: process.env.GEMINI_BASE_URL, agent: "태깅",
     });
     const checked = validate(raw, v.메모, tags);
     const result = compareWithPast(checked.result, past, "방문", tags);
