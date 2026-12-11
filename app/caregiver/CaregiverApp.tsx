@@ -61,11 +61,12 @@ export default function CaregiverApp() {
   const speech = useSpeech();
   const recorder = useRecorder();
   const sp = LIVE ? recorder : { ...speech, sending: false, unsure: [] as string[] };
-  const today = getToday();
+  // 실제 날짜는 어르신 목록을 받은 뒤에 읽어요 (미리 만들어 둔 화면에 날짜가 굳지 않게)
+  const [today, setToday] = useState(DEMO_TODAY);
   const done = (x: Elder) => lastRecord(x)?.date === today.md;
 
   const load = () => (LIVE ? memoApi.listElders() : api.getElders())
-    .then((x) => { setElders(x); setLoadError(""); })
+    .then((x) => { if (LIVE) setToday(getToday()); setElders(x); setLoadError(""); })
     .catch((err) => setLoadError(LIVE && err instanceof Error ? err.message : "어르신 목록을 불러오지 못했어요. 인터넷 연결을 확인해 주세요."));
   useEffect(() => { load(); }, []);
   useEffect(() => { sp.stop(); window.scrollTo(0, 0); }, [scr]); // eslint-disable-line react-hooks/exhaustive-deps
