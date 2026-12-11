@@ -142,6 +142,7 @@ export default function SocialWorkerApp() {
 
   /* ---------- D. 상세 + F. 연계 추천 ---------- */
   const detail = (e: Elder) => {
+    const hasRecords = e.records.length > 0;
     const mx = db.today.find((m) => m.elderId === e.id), em = db.emergencies.find((z) => z.elderId === e.id && z.status !== "오분류");
     const topic = lowStreak(e) >= 1 ? "식사량" : "최근 기록", req = db.requests[`${e.id}|${topic}`];
     const causeKnown = Boolean(e.cause && e.cause !== "모르겠어요");
@@ -176,19 +177,23 @@ export default function SocialWorkerApp() {
       <div className="panel det">
         <div className="dhead"><span className="av">{e.id}</span><div><b>가상 어르신 {e.id}</b><span className="muted">{e.group}돌봄군 · 수성구 {e.dong} · 담당 생활지원사 {e.worker}</span></div>
           <div style={{ marginLeft: "auto", display: "flex", gap: 6, flexWrap: "wrap" }}>{em && <span className="badge attn">긴급 처리 중</span>}{mx && <span className="badge brand">오늘의 목록 {mx.rank}위</span>}</div></div>
-        <div className="dsec"><h4>최근 기록 <small>확인 전화를 줄이려고 먼저 한 화면에 보여 줘요</small></h4>
+        <div className="dsec"><h4>최근 기록 {hasRecords && <small>확인 전화를 줄이려고 먼저 한 화면에 보여 줘요</small>}</h4>
+          {hasRecords ? <>
           <div className="week">{e.records.slice(-4).map((r, i) => <div key={i} className={`${r.meal === "소량" ? "lo" : ""} ${r.date === DEMO_TODAY.md ? "new" : ""}`}>{r.date}<b>{r.meal ?? "—"}</b></div>)}</div>
           <div className="recs">{memos(e).slice().reverse().map((m, i) => <div key={i} className="memo"><b>{m.date} · 생활지원사 {e.worker}</b>{m.text}</div>)}</div>
-          <div className="alert"><small>미정 · 태그 구조 (신은혜 공유 기다림)</small>상태·변화한 점·체크해야 할 점 표시 자리</div></div>
-        <div className="dsec"><h4>원인 · 확인 요청</h4>{ask}</div>
+          <div className="alert"><small>미정 · 태그 구조 (신은혜 공유 기다림)</small>상태·변화한 점·체크해야 할 점 표시 자리</div>
+          </> : <div className="box record-state"><b>아직 기록이 없어요</b><span>첫 방문 기록이 들어오면 여기에 쌓여요.</span></div>}
+        </div>
+        {hasRecords && <div className="dsec"><h4>원인 · 확인 요청</h4>{ask}</div>}
         <div className="dsec"><h4>권장 다음 행동 <small>업무매뉴얼에 있는 행동만 · 고르는 건 전담복지사</small></h4>
           <div className="nexts">{NEXT_ACTIONS.map((n, i) => {
+            if (!hasRecords && n !== "방문 상담") return null;
             if (i === 0) return <button key={n} disabled={Boolean(reqDisabled)} onClick={() => setReqOpen(e.id)}>{n}{reqDisabled && <><br /><small>{reqDisabled}</small></>}</button>;
             if (i === 5) return <button key={n} className="go" onClick={() => { setShowF({ ...showF, [e.id]: true }); setTimeout(() => document.getElementById("fsec")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50); }}>{n} ▾</button>;
             const k = `${e.id}|${n}`, on = acts[k];
             return <button key={n} className={on ? "sel" : ""} onClick={() => setActs({ ...acts, [k]: !on })}>{on ? "✓ " : ""}{n}</button>;
           })}</div></div>
-        {fOpen && recommend(e, autoF && !showF[e.id])}
+        {hasRecords && fOpen && recommend(e, autoF && !showF[e.id])}
       </div>
     );
   };
@@ -285,14 +290,18 @@ export default function SocialWorkerApp() {
             <div className="panel">
               <div className="ph"><h3>기록 끊긴 분</h3><span className="muted">오늘의 목록과 따로</span></div>
               <div className="alert"><small>며칠부터 &ldquo;끊김&rdquo;인지 미정 (2단계)</small>데모 임시: 마지막 방문 회차(12/2) 뒤로 기록이 없는 분</div>
-              {gaps.length ? gaps.map((e) => (
+              {gaps.length ? gaps.map((e) => {
+                const last = lastRecord(e);
+                if (!last) return null;
+                return (
                 <button key={e.id} className={`gaprow ${sel === e.id ? "on" : ""}`} onClick={() => choose(e.id)}>
                   <span className="av">{e.id}</span>
                   <span><b>가상 어르신 {e.id}</b> <span className={`badge ${e.group === "중점" ? "brand" : "gray"}`}>{e.group}</span><br />
-                    <span className="muted">마지막 기록 {lastRecord(e).date} · 평소 {e.group === "중점" ? "주 방문2+전화1" : "주 전화2+방문1"}</span></span>
-                  <span className="d">{daysSince(lastRecord(e).date)}일째</span>
+                    <span className="muted">마지막 기록 {last.date} · 평소 {e.group === "중점" ? "주 방문2+전화1" : "주 전화2+방문1"}</span></span>
+                  <span className="d">{daysSince(last.date)}일째</span>
                 </button>
-              )) : <div className="box muted">평소 주기보다 오래 기록 없는 분이 없어요</div>}
+                );
+              }) : <div className="box muted">평소 주기보다 오래 기록 없는 분이 없어요</div>}
               <div className="muted">평소 주기 참고: 일반 주 전화2+방문1, 중점 주 방문2+전화1 (B 요구사항 v1)</div>
             </div>
           </div>

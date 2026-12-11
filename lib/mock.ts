@@ -76,8 +76,8 @@ const seedEmergencies = (): Emergency[] => [
 ];
 
 /* ---------- 계산 도우미 (화면에서도 써요) ---------- */
-export const lastRecord = (e: Elder) => e.records[e.records.length - 1];
-export const doneToday = (e: Elder) => lastRecord(e).date === DEMO_TODAY.md;
+export const lastRecord = (e: Elder) => e.records.at(-1);
+export const doneToday = (e: Elder) => lastRecord(e)?.date === DEMO_TODAY.md;
 export const memos = (e: Elder) => e.records.filter((r) => r.text);
 export const lowStreak = (e: Elder) => { let n = 0; for (let i = e.records.length - 1; i >= 0 && e.records[i].meal === "소량"; i--) n++; return n; };
 export const usualMeal = (e: Elder) => {
@@ -85,8 +85,15 @@ export const usualMeal = (e: Elder) => {
   e.records.forEach((r) => { if (r.meal && r.meal !== "소량") c[r.meal] = (c[r.meal] || 0) + 1; });
   return Object.keys(c).sort((a, b) => c[b] - c[a])[0] || null;
 };
-export const gapElders = (elders: Elder[]) =>
-  elders.filter((e) => daysSince(lastRecord(e).date) > daysSince(LAST_ROUND)).sort((a, b) => daysSince(lastRecord(b).date) - daysSince(lastRecord(a).date));
+export const gapElders = (elders: Elder[]) => {
+  const cutoff = daysSince(LAST_ROUND);
+  return elders.flatMap((elder) => {
+    const record = lastRecord(elder);
+    if (!record) return [];
+    const days = daysSince(record.date);
+    return days > cutoff ? [{ elder, record, days }] : [];
+  }).sort((a, b) => b.days - a.days).map(({ elder }) => elder);
+};
 
 // 오늘의 목록: 매일 아침 한 번 만들고 하루 동안 고정 (B 요구사항 B). 데모 임시 신호 = 최근 식사량 "소량"
 function buildToday(elders: Elder[]): TodayItem[] {

@@ -125,10 +125,11 @@ export default function CaregiverApp() {
           {elders.length === 0 && <div className="field"><b>아직 담당 어르신이 없어요</b><div className="muted">배정이 끝나면 이 목록에 보여요.</div></div>}
           {elders.map((x) => {
             const d = doneToday(x);
+            const last = lastRecord(x);
             return (
               <button key={x.id} className={`row ${d ? "done" : ""}`} onClick={() => pick(x.id)}>
                 <span className="av">{x.id}</span>
-                <span className="tx"><span className="nm">가상 어르신 {x.id}</span><span className="muted">{lastRecord(x).date} 기록 · 식사 {lastRecord(x).meal ?? "—"}</span></span>
+                <span className="tx"><span className="nm">가상 어르신 {x.id}</span><span className="muted">{last ? `${last.date} 기록 · 식사 ${last.meal ?? "—"}` : "아직 기록이 없어요"}</span></span>
                 {d ? <span className="badge ok">✓ 오늘</span> : <span className="go">기록 <IconGo /></span>}
               </button>
             );
@@ -146,7 +147,11 @@ export default function CaregiverApp() {
       {appbar(`가상 어르신 ${e.id}`, () => setScr("list"))}
       {prog(0)}
       <div className="body">
-        <div className="alert"><small>방문 전 알림 · 예시 · 어느 화면에 둘지 미정 (5-4)</small><b>{e.lastNote}</b></div>
+        {e.records.length ? (
+          <div className="alert"><small>방문 전 알림 · 예시 · 어느 화면에 둘지 미정 (5-4)</small><b>{e.lastNote}</b></div>
+        ) : (
+          <div className="box record-state first-visit"><b>첫 방문 기록이에요</b><span>오늘 기록부터 차곡차곡 남아요.</span></div>
+        )}
         <div className="prompt">방문을 마쳤으면 오늘 본 것을 {sp.supported ? "말하거나 " : ""}적어 주세요</div>
         {micBig(memo, setMemo)}
         <div className="srmsg" role="status">{failMsg || sp.error}</div>
