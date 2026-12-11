@@ -26,3 +26,36 @@ export const IconWarn = () => (
 export const IconInbox = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 13l2.5-8h13L21 13v6H3z" /><path d="M3 13h5l1.5 2.5h5L16 13h5" /></svg>
 );
+
+/* ---- 전담복지사 대시보드 메뉴·요약 카드 (12/11) ---- */
+const line = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+export const IconGrid = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" {...line} aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5" /><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" /><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" /><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" /></svg>
+);
+export const IconCalendar = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" {...line} aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5" /><path d="M4 10h16M9 3v4M15 3v4" /></svg>
+);
+export const IconReport = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" {...line} aria-hidden="true"><path d="M6 3h9l4 4v14H6z" /><path d="M15 3v4h4M9 13h6M9 17h4" /></svg>
+);
+export const IconPhone = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" {...line} aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2.5" /><path d="M11 17.5h2" /></svg>
+);
+export const IconHome = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" {...line} aria-hidden="true"><path d="M4 11l8-7 8 7M6.5 9.5V20h11V9.5" /></svg>
+);
+export const IconReset = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" {...line} aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5" /></svg>
+);
+export const IconList = () => (
+  <svg width="22" height="22" viewBox="0 0 24 24" {...line} aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11" /><circle cx="4.5" cy="6" r="1" /><circle cx="4.5" cy="12" r="1" /><circle cx="4.5" cy="18" r="1" /></svg>
+);
+export const IconClock = () => (
+  <svg width="22" height="22" viewBox="0 0 24 24" {...line} aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></svg>
+);
+export const IconSend = () => (
+  <svg width="22" height="22" viewBox="0 0 24 24" {...line} aria-hidden="true"><path d="M21 3L10 14M21 3l-7 18-4-7-7-4z" /></svg>
+);
+export const IconRooms = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" {...line} aria-hidden="true"><path d="M3 11l5-4.5 5 4.5M4.5 10v9.5h7V10M13 11.5l4-3.5 4 3.5M14 10.8V19.5h6v-8.7" /><path d="M7 19.5v-4h2v4M16 19.5v-3h2v3" /></svg>
+);

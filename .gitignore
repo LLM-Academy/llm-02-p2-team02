@@ -32,6 +32,10 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
+
+# 음성 에이전트가 DB 없이 저장한 기록 (내 컴퓨터에만)
+/records/
 
 # vercel
 .vercel

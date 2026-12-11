@@ -14,11 +14,11 @@
    -------------------------------------------------------------------------- */
 :root {
   /* 주색: 신뢰감 있는 파랑 — 주 버튼, 선택됨, 링크, 순위 번호 */
-  --brand-50: #EEF3FF;   /* "이유 한 줄" 바탕, 선택된 줄, 역할 배지 */
-  --brand-100: #DCE6FF;  /* 초점 테두리, 옅은 강조 */
-  --brand-500: #2F64F0;  /* 기본 (흰 바탕 대비 5.0:1) */
-  --brand-600: #2251D6;  /* 눌렀을 때·마우스 올렸을 때 */
-  --brand-700: #1A3FA8;  /* 연한 바탕 위 글자 */
+  --brand-50: #F2ECFC;   /* "이유 한 줄" 바탕, 선택된 줄, 역할 배지 */
+  --brand-100: #E2D6F7;  /* 초점 테두리, 옅은 강조 */
+  --brand-500: #6B3FC4;  /* 기본 보라 (흰 바탕 대비 약 6.7:1, 직접 계산) · 12/11 파랑 #2F64F0에서 바꿈 */
+  --brand-600: #5A31AE;  /* 눌렀을 때·마우스 올렸을 때 */
+  --brand-700: #47268C;  /* 연한 바탕 위 글자 */
 
   /* 보조색: 청록 — 완료·저장·결정함 "상태" (버튼은 파랑) */
   --ok-50: #E4F7F1;
@@ -40,7 +40,7 @@
   --faint: #8A94A6;      /* 아주 옅은 글자 (꼭 읽어야 하는 글에는 쓰지 않음) */
   --line: #E3E8F0;       /* 구분선, 카드 테두리 */
   --line-strong: #CBD3DF;/* 버튼·입력칸 테두리 */
-  --bg: #F3F6FB;         /* 페이지 바탕 */
+  --bg: #F5F4F9;         /* 페이지 바탕 */
   --surface: #FFFFFF;    /* 카드 바탕 */
   --navy: #14213D;       /* 그림자 색 기준 */
 
@@ -107,7 +107,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   width: 30px; height: 30px; border-radius: 9px; flex: none;
   background: linear-gradient(135deg, var(--brand-500), #4F86FF);
   display: grid; place-items: center;
-  box-shadow: 0 2px 6px rgba(47,100,240,.3);
+  box-shadow: 0 2px 6px rgba(107,63,196,.3);
 }
 .name-slot { /* 서비스 이름이 정해지면 이 클래스를 빼고 이름을 넣어요 */
   border: 1.5px dashed var(--todo-600); background: var(--todo-50); color: var(--todo-600);

@@ -75,6 +75,14 @@ const seedEmergencies = (): Emergency[] => [
   { id: "em-1", elderId: "D", type: "사고(부상·입원)", at: `${DEMO_TODAY.md} 10:42`, text: "화장실에서 넘어지셔서 119 불렀어요", status: null, decidedAt: "", form13: null, checked: false, isNew: false, assumed: true },
 ];
 
+/* ---------- 프로필 캐릭터 (public/avatars/*.webp — 사용자가 보낸 그림을 한 명씩 자름, 12/11) ----------
+   가상 캐릭터예요. 할머니 10 · 할아버지 20. 어르신별 배정(성별 포함)은 시연용 임시값이라 더미데이터(해나)와 맞춰야 해요. */
+const AVATARS: Record<string, string> = {
+  A: "grandma-01", B: "grandpa-01", C: "grandma-02", D: "grandpa-04",
+  E: "grandma-05", F: "grandpa-02", G: "grandma-07", H: "grandpa-06",
+};
+export const avatarOf = (id: string) => `/avatars/${AVATARS[id] ?? (id.charCodeAt(0) % 2 ? "grandma-10" : "grandpa-10")}.webp`;
+
 /* ---------- 계산 도우미 (화면에서도 써요) ---------- */
 export const lastRecord = (e: Elder) => e.records.at(-1);
 export const doneToday = (e: Elder) => lastRecord(e)?.date === DEMO_TODAY.md;

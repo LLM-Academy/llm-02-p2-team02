@@ -1,0 +1,80 @@
+/* 동네 한눈에 (12/11 · UI·UX 권혜림) — TownRooms.tsx 전용 */
+.town { display: flex; flex-direction: column; gap: 12px; overflow: hidden; }
+.town .ph { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.town .ph h3 { margin: 0; }
+
+/* 위쪽 요약 */
+.tr-sum { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 18px; padding: 10px 14px; background: var(--brand-50); border-radius: 12px; font-size: 14px; color: var(--sub); }
+.tr-sum b { font-size: 20px; color: var(--brand-700); margin-right: 2px; }
+.tr-sum small { margin-left: auto; font-size: 12px; }
+
+/* 동 목록: 방 문 카드 */
+.tr-doors { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; overflow: auto; min-height: 0; padding: 2px; }
+.tr-door { display: flex; flex-direction: column; text-align: left; padding: 0; border: 2px solid var(--line, #E6E2F0); border-radius: 18px; background: #fff; overflow: hidden; cursor: pointer; box-shadow: 0 2px 12px rgba(40, 20, 90, .06); transition: transform .15s, box-shadow .15s, border-color .15s; font: inherit; color: inherit; }
+.tr-door:hover, .tr-door:focus-visible { transform: translateY(-2px); border-color: var(--brand-500); box-shadow: 0 8px 22px rgba(107, 63, 196, .16); }
+.tr-door.has-em { border-color: #F2B8C0; }
+.tr-mini { position: relative; height: 150px; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 18px; }
+.tr-roof { position: absolute; top: 0; left: 0; right: 0; height: 14px; background: repeating-linear-gradient(90deg, var(--brand-500) 0 22px, #8F63E8 22px 44px); }
+.tr-faces { display: flex; align-items: flex-end; }
+.tr-faces img { width: 56px; height: 56px; border-radius: 50%; border: 3px solid #fff; margin-left: -12px; box-shadow: 0 3px 8px rgba(60, 30, 20, .15); }
+.tr-faces img:first-child { margin-left: 0; }
+.tr-faces img.em { border-color: var(--attn-500); animation: tr-blink 1.6s ease-in-out infinite; }
+.tr-faces i { font-style: normal; font-weight: 800; font-size: 14px; margin-left: 6px; color: var(--sub); }
+.tr-emdot { position: absolute; top: 24px; right: 12px; background: var(--attn-500); color: #fff; font-size: 12.5px; font-weight: 800; padding: 3px 10px; border-radius: 999px; animation: tr-blink-bg 1.6s ease-in-out infinite; }
+.tr-dinfo { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; padding: 12px 16px 14px; }
+.tr-dinfo > b { font-size: 18px; }
+.tr-cnt { font-size: 14px; color: var(--sub); align-self: center; }
+.tr-cnt b { font-size: 22px; color: var(--ink); }
+.tr-chips { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12.5px; }
+.tr-enter { grid-column: 1 / -1; font-weight: 800; font-size: 13.5px; color: var(--brand-600); }
+
+/* 방 안 */
+.tr-rh h3 { font-size: 18px; }
+.tr-switch { margin-left: auto; display: flex; gap: 4px; background: var(--bg); padding: 4px; border-radius: 12px; }
+.tr-switch button { border: 0; background: none; padding: 6px 12px; border-radius: 9px; font: inherit; font-size: 13px; font-weight: 700; color: var(--sub); cursor: pointer; }
+.tr-switch button.on { background: #fff; color: var(--brand-600); box-shadow: 0 1px 4px rgba(40, 20, 90, .1); }
+.tr-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; font-size: 12.5px; }
+.tr-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.tr-legend .lg { width: 14px; height: 14px; border-radius: 50%; border: 3px solid; }
+.lg.em { border-color: var(--attn-500); } .lg.td { border-color: var(--brand-500); } .lg.pl { border-color: #fff; box-shadow: 0 0 0 1px #CFC8DF; }
+
+/* 방 그림은 남는 공간 안에서 16:9를 지키며 가장 크게 */
+.tr-stage { height: 62vh; min-height: 0; container-type: size; display: flex; align-items: center; justify-content: center; }
+.tr-room { position: relative; width: min(100cqw, 100cqh * 16 / 9); aspect-ratio: 16 / 9; border-radius: 18px; overflow: hidden; container-type: inline-size; box-shadow: inset 0 0 0 1px rgba(90, 60, 30, .08); }
+.tr-art { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+.tr-who { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: .3cqw; border: 0; background: none; padding: 0; cursor: pointer; font: inherit; color: inherit; width: 14cqw; }
+.tr-av { width: 7.6cqw; height: 7.6cqw; border-radius: 50%; border: .35cqw solid #fff; box-shadow: 0 .4cqw 1cqw rgba(60, 30, 20, .22); transition: transform .15s; }
+.tr-who:hover .tr-av, .tr-who:focus-visible .tr-av { transform: scale(1.08); }
+.tr-who:focus-visible { outline: 3px solid var(--brand-500); outline-offset: 4px; border-radius: 12px; }
+.tr-who.td .tr-av { border-color: var(--brand-500); }
+.tr-who.em .tr-av { border-color: var(--attn-500); animation: tr-blink 1.6s ease-in-out infinite; }
+.tr-name { display: inline-flex; align-items: center; gap: .3cqw; background: rgba(255, 255, 255, .94); border-radius: 999px; padding: .2cqw .8cqw; font-size: max(11px, .95cqw); white-space: nowrap; box-shadow: 0 .15cqw .5cqw rgba(60, 30, 20, .12); }
+.tr-name i { font-style: normal; font-size: .85em; font-weight: 800; color: var(--brand-700); background: var(--brand-50); border-radius: 999px; padding: 0 .45cqw; }
+.tr-last { font-size: max(10px, .78cqw); color: #6B5646; background: rgba(255, 255, 255, .75); border-radius: 999px; padding: 0 .6cqw; white-space: nowrap; }
+.tr-tags { display: flex; gap: .3cqw; min-height: 1.4cqw; }
+.tg { font-size: max(10px, .8cqw); font-weight: 800; color: #fff; border-radius: 999px; padding: .1cqw .6cqw; white-space: nowrap; }
+.tg.em { background: var(--attn-500); animation: tr-blink-bg 1.6s ease-in-out infinite; }
+.tg.td { background: var(--brand-500); }
+.tr-rest { font-size: 13px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+/* 깜빡임: 1.6초에 한 번 · 움직임 줄이기를 켜면 멈춰요 */
+@keyframes tr-blink { 0%, 100% { box-shadow: 0 0 0 .35cqw rgba(229, 72, 77, .35); } 50% { box-shadow: 0 0 0 0 rgba(229, 72, 77, 0); } }
+@keyframes tr-blink-bg { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .tr-who.em .tr-av, .tg.em, .tr-faces img.em, .tr-emdot { animation: none; } }
+
+/* 한 화면 맞춤일 때: 방 그림이 남는 높이를 다 써요 */
+@media (min-width: 1101px) and (min-height: 600px) {
+  .town { height: 100%; }
+  .tr-stage { height: auto; flex: 1 1 0; }
+}
+@media (max-width: 640px) { .tr-switch { margin-left: 0; } .tr-sum small { margin-left: 0; } }
+/* 동 카드 조금 크게 */
+.tr-doors { grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); align-content: start; }
+.tr-mini { height: 200px; padding-bottom: 26px; }
+.tr-faces img { width: 70px; height: 70px; margin-left: -14px; }
+/* 좁은 화면(휴대폰·태블릿 세로): 방 그림을 760px로 두고 옆으로 밀어서 봐요 */
+@media (max-width: 820px) {
+  .tr-stage { height: auto; container-type: normal; display: block; overflow-x: auto; padding-bottom: 6px; }
+  .tr-room { width: 760px; }
+}

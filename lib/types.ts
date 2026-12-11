@@ -14,6 +14,8 @@ export type VisitRecord = {
 /** 가상 어르신 (실제 개인정보 아님) */
 export type Elder = {
   id: string;
+  name?: string; // 가명 (재훈 음성 에이전트 연결 때만 와요)
+  samples?: { label: string; text: string }[]; // 견본 메모 (재훈 data/E-001.json)
   worker: string; // 담당 생활지원사 (가상)
   group: CareGroup;
   dong: string; // 행정동
