@@ -4,7 +4,7 @@
 // 데이터는 모두 가상이에요. 방 그림은 이 파일의 SVG로 직접 그렸어요.
 import Image from "next/image";
 import "./town.css";
-import { avatarOf, lastRecord } from "@/lib/mock";
+import { avatarOf, lastRecord, nameOf } from "@/lib/mock";
 import type { Elder, Emergency, TodayItem } from "@/lib/types";
 
 type Props = {
@@ -115,20 +115,20 @@ export default function TownRooms({ elders, emergencies, today, room, onRoom: se
             const em = emOpen(e.id), rk = rankOf(e.id), last = lastRecord(e);
             return (
               <button key={e.id} className={`tr-who ${em ? "em" : rk ? "td" : ""}`} style={{ left: `${x / 16}%`, top: `${y / 9}%` }}
-                onClick={() => onChoose(e.id, e.dong)} aria-label={`가상 어르신 ${e.id}${em ? " · 긴급 처리 전" : ""}${rk ? ` · 오늘의 목록 ${rk}위` : ""} · 상세 보기`}>
+                onClick={() => onChoose(e.id, e.dong)} aria-label={`${nameOf(e.id)}${em ? " · 긴급 처리 전" : ""}${rk ? ` · 오늘의 목록 ${rk}위` : ""} · 상세 보기`}>
                 <span className="tr-tags">
                   {em && <span className="tg em">긴급</span>}
                   {rk && <span className="tg td">오늘 {rk}위</span>}
                 </span>
                 <Image className="tr-av" src={avatarOf(e.id)} alt="" width={120} height={120} unoptimized />
-                <span className="tr-name"><b>가상 어르신 {e.id}</b>{e.group === "중점" && <i>중점</i>}</span>
+                <span className="tr-name"><b>{nameOf(e.id)}</b>{e.group === "중점" && <i>중점</i>}</span>
                 <span className="tr-last">{last ? `기록 ${last.date}` : "기록 없음"} · 생활지원사 {e.worker}</span>
               </button>
             );
           })}
         </div>
       </div>
-      {rest.length > 0 && <div className="muted tr-rest">방이 꽉 차서 아래에 따로 보여요: {rest.map((e) => <button key={e.id} className="link" onClick={() => onChoose(e.id, e.dong)}>가상 어르신 {e.id}</button>)}</div>}
+      {rest.length > 0 && <div className="muted tr-rest">방이 꽉 차서 아래에 따로 보여요: {rest.map((e) => <button key={e.id} className="link" onClick={() => onChoose(e.id, e.dong)}>{nameOf(e.id)}</button>)}</div>}
     </div>
   );
 }

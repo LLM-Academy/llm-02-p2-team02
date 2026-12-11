@@ -4,7 +4,7 @@
 // - 주소와 데이터 모양은 docs/API_계약_초안.md (제안)를 따라요. 에이전트 팀과 합의하면 같이 고쳐요.
 // - API 키 같은 비밀 값은 여기에 넣지 않아요 (공개 저장소). 서버 쪽 app/api/... 에서만 써요.
 import * as mock from "./mock";
-import type { CheckRequest, Dashboard, Elder, EmergencyStatus, Feedback, Form13, MemoResult, SaveRecordInput } from "./types";
+import type { CheckRequest, RegisterInput, Dashboard, Elder, EmergencyStatus, Feedback, Form13, MemoResult, SaveRecordInput } from "./types";
 
 export const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK !== "false";
 
@@ -72,6 +72,35 @@ export async function sendCheckRequest(req: CheckRequest): Promise<Dashboard> {
   return getDashboard();
 }
 
+/** 학대 의심 카드 [신고함]: 누가·언제 남겨요 (다시 누르면 지움) */
+export async function reportEmergency(id: string): Promise<Dashboard> {
+  if (USE_MOCK) return mock.mockReport(id);
+  await post(`/api/emergencies/${id}/report`, {});
+  return getDashboard();
+}
+/** 소식 칸 [재개]: 서비스중으로 */
+export async function resumeService(elderId: string): Promise<Dashboard> {
+  if (USE_MOCK) return mock.mockResume(elderId);
+  await post(`/api/elders/${elderId}/resume`, {});
+  return getDashboard();
+}
+/** 연락 안 됨 줄 처리 (null = 되돌리기) */
+export async function settleNoContact(elderId: string, action: "확인함" | "연락 두절" | null): Promise<Dashboard> {
+  if (USE_MOCK) return action ? mock.mockNoContact(elderId, action) : mock.mockNoContactUndo(elderId);
+  await post(`/api/no-contact/${elderId}`, { action });
+  return getDashboard();
+}
+/** [긴급 직접 등록] / 상세의 [긴급으로 올리기] */
+export async function registerEmergency(input: RegisterInput): Promise<Dashboard> {
+  if (USE_MOCK) return mock.mockRegister(input);
+  await post("/api/emergencies", input);
+  return getDashboard();
+}
+/** 시연용: 생활지원사가 긴급 메모를 저장한 장면 (예시 모드에서만) */
+export async function simulateUrgent(): Promise<Dashboard> {
+  await wait(200);
+  return mock.mockSimulateUrgent();
+}
 /** 시연용: 처음 상태로 */
 export async function resetDemo(): Promise<Dashboard> {
   return mock.mockReset();

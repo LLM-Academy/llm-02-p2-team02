@@ -78,3 +78,6 @@
   .tr-stage { height: auto; container-type: normal; display: block; overflow-x: auto; padding-bottom: 6px; }
   .tr-room { width: 760px; }
 }
+
+/* 12/15 달서구 23개 동: 동이 많아도 방 문 카드가 납작해지지 않고, 넘치면 스크롤해요 */
+.tr-doors { grid-auto-rows: max-content; }

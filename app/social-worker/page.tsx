@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
+import { SERVICE } from "@/lib/brand";
 import SocialWorkerApp from "./SocialWorkerApp";
 
-export const metadata: Metadata = { title: "전담복지사 · [서비스 이름]" };
+export const metadata: Metadata = { title: `전담복지사 · ${SERVICE.name}` };
 
 // 전담복지사 페이지 (주소: /social-worker) — PC 화면이 기본이에요.
 // 정채은(B) 요구사항 버전 1 (12/10) 기준: 맨 위 긴급 칸 · 오늘의 목록 · 기록 끊긴 분 · 어르신 상세 · 연계 추천 · 사례 일정 · 제13호 초안

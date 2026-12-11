@@ -109,7 +109,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
   display: grid; place-items: center;
   box-shadow: 0 2px 6px rgba(107,63,196,.3);
 }
-.name-slot { /* 서비스 이름이 정해지면 이 클래스를 빼고 이름을 넣어요 */
+/* 서비스 이름 "연심" (임시 · lib/brand.ts) */
+.svc-name { font-weight: 800; font-size: 17px; letter-spacing: .04em; color: var(--ink); white-space: nowrap; }
+.name-slot { /* (이름 정하기 전 빈자리 · 지금은 안 써요) */
   border: 1.5px dashed var(--todo-600); background: var(--todo-50); color: var(--todo-600);
   border-radius: var(--r-sm); padding: 1px 8px; font-weight: 700; font-size: 13.5px; white-space: nowrap;
 }
