@@ -29,6 +29,10 @@ const 모름 = "모르겠어요";
 const 빈긴급: 긴급추가 = { 발생_시각: "", 발견_시각: "", 최초_발견자: "", 장소: "" };
 const plus1h = () => { const d = new Date(Date.now() + 3600_000); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`; };
 const LIVE = memoApi.LIVE;
+/** 시연에서 로그인한 생활지원사 (가상). 해나 달서구 더미데이터는 생활지원사 1명이 어르신 15명을 맡아요 */
+const DEMO_WORKER = "W-01";
+/** 화면에 쓰는 어르신 이름: 가명이 있으면 "배끝분 어르신", 없으면 "가상 어르신 E-001" */
+const label = (x: Elder) => (x.name ? `${x.name} 어르신` : `가상 어르신 ${x.id}`);
 /** 오늘: 진짜 연결이면 실제 날짜, 시연이면 가상 날짜 (12/11) */
 const getToday = () => {
   if (!LIVE) return DEMO_TODAY;
@@ -65,7 +69,7 @@ export default function CaregiverApp() {
   const [today, setToday] = useState(DEMO_TODAY);
   const done = (x: Elder) => lastRecord(x)?.date === today.md;
 
-  const load = () => (LIVE ? memoApi.listElders() : api.getElders())
+  const load = () => (LIVE ? memoApi.listElders() : api.getElders().then((all) => all.filter((x) => x.worker === DEMO_WORKER)))
     .then((x) => { if (LIVE) setToday(getToday()); setElders(x); setLoadError(""); })
     .catch((err) => setLoadError(LIVE && err instanceof Error ? err.message : "어르신 목록을 불러오지 못했어요. 인터넷 연결을 확인해 주세요."));
   useEffect(() => { load(); }, []);
@@ -229,7 +233,7 @@ export default function CaregiverApp() {
             <div className="h">어르신을 골라<br />오늘 기록을 남겨요</div>
             <div className="p"><span>오늘 기록</span><span>{n} / {elders.length}명</span></div>
             <div className="pb"><i style={{ width: `${(n / elders.length) * 100}%` }} /></div>
-            <div className="src">{LIVE ? "가상 어르신 · 재훈 음성 에이전트 DB/견본" : `데모는 ${elders.length}명`} · 실제는 평균 약 15명 (사업안내 76·78쪽)</div>
+            <div className="src">{LIVE ? "가상 어르신 · 재훈 음성 에이전트 DB/견본" : `가상 생활지원사 ${DEMO_WORKER} 담당 ${elders.length}명 (해나 달서구 더미데이터)`} · 실제는 평균 약 15명 (사업안내 76·78쪽)</div>
           </div>
           <div className="lab" style={{ margin: "4px 2px -4px" }}>담당 어르신</div>
           {elders.length === 0 && <div className="field"><b>아직 담당 어르신이 없어요</b><div className="muted">배정이 끝나면 이 목록에 보여요.</div></div>}
@@ -253,7 +257,7 @@ export default function CaregiverApp() {
   /* ---------- 2. 방식 + 메모 (또는 못 만났어요) ---------- */
   if (scr === "record") return (
     <div className="cg-shell">
-      {appbar(`가상 어르신 ${e.id}`, () => setScr("list"))}
+      {appbar(label(e), () => setScr("list"))}
       {prog(0)}
       <div className="body">
         {againAt[e.id] && <div className="again-box"><b>{againAt[e.id]}쯤 다시 연락해 주세요</b><span>지난번에 못 만났어요. 이번 결과도 따로 기록돼요.</span></div>}
@@ -343,7 +347,7 @@ export default function CaregiverApp() {
   /* ---------- 정리 중 ---------- */
   if (scr === "loading") return (
     <div className="cg-shell">
-      {appbar(`가상 어르신 ${e.id}`)}
+      {appbar(label(e))}
       {prog(0)}
       <div className="body"><div className="loading"><div className="spin" />
         <b>AI가 메모를 정리하고 있어요</b>
@@ -357,7 +361,7 @@ export default function CaregiverApp() {
   const rs = e.records.slice(-4), st = lowStreak(e);
   return (
     <div className="cg-shell">
-      {appbar(`어르신 ${e.id} · 기록`, () => setScr("list"))}
+      {appbar(`${label(e)} · 기록`, () => setScr("list"))}
       <div className="body tint">
         {saved?.missed ? (
           <div className="again-box"><b>못 만났어요 · {saved.missed}</b><span>{saved.again}쯤(1시간 뒤) 다시 연락해 주세요. 다시 한 결과도 따로 기록돼요. <small>(알림은 아직 없어요 · 목록에 표시만 해요)</small></span></div>
@@ -370,7 +374,7 @@ export default function CaregiverApp() {
         {!!saved?.unsaved?.length && <div className="srmsg">DB에 넣을 칸이 없어서 저장하지 못한 것: <b>{saved.unsaved.join(", ")}</b></div>}
         <div className="field"><div className="cat meal"><i />최근 식사량</div>
           <div className="week">{rs.map((x, i) => <div key={i} className={`${x.meal === "소량" ? "lo" : ""} ${x.date === today.md ? "new" : ""}`}>{x.date}<b>{x.meal ?? "—"}</b></div>)}</div>
-          {st >= 2 && <div style={{ marginTop: 8 }}><span className="badge attn">&ldquo;소량&rdquo; {st}주 연속</span></div>}</div>
+          {st >= 2 && <div style={{ marginTop: 8 }}><span className="badge attn">&ldquo;소량&rdquo; {st}번 연속</span></div>}</div>
         <div className="field"><div className="lab">메모 기록</div>
           <div className="tl">{memos(e).slice().reverse().map((m, i) => <div key={i} className={m.date === today.md ? "new" : ""}><b>{m.date}</b>{m.text}</div>)}</div></div>
         <div className="muted">전담복지사의 &ldquo;오늘의 목록&rdquo;은 매일 아침 한 번 만들어져요. 오늘 기록은 내일 목록에 반영돼요.</div>
@@ -389,7 +393,7 @@ export default function CaregiverApp() {
   /* ---------- 3. 이유 묻기 (여러 개 선택 + 완료) ---------- */
   if (scr === "ask" && ask) return (
     <div className="cg-shell">
-      {appbar(`이유 묻기 · 어르신 ${e.id}`, () => setScr("record"))}
+      {appbar(`이유 묻기 · ${label(e)}`, () => setScr("record"))}
       {prog(1)}
       <div className="body tint">
         <div className="askq"><span className="ai-av">AI</span><div><div className="bub">{ask.질문}</div>
@@ -429,7 +433,7 @@ export default function CaregiverApp() {
     const b = moreQ[0];
     return (
       <div className="cg-shell">
-        {appbar(`한마디 더 · 어르신 ${e.id}`, () => setScr("ask"))}
+        {appbar(`한마디 더 · ${label(e)}`, () => setScr("ask"))}
         {prog(1)}
         <div className="body tint">
           <div className="askq"><span className="ai-av">AI</span><div><div className="bub">{ask.한마디_더[b]}</div>
@@ -470,7 +474,7 @@ export default function CaregiverApp() {
             {c.소식 && <span className="tag-news">소식 · {c.소식}</span>}
             <span className="chk-item">{c.항목}</span>
             {cf(c.확인필요)}
-            <span className={`who ${c.누가 === "전담복지사 보고" ? "report" : ""}`}>{c.누가}</span>
+            <span className={`cg-who ${c.누가 === "전담복지사 보고" ? "report" : ""}`}>{c.누가}</span>
           </div>
           <b>{c.할_일}</b>
           {c.근거 && <span className="ev">근거 · &ldquo;{c.근거}&rdquo;</span>}
@@ -480,7 +484,7 @@ export default function CaregiverApp() {
     };
     return (
       <div className="cg-shell">
-        {appbar(`저장 전 확인 · 어르신 ${e.id}`, () => setScr(ask ? "ask" : "record"))}
+        {appbar(`저장 전 확인 · ${label(e)}`, () => setScr(ask ? "ask" : "record"))}
         {prog(2, !ask)}
         <div className="body tint">
           {res.hints.map((u) => (
@@ -494,7 +498,7 @@ export default function CaregiverApp() {
             </div>
           ))}
           {ems.length > 0 && (
-            <div className="em-alert" role="alert">
+            <div className="cg-em-alert" role="alert">
               <b><IconWarn /> 긴급으로 분류됐어요 · {[...new Set(ems.flatMap((c) => c.긴급))].join(", ")}</b>
               <span>119·112 신고와 기관 유선 보고는 직접 해 주세요. 저장하면 전담복지사 화면 맨 위에 바로 떠요.</span>
               <span className="muted-w">AI는 표시만 해요. 실제로 급한지는 사람이 판단해요.</span>
