@@ -14,7 +14,7 @@ const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" })
 const replace = process.argv.includes("--바꾸기"), backupOnly = process.argv.includes("--백업만");
 
 const stop = (message) => { console.error(`\n[멈춤] ${message}`); process.exit(1); };
-if (!existsSync(folder)) stop(`더미데이터 폴더가 없어요: ${folder}\n  더미데이터는 깃허브에 없어요. 이재훈에게 받아 주세요. DB에 들어 있는 데이터는 그대로예요.`);
+if (!existsSync(folder)) stop(`더미데이터 폴더가 없어요: ${folder}\n  이재훈 브랜치의 더미데이터 폴더를 받아 주세요. DB에 들어 있는 데이터는 그대로예요.`);
 const env = parseEnv(readFileSync(path.join(here, ".env.local"), "utf8"));
 const base = process.env.CLOUDFLARE_API_BASE || "https://api.cloudflare.com/client/v4";
 const url = `${base}/accounts/${encodeURIComponent(env.CLOUDFLARE_ACCOUNT_ID ?? "")}/d1/database/${encodeURIComponent(env.CLOUDFLARE_D1_DATABASE_ID ?? "")}/query`;
