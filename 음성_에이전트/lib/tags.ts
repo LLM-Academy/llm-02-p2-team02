@@ -6,14 +6,19 @@ export type ValueDef = { 값: string; 뜻: string; 주의?: boolean; 상태값?:
 export type FieldDef = { 이름: string; 뜻: string; 필요낱말?: string[]; 값: ValueDef[] };
 export type SubTagDef = { 이름: string; 예: string; 필요낱말?: string[]; 문항: string[]; 추가칸?: FieldDef[] };
 /** 항목: 사람이 긴급이 맞다고 했을 때 "체크해야 할 점"의 어느 항목에 남길지 */
-export type UrgentDef = ValueDef & { 항목: string; AI가_붙임: boolean; 낱말: string[] };
+/** 메모에 아닌_낱말이 있고 확실_낱말이 없으면, AI가 붙인 긴급을 바로 믿지 않고 사람에게 물어봐요 */
+export type UrgentDef = ValueDef & { 항목: string; AI가_붙임: boolean; 낱말: string[]; 아닌_낱말?: string[]; 확실_낱말?: string[] };
 
 export type TagConfig = {
   버전: string;
   공통_규칙: string[];
   비어있을때: string;
   통화_상대: { 값: ValueDef[]; 연락_안됨: string; 연락_안되면_할일: string };
-  식사량: { 칸: FieldDef[]; 규칙: string[] };
+  식사량: {
+    칸: FieldDef[]; 규칙: string[];
+    /** 드셨다는 말만 있고 양이 안 나오면 양을 "보통"으로 채워요. 덜 드셨다는 낱말이 있으면 채우지 않아요 */
+    드셨으면: { 보는_칸: string; 값: string; 채울_칸: string; 채울_값: string; 덜_드신_낱말: string[] };
+  };
   상태: { 값: ValueDef[]; 규칙: string[]; 보고할_값: string; 소분류: SubTagDef[] };
   문항_뜻: Record<string, string>;
   변화한_점: {

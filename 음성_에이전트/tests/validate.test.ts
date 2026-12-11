@@ -209,6 +209,31 @@ test("같은 항목의 변화는 한 줄로 모으고 더 걱정되는 방향을
   assert.equal(result.변화한_점[0].방향, "나빠짐");
 });
 
+test("다치지 않았다는데 AI가 사고 긴급을 붙이면, 바로 붙이지 않고 사람에게 묻는다", () => {
+  const run = (memo: string) => {
+    const v = validate({ ...empty, 체크해야_할_점: [one({ 항목: "거동·낙상", 누가: "전담복지사 보고", 긴급: ["사고(부상·입원)"], 근거: memo })] }, memo, tags);
+    return [v.result.체크해야_할_점[0].긴급, v.urgentHints];
+  };
+  const accident = "사고(부상·입원)";
+  assert.deepEqual(run("무릎에 멍 있음. 그저께 방에서 주저앉았다고 하심. 다치지는 않았다고 하심."), [[], [accident]]);
+  assert.deepEqual(run("휘청하셔서 넘어질 뻔하셨대요."), [[], [accident]]);
+  assert.deepEqual(run("넘어지셨는데 다치지는 않았다고 하세요. 그래도 응급실에 다녀오셨대요."), [[accident], []]);
+  assert.deepEqual(run("현관 턱에 걸려서 넘어지셨대요. 무릎이 까졌더라고요."), [[accident], []]);
+});
+
+test("드셨다는 말만 있으면 양은 '보통', 덜 드셨다는 말이 있으면 채우지 않는다", () => {
+  const run = (memo: string, 값 = "거르지 않음") => validate({ ...empty, 식사량: [{ 칸: "끼니", 값, 근거: memo }] }, memo, tags).result.식사량.양.값;
+  assert.equal(run("아침은 라면 끓여 드셨대요."), "보통");
+  assert.equal(run("아침은 조금 드셨대요."), "언급 없음");
+  assert.equal(run("점심은 안 드셨대요.", "거름"), "언급 없음");
+});
+
+test("'거의 안 드심'처럼 짧게 적어도 식사량으로 본다", () => {
+  const { result, issues } = validate({ ...empty, 식사량: [{ 칸: "양", 값: "소량", 근거: "오늘도 거의 안 드심." }] }, "오늘도 거의 안 드심.", tags);
+  assert.equal(result.식사량.양.값, "소량");
+  assert.deepEqual(issues, []);
+});
+
 test("무슨 일인지만 적은 문장을 이유라고 하면 짐작으로 보고 '모름'", () => {
   const memo = "경로당은 이번 주에도 안 가셨대요.";
   const { result } = validate({ ...empty, 변화한_점: [{ 항목: "가족·사회관계", 방향: "나빠짐", 내용: "안 가심", 근거: memo, 이유: ["가실 곳·만날 분이 없어졌대요"], 이유_원문: "경로당은 이번 주에도 안 가셨대요" }] }, memo, tags);

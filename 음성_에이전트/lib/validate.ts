@@ -67,6 +67,11 @@ export function validate(raw: unknown, memo: string, tags: TagConfig): Validated
   // 식사량
   const meal = fields(tags.식사량.칸, rows(answer.식사량), "칸", "식사량");
 
+  const ate = tags.식사량.드셨으면;
+  const seen = meal[ate.보는_칸];
+  if (seen?.값 === ate.값 && !seen.확인필요 && meal[ate.채울_칸].값 === tags.비어있을때 && !ate.덜_드신_낱말.some((w) => (seen.근거 ?? "").includes(w)))
+    meal[ate.채울_칸] = { 값: ate.채울_값, 근거: seen.근거 };
+
   // 상태
   const state: Record<string, StateValue> = {};
   for (const s of tags.상태.소분류) {
@@ -145,6 +150,7 @@ export function validate(raw: unknown, memo: string, tags: TagConfig): Validated
   // 체크해야 할 점
   const cfg = tags.체크해야_할_점;
   const checks: Check[] = [];
+  const doubtful: string[] = []; // AI가 붙였지만 사람에게 물어볼 긴급
   for (const row of rows(answer.체크해야_할_점)) {
     const item = text(row.항목);
     if (!checkItems(tags).includes(item)) {
@@ -153,7 +159,9 @@ export function validate(raw: unknown, memo: string, tags: TagConfig): Validated
     }
     const urgent: string[] = [];
     for (const u of strings(row.긴급)) {
-      if (cfg.긴급.some((d) => d.값 === u && d.AI가_붙임)) urgent.push(u);
+      const def = cfg.긴급.find((d) => d.값 === u);
+      if (def?.아닌_낱말?.some((w) => memo.includes(w)) && !def.확실_낱말?.some((w) => memo.includes(w))) doubtful.push(u);
+      else if (cfg.긴급.some((d) => d.값 === u && d.AI가_붙임)) urgent.push(u);
       else issues.push(`긴급: AI가 붙이지 않는 종류 "${u}"을(를) 뺐어요.`);
     }
     const who = text(row.누가);
@@ -184,7 +192,7 @@ export function validate(raw: unknown, memo: string, tags: TagConfig): Validated
       checks.push({ ...own, 항목: name, 할_일: `${name} 상태를 전담복지사에게 알리기`, 누가: cfg.긴급이면_누가, 근거: v.근거 ?? "", ...(v.확인필요 && { 확인필요: true }) });
 
   // AI가 놓쳤을 수 있는 긴급: 메모에 위험한 낱말이 있는지 한 번 더 봐요
-  const urgentHints = findUrgentWords(memo, tags, checks.flatMap((c) => c.긴급));
+  const urgentHints = [...new Set([...doubtful, ...findUrgentWords(memo, tags, checks.flatMap((c) => c.긴급))])];
 
   return {
     result: { 통화_상대: whom, 식사량: meal, 상태: state, 변화한_점: changes, 체크해야_할_점: checks, 업무내용: text(answer.업무내용) },
