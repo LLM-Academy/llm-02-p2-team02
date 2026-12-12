@@ -1,0 +1,118 @@
+// 화면이 에이전트·서버를 부르는 곳은 이 파일 하나예요.
+// - USE_MOCK = true (기본): lib/mock.ts 의 예시 결과로 움직여요. 1차 시연(12/11)은 이쪽이에요.
+// - 에이전트가 준비되면 .env.local 에 NEXT_PUBLIC_USE_MOCK=false 를 넣으면 아래 fetch 쪽으로 바뀌어요.
+// - 주소와 데이터 모양은 docs/API_계약_초안.md (제안)를 따라요. 에이전트 팀과 합의하면 같이 고쳐요.
+// - API 키 같은 비밀 값은 여기에 넣지 않아요 (공개 저장소). 서버 쪽 app/api/... 에서만 써요.
+import * as mock from "./mock";
+import type { CheckRequest, LinkRec, RegisterInput, Dashboard, Elder, EmergencyStatus, Feedback, Form13, MemoResult, SaveRecordInput } from "./types";
+
+export const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK !== "false";
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+async function call<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(path, { headers: { "Content-Type": "application/json" }, ...init });
+  if (!res.ok) throw new Error(`${path} ${res.status}`);
+  return res.json() as Promise<T>;
+}
+const post = <T>(path: string, body: unknown) => call<T>(path, { method: "POST", body: JSON.stringify(body) });
+
+/* ---------- 생활지원사 (에이전트 A) ---------- */
+
+/** 담당 어르신 목록 */
+export async function getElders(): Promise<Elder[]> {
+  if (USE_MOCK) return mock.loadDB().elders;
+  return call<Elder[]>("/api/elders");
+}
+
+/** 메모 글 → 태그·이유 묻기·긴급 여부·업무일지 초안 */
+export async function analyzeMemo(elderId: string, text: string): Promise<MemoResult> {
+  if (USE_MOCK) { await wait(1100); return mock.mockAnalyze(text); }
+  return post<MemoResult>("/api/memo", { elderId, text });
+}
+
+/** 확인한 기록 저장 (긴급이면 전담복지사 긴급 칸에 바로 떠요) */
+export async function saveRecord(input: SaveRecordInput) {
+  if (USE_MOCK) { await wait(300); return mock.mockSaveRecord(input); }
+  return post<{ elder: Elder; emergency: unknown }>("/api/records", input);
+}
+
+/* ---------- 전담복지사 (에이전트 B) ---------- */
+
+/** 긴급 · 오늘의 목록 · 어르신 기록을 한 번에 */
+export async function getDashboard(): Promise<Dashboard> {
+  if (USE_MOCK) return mock.loadDB();
+  return call<Dashboard>("/api/social-worker/dashboard");
+}
+
+/** 긴급 처리 결과 (null = 되돌리기). 오분류가 아니면 제13호 초안이 같이 와요 */
+export async function setEmergencyStatus(id: string, status: EmergencyStatus | null): Promise<Dashboard> {
+  if (USE_MOCK) return mock.mockSetEmergency(id, status);
+  await post(`/api/emergencies/${id}/status`, { status });
+  return getDashboard();
+}
+
+/** 제13호 초안을 고친 내용 (제출은 사람이 직접 해요. 제출 API는 만들지 않아요) */
+export async function saveForm13(id: string, form: Form13, checked: boolean): Promise<Dashboard> {
+  if (USE_MOCK) return mock.mockSaveForm13(id, form, checked);
+  await post(`/api/emergencies/${id}/form13`, { form, checked });
+  return getDashboard();
+}
+
+/** 오늘의 목록 피드백: 확인 / 수정 / 무시 (null = 되돌리기) */
+export async function sendFeedback(elderId: string, fb: Feedback | null): Promise<Dashboard> {
+  if (USE_MOCK) return mock.mockFeedback(elderId, fb);
+  await post("/api/feedback", { elderId, feedback: fb });
+  return getDashboard();
+}
+
+/** 생활지원사에게 확인 요청 (같은 어르신·같은 주제는 하나만) */
+export async function sendCheckRequest(req: CheckRequest): Promise<Dashboard> {
+  if (USE_MOCK) { await wait(300); return mock.mockCheckRequest(req); }
+  await post("/api/check-requests", req);
+  return getDashboard();
+}
+
+/** 학대 의심 카드 [신고함]: 누가·언제 남겨요 (다시 누르면 지움) */
+export async function reportEmergency(id: string): Promise<Dashboard> {
+  if (USE_MOCK) return mock.mockReport(id);
+  await post(`/api/emergencies/${id}/report`, {});
+  return getDashboard();
+}
+/** 소식 칸 [재개]: 서비스중으로 (입원이면 "퇴원 후 상황" 한 줄) */
+export async function resumeService(elderId: string, after?: string): Promise<Dashboard> {
+  if (USE_MOCK) return mock.mockResume(elderId, after);
+  await post(`/api/elders/${elderId}/resume`, { after });
+  return getDashboard();
+}
+/** 연락 안 됨 줄 처리 (null = 되돌리기) */
+export async function settleNoContact(elderId: string, action: "간접 확인됨" | "연락 두절" | null, who?: string): Promise<Dashboard> {
+  if (USE_MOCK) return action ? mock.mockNoContact(elderId, action, who) : mock.mockNoContactUndo(elderId);
+  await post(`/api/no-contact/${elderId}`, { action, who });
+  return getDashboard();
+}
+/** [긴급 직접 등록] / 상세의 [긴급으로 올리기] */
+export async function registerEmergency(input: RegisterInput): Promise<Dashboard> {
+  if (USE_MOCK) return mock.mockRegister(input);
+  await post("/api/emergencies", input);
+  return getDashboard();
+}
+/** 시연용: 확인 요청에 생활지원사 답이 온 것처럼 (예시 모드에서만 · 실제는 생활지원사 화면에서 답해요) */
+export async function answerRequest(elderId: string, topic: string, text: string): Promise<Dashboard> {
+  await wait(200);
+  return mock.mockAnswer(elderId, topic, text);
+}
+/** 연계 추천 [채택]·[거절]·[연계 끝남] (에이전트 B 연결 전 · 예시 모드) */
+export async function saveLinks(elderId: string, links: LinkRec[], rejected: string[], note: string): Promise<Dashboard> {
+  if (USE_MOCK) return mock.mockLinks(elderId, links, rejected, note);
+  await post(`/api/elders/${elderId}/links`, { links, rejected, note });
+  return getDashboard();
+}
+/** 시연용: 생활지원사가 긴급 메모를 저장한 장면 (예시 모드에서만) */
+export async function simulateUrgent(): Promise<Dashboard> {
+  await wait(200);
+  return mock.mockSimulateUrgent();
+}
+/** 시연용: 처음 상태로 */
+export async function resetDemo(): Promise<Dashboard> {
+  return mock.mockReset();
+}

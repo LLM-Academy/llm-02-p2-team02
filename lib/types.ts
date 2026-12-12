@@ -1,0 +1,166 @@
+// 화면과 API가 주고받는 데이터 모양 (제안 · docs/API_계약_초안.md 와 같은 이름)
+// 에이전트 팀과 합의하면 이 파일과 문서를 같이 고쳐요.
+
+export type Meal = "소량" | "보통" | "많음"; // 팀 예시 값 (project.md 5-1)
+export type CareGroup = "일반" | "중점";
+
+/** 방문 기록 한 건 */
+export type VisitRecord = {
+  date: string; // "12/2" (데모) — 실제는 ISO 날짜로 바꿀 예정
+  time?: string; // "10:00" 시작 시각 (더미데이터)
+  way?: "방문" | "전화"; // 방문인지 전화인지 (더미데이터)
+  meal: Meal | null;
+  text: string; // 생활지원사 메모 원문 (없으면 "")
+};
+
+/** 가상 어르신 (실제 개인정보 아님) */
+export type Elder = {
+  id: string;
+  name?: string; // 가명 (모두 가상 인물 · 해나 더미데이터 / 재훈 음성 에이전트)
+  sex?: string; // 성별 (더미데이터)
+  age?: number; // 나이 (더미데이터)
+  usual?: string; // 평소 모습 한 줄 (더미데이터 "평소" · A가 식사량 비교에 쓰는 칸)
+  social?: string; // 상담지 사회참여 원문 (더미데이터 "사회참여") — 연계 추천 "평소: …" 줄 (B 요구사항 버전 2 F-1)
+  replaced?: boolean; // 지난번 재사정을 모니터링으로 대신함 → 올해는 연속 대체 불가
+  afterNote?: string; // 입원 뒤 [재개] 때 적은 "퇴원 후 상황" (상세에만, B 요구사항 버전 2 C)
+  afterCheck?: boolean; // 입원 뒤 재개했는데 퇴원 후 상황을 비워 둠 → "퇴원 후 상황 확인 필요"
+  links?: LinkRec[]; // 연계 진행 중 · 연계 중(이미 받고 계심) 줄 (D-8)
+  rejected?: string[]; // [거절]한 연계 종류 (그 문제가 이어지는 동안 다시 안 뜸)
+  samples?: { label: string; text: string }[]; // 견본 메모 (재훈 data/E-001.json)
+  worker: string; // 담당 생활지원사 (가상)
+  group: CareGroup;
+  dong: string; // 행정동
+  records: VisitRecord[];
+  lastNote: string; // 방문 전 알림 예시
+  cause: string | null; // 생활지원사가 "이유 묻기"에서 답한 원인
+  yesterdayRank: number | null;
+  gu?: string; // 구 (더미데이터는 모두 달서구)
+  svc?: ServiceStatus; // 서비스 상태 (없으면 서비스중) — B 요구사항 0절 표
+  svcNote?: string; // 상태 옆 짧은 설명 예: "입원, ~12/30"
+  start?: string; // 서비스 시작일 "11/30" — 새 대상자 꼬리표 (떼는 시점은 2단계 미정)
+  m5?: string; // 지난 선정조사 M-5 자살생각 결과 한 줄 (더미)
+  special?: boolean; // 특화지원 받는 중
+  reports?: { date: string; text: string }[]; // 체크해야 할 점 "전담복지사 보고" (예: 한 번만 나온 큰소리) — 긴급은 아님
+};
+
+/** 연계 추천 [채택]·[거절 · 이미 받고 계심] 뒤 상세에 남는 줄 (B 요구사항 버전 2 D-8) */
+export type LinkRec = { kind: string; org?: string; date: string; state: "진행" | "이미" };
+
+/** 서비스 상태 (B 요구사항 0절) */
+export type ServiceStatus = "서비스중" | "처리 중(입원)" | "서비스 중지" | "사후관리";
+
+/** C. 중지·사후관리 소식 한 줄 (순위 없음) */
+export type News = {
+  id: string;
+  elderId: string;
+  kind: "할 일 있음" | "확인만";
+  text: string; // 소식과 할 일 짧게
+  due?: string; // 기한 "12/13"
+  date: string; // 들어온 날
+  fromEm?: string; // [입원·사고 처리함]으로 생긴 줄이면 그 긴급 id
+  missWeek?: string; // 중지·처리 중 분 주 1회 전화가 안 됨 → "이번 주 연락 안 됨" (B 요구사항 버전 2 B)
+};
+
+/** 비서(에이전트) 활동 기록 한 줄 — 화면에서 "AI가 일하는 모습"을 보여 주려고 남겨요 (시연은 예시 결과) */
+export type AgentLog = {
+  id: string;
+  at: string; // "10:42"
+  who: "01" | "02" | "03" | "사람"; // Agent 01 기록 정리 · 02 우선순위 · 03 연계 · 전담복지사
+  text: string;
+  elderId?: string;
+  em?: string; // 이 줄로 생긴 긴급 id
+  pop?: boolean; // 생활지원사 메모로 들어온 긴급: 화면에 크게 알려요
+};
+
+/** 연락 안 됨: 1시간 뒤 다시 시도도 실패하면 오늘의 목록 맨 위 (B 요구사항 B) */
+export type NoContact = { elderId: string; tries: string[]; done?: string; last?: string }; // last: 지난 간접 확인 결과 (예: "12/11 간접 확인함 (이웃)")
+
+/** 이유 묻기: 질문과 버튼은 에이전트 A가 정해서 줘요 */
+export type Ask = { question: string; options: string[] };
+
+/** POST /api/memo 응답 */
+export type MemoResult = {
+  text: string;
+  tags: { meal: Meal | null; state: string; change: string; check: string };
+  ask: Ask | null;
+  emergency: { type: string } | null;
+  worklog: string;
+};
+
+/** POST /api/records 요청 */
+export type SaveRecordInput = {
+  elderId: string;
+  text: string;
+  reason: string | null;
+  tags: MemoResult["tags"];
+  worklog: string;
+  emergency: { type: string } | null;
+};
+
+export type EmergencyStatus = "입원·사고 처리함" | "종결" | "서비스 중지" | "계속+관찰 강화" | "오분류"; // B 요구사항 A (12/11, 5개)
+
+export type Form13 = {
+  sido: string; sigungu: string; org: string;
+  name: string; birth: string; sex: string; addr: string; recv: string; start: string;
+  grp: string; special: string; env: string; contact: string;
+  types: string[];
+  place: string; placeEtc: string; at: string; cause: string; found: string; finder: string;
+  detail: string; action: string; note: string;
+};
+
+export type Emergency = {
+  id: string;
+  elderId: string;
+  type: string;
+  at: string; // "12/11 10:42"
+  text: string;
+  status: EmergencyStatus | null;
+  decidedAt: string;
+  form13: Form13 | null;
+  checked: boolean;
+  isNew: boolean;
+  assumed: boolean; // 예전 값 (12/11 은혜: 긴급은 AI가 붙여요 → 화면의 "가정" 배지는 뗌)
+  compared?: string; // 큰소리 반복으로 붙은 학대 의심: 비교한 지난 기록 날짜
+  reportedBy?: string; // 학대 의심 [신고함]: 누른 사람 (예: S-01)
+  reportedAt?: string; // 학대 의심 [신고함]: 누른 시각
+  registrar?: string; // [긴급 직접 등록]: 등록한 전담복지사 (예: S-01). 비어 있으면 생활지원사 메모에서 온 카드
+  scene?: EmergencyScene; // 직접 등록 때 전담복지사가 적은 발생·발견 정보 (제13호에 들어가요)
+};
+
+/** 발생·발견 정보: 생활지원사 화면에서 받지 않고 전담복지사가 채워요 (B 요구사항 A, 12/11) */
+export type EmergencyScene = { at: string; found: string; place: "" | "집 안" | "집 밖"; finder: string };
+
+/** [긴급 직접 등록] 입력 */
+export type RegisterInput = { elderId: string; type: string; note: string } & EmergencyScene;
+
+/** 오늘의 목록 한 줄 — 기록이 들어올 때마다 그 어르신만 다시 계산해요 (B 요구사항 버전 2 B) */
+export type TodayItem = {
+  elderId: string;
+  rank: number;
+  score: number | null; // 점수 (작은 수, 예: 2주 연속 9점) · null = 첫 주라 "다음 주부터"
+  reason: string; // 정해진 틀 문장 (AI가 쓰지 않음)
+  evidence: string; // 근거: 그 이유의 가장 최근 기록 1개
+  yesterdayRank: number | null; // (버전 1 칸 · 버전 2부터 화면에 어제 대비는 안 써요)
+  prevRank?: number | null; // 다시 계산하기 전 순위 (DB 오늘의목록 "이전순위" 칸)
+  up?: string; // "↑ 방금 올라옴 (09:40 기록)"의 시각 — [확인함] 누를 때까지 남아요
+  fresh?: string; // "● 새로 들어옴" 시각
+  back?: string; // "● 다시 들어옴 (12/11 확인함)"의 확인한 날
+};
+
+export type FeedbackKind = "확인" | "수정" | "무시";
+// 화면 이름: 확인 = [확인함] · 수정 = [순서 바꿈] · 무시 = [이번 주 제외] (DB 값은 그대로, B 요구사항 버전 2 B)
+export type Feedback = { kind: FeedbackKind; date: string; why?: string; note?: string; rank?: number; at?: string; until?: string };
+export type CheckRequest = { elderId: string; topic: string; note: string; date: string };
+
+export type Dashboard = {
+  builtAt: string; // "12/11 08:00"
+  elders: Elder[];
+  emergencies: Emergency[];
+  today: TodayItem[];
+  feedback: Record<string, Feedback>;
+  requests: Record<string, CheckRequest>;
+  news: News[];
+  noContact: NoContact[];
+  log: AgentLog[]; // 오래된 것부터
+  answers?: Record<string, { date: string; text: string }>; // 확인 요청에 온 답 ("어르신id|주제")
+};
