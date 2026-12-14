@@ -2,7 +2,7 @@
 // 실행: node --test tests/ranking.test.ts
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { SCORE, scoreAll, scoreElder, worseStreaks, mmseCut, type ChangeEv, type FallEv, type ScoreElder } from "../lib/server/score.ts";
+import { SCORE, neglectSignals, scoreAll, scoreElder, worseStreaks, mmseCut, type ChangeEv, type FallEv, type ScoreElder } from "../lib/server/score.ts";
 
 const TODAY = "2026-12-10";
 const ev = (day: string, n: number) => ({ day, saved: `${day}T0${n}:00:00Z`, recId: `R-${day}-${n}`, way: "방문" as const, quote: `${day} 메모` });
@@ -119,4 +119,13 @@ test("이어진 나빠짐: 없으면 빈 목록, 점수가 비는 첫 주 분·�
   const first = elder("a", { start: "2026-12-08", changes: [worse("식사량", "2026-12-01"), worse("식사량", "2026-12-09")] });
   assert.equal(scoreElder(first, TODAY)!.score, null);
   assert.deepEqual(worseStreaks(first, TODAY), [{ 항목: "식사량", 주: 2, 시작: "2026-12-01" }]);
+});
+
+test("자기방임 의심 신호: 최근 4주 것만 날짜 순서로, 비교한 기록 날짜 목록·술약 (채은 12/14)", () => {
+  const ng = (day: string, compared: string | null, drink: boolean) => ({ ...ev(day, 1), quote: `${day} 원문`, compared, drink });
+  assert.deepEqual(neglectSignals([ng("2026-12-08", "2026-11-24;2026-12-01", true), ng("2026-11-10", null, false), ng("2026-12-02", null, false)], TODAY), [
+    { 날짜: "2026-12-02", 근거: "2026-12-02 원문", 비교한_기록: [], 술약: false },
+    { 날짜: "2026-12-08", 근거: "2026-12-08 원문", 비교한_기록: ["2026-11-24", "2026-12-01"], 술약: true },
+  ]); // 11/10은 4주(11/17 주부터)보다 앞이라 빼요
+  assert.deepEqual(neglectSignals([], TODAY), []);
 });

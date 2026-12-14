@@ -106,6 +106,17 @@ export function worseStreaks(e: ScoreElder, today: string): Streak[] {
     .map((r) => ({ 항목: r.item, 주: r.n, 시작: r.since }));
 }
 
+/** 체크할점 "자기방임 의심" 한 건 (compared: 비교한_기록 · drink: 같은 기록의 상태 복약·음주가 "나쁨") */
+export type NeglectEv = Ev & { compared: string | null; drink: boolean };
+/** 어르신 상세 "자기방임 의심 신호" (채은 12/14): 최근 4주 것 모두, 날짜 순서. 없으면 [] */
+export type NeglectSignal = { 날짜: string; 근거: string; 비교한_기록: string[]; 술약: boolean };
+export function neglectSignals(list: NeglectEv[], today: string): NeglectSignal[] {
+  const from = mondayOfWeek(weekNo(today) - SCORE.weeks + 1);
+  return list.filter((x) => x.day >= from && x.day <= today).sort(byTime).map((x) => ({
+    날짜: x.day, 근거: x.quote, 비교한_기록: (x.compared ?? "").split(";").map((d) => d.trim()).filter(Boolean), 술약: x.drink,
+  }));
+}
+
 /** 한 분의 점수. 신호가 없으면 null (목록에 안 들어가요) */
 export function scoreElder(e: ScoreElder, today: string): Scored | null {
   const cw = weekNo(today);
