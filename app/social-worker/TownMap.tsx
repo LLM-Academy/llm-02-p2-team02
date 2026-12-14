@@ -55,6 +55,13 @@ export default function TownMap({ elders, emergencies, today, dong, onDong, onCh
     return "지금 올라온 신호 없음";
   };
 
+  // 위치가 하나도 없으면 (실제 DB에 위도·경도 칸이 아직 없을 때 · 재훈 12/14) 지도 대신 안내만
+  if (!pts.length) return (
+    <div className="panel board-one tmap">
+      <div className="ph"><h3>지도로 보기</h3></div>
+      <p className="muted" style={{ padding: "8px 16px 16px" }}>어르신 위치 정보가 아직 없어요. 위에 있는 &ldquo;어르신 찾기&rdquo;로 이름·번호·동을 찾아 주세요.</p>
+    </div>
+  );
   return (
     <div className="panel board-one tmap">
       <div className="ph"><h3>지도로 보기</h3>

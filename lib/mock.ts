@@ -3,7 +3,7 @@
 // - AI 결과는 미리 정한 예시와 아주 간단한 규칙이에요. 실제 에이전트(신은혜·정채은 담당)가 오면 lib/api.ts 에서 바꿔요.
 // - 저장한 내용은 이 브라우저의 localStorage 에만 남아요. 그래서 생활지원사 화면에서 저장하면 같은 브라우저의 전담복지사 화면에 보여요.
 import type {
-  AgentLog, Ask, CheckRequest, Dashboard, LinkRec, Elder, Emergency, EmergencyStatus, Feedback, Form13,
+  AgentLog, AlertCheck, Ask, CheckRequest, Dashboard, GroupCandidate, VisitQuestion, LinkRec, Elder, Emergency, EmergencyStatus, Feedback, Form13,
   Meal, MemoResult, News, NoContact, RegisterInput, SaveRecordInput, TodayItem, VisitRecord,
 } from "./types";
 // 해나 님 달서구 240명 더미데이터 (2026-12-11 통합본) → scripts/make_demo_data.py 로 만든 화면용 파일
@@ -128,6 +128,8 @@ export const usualMeal = (e: Elder) => {
 /* ---------- B. 오늘의 목록 (B 요구사항 버전 2 · 채은 2단계 무게) ----------
    기록이 들어올 때마다 그 어르신만 다시 계산해요. 지금 데이터에서 쓸 수 있는 신호는 식사량뿐이에요
    (A 태그 "변화한 점" 칸이 아직 비어 있어서, 식사량 "소량"이 든 주를 "나빠짐"으로 봐요 · 시연용).
+   채은 12/14: 주는 "소량" 글자가 아니라 변화한 점의 "나빠짐"으로 세요 → 원래 적게 드시는 분(평소 칸에 "원래 식사량이 적어")은
+   소량이어도 나빠짐이 아니라서 빼요. 태그가 붙은 실제 DB에서는 서버가 "나빠짐"으로 세요.
    점수 = 기본 무게 3 × 이어진 주 배수 (1주 ×1, 2주 ×3, 3주 ×4, 4주 ×5). 최근 4주를 달력 주(월~일)로 세고,
    식사량 기록이 없는 주는 건너뛰고, "소량"이 없는 주가 나오면 끊겨요. 점수가 같으면 중점돌봄군이 위. */
 const WEEK_MUL = [0, 1, 3, 4, 5];
@@ -140,7 +142,11 @@ export const lt = (a: string, b: string) => +toDate(a) < +toDate(b);
 export const sundayOf = (md: string) => addDays(md, 6 - ((toDate(md).getDay() + 6) % 7));
 const cutText = (t: string, n: number) => (t.length <= n ? t : `${t.slice(0, n).trimEnd()}…`);
 type Seen = (r: VisitRecord) => boolean;
+/** 평소 칸의 식사 이야기 (첫 구절). 예: "끼니를 거르지 않고 직접 차려 드심" */
+export const usualMealText = (e: Elder) => (e.usual ?? "").split(",")[0].trim() || null;
+const usuallyLittle = (e: Elder) => /원래 식사량이 적/.test(e.usual ?? "");
 export function mealSignal(e: Elder, seen: Seen = () => true) {
+  if (usuallyLittle(e)) return null; // 평소에도 적게 드시는 분: "소량"이 나빠짐이 아니에요
   const recs = e.records.filter((r) => r.meal && seen(r)), cw = weekNo(DEMO_TODAY.md);
   let n = 0, since = "", last: VisitRecord | undefined;
   for (let w = cw; w > cw - 4; w--) {
@@ -150,16 +156,76 @@ export function mealSignal(e: Elder, seen: Seen = () => true) {
     if (!lows.length) break;
     n++; since = lows[0].date; last = last ?? lows[lows.length - 1];
   }
-  return n && last ? { weeks: n, since, score: 3 * WEEK_MUL[n], last, usual: usualMeal(e) } : null;
+  return n && last ? { weeks: n, since, score: 3 * WEEK_MUL[n], last, usual: usualMealText(e) } : null;
 }
 function rowOf(e: Elder, seen?: Seen): TodayItem | null {
   const s = mealSignal(e, seen); if (!s) return null;
   const us = s.usual ? `, 평소: ${s.usual}` : "";
   return {
     elderId: e.id, rank: 0, score: s.score, yesterdayRank: null,
-    reason: s.weeks >= 2 ? `식사량 ${s.weeks}주 연속 "소량" (${s.since}부터${us})` : `식사량 "소량" (${s.since}${us})`,
+    // 채은 12/14: "식사량 4주 연속 나빠짐 (11/27부터, 평소: 하루 세 끼)" — 평소에는 그분의 평소 칸 내용
+    reason: s.weeks >= 2 ? `식사량 ${s.weeks}주 연속 나빠짐 (${s.since}부터${us})` : `식사량 나빠짐 (${s.since}${us})`,
     evidence: `근거: ${s.last.date} ${s.last.way ?? "기록"} "${cutText(s.last.text, 48)}"`,
+    ai: aiLine(e, s.last),
   };
+}
+
+/* ---------- AI 화면 (채은 12/14) · 예시 모드에서는 기록 글에서 뽑은 예시 문장이에요 (비서 2 연결 전) ---------- */
+const sentences = (t: string) => t.split(/(?<=[.?!요다])\s+/).map((x) => x.replace(/["“”]/g, "").trim()).filter(Boolean);
+const MEAL_RE = /드셨|드시|숟갈|입맛|끼니|밥|반찬|식사|죽/;
+/** 오늘의 목록 AI 한 줄 (25자 안팎). 예시: 가장 최근 "나빠짐" 기록에서 식사 이야기 한 문장 */
+function aiLine(e: Elder, last: VisitRecord): string {
+  const hit = sentences(last.text ?? "").find((x) => MEAL_RE.test(x));
+  return hit ? cutText(hit, 26) : "";
+}
+/** [상담 준비] 질문 규칙 (예시): 최근 4주 기록에 이런 말이 있으면 이 질문을 드려요 */
+const ASK_RULES: { re: RegExp; q: string }[] = [
+  { re: /틀니|잇몸|씹|치과/, q: "치과에 함께 가실 분이 있으세요?" },
+  { re: /넘어|휘청|다리|무릎|지팡이|못 걸|걷/, q: "집 안에서 걸으실 때 불편한 곳이 있으세요?" },
+  { re: /말씀이 적|우울|외롭|기운이 없|누워|잠을 못|적적/, q: "요즘 마음은 어떠세요? 잠은 잘 주무세요?" },
+  { re: /경로당|복지관|안 나가|안 가셨/, q: "요즘 경로당이나 복지관에 안 가시는 이유가 있으세요?" },
+  { re: /아프|아파|병원|통증|약을/, q: "어디가 불편하신지, 병원은 다녀오셨어요?" },
+  { re: MEAL_RE, q: "요즘 식사는 누가 챙겨 드려요? 입맛은 어떠세요?" },
+];
+/** 상담 준비: 만나서 여쭤볼 질문 2~3개 + 근거 한 줄. 달라진 기록이 없으면 빈 목록 */
+export function visitQuestions(e: Elder): VisitQuestion[] {
+  const recent = e.records.filter((r) => r.text && daysSince(r.date) <= 28);
+  const changed = recent.filter((r) => r.meal === "소량" || ASK_RULES.slice(0, 5).some((x) => x.re.test(r.text!)));
+  const out: VisitQuestion[] = [];
+  for (const rule of ASK_RULES) {
+    if (out.length >= 3) break;
+    const r = [...changed].reverse().find((x) => rule.re.test(x.text!));
+    const s1 = r && sentences(r.text!).find((x) => rule.re.test(x));
+    if (r && s1) out.push({ q: rule.q, why: `${r.date} ${r.way ?? "기록"} "${cutText(s1, 34)}"` });
+  }
+  return out;
+}
+/** 돌봄군 전환 후보 (일반 → 중점만 · 매주 월요일에 계산 · 예시 규칙): 지난주 월요일까지 4주 기록에서 신체 문항이 나빠진 말 */
+const BODY_RULES: { re: RegExp; item: string }[] = [
+  { re: /넘어지|넘어졌|휘청|못 걸|거동|일어나지 못|일어나기 힘/, item: "P-4 하지기능" },
+  { re: /병원에 입원|응급실|숨이 차|숨차/, item: "P-7 질병상태" },
+  { re: /씻지 못|목욕을 못|씻기 힘/, item: "P-1 청결위생" },
+  { re: /소변|대변|기저귀|실수하/, item: "P-3 배변" },
+];
+export function groupCandidates(elders: Elder[]): GroupCandidate[] {
+  const mon = addDays(sundayOf(DEMO_TODAY.md), -6);
+  const out: GroupCandidate[] = [];
+  for (const e of elders) {
+    if (e.group !== "일반" || svcOf(e) !== "서비스중") continue;
+    const recs = e.records.filter((r) => r.text && !lt(mon, r.date) && daysSince(r.date) <= 28 + daysSince(mon));
+    for (const r of [...recs].reverse()) {
+      const rule = BODY_RULES.find((x) => x.re.test(r.text!));
+      const s1 = rule && sentences(r.text!).find((x) => rule.re.test(x));
+      if (rule && s1) { out.push({ elderId: e.id, item: rule.item, date: r.date, phrase: cutText(s1, 30) }); break; }
+    }
+  }
+  return out;
+}
+/** 하반기(7월 1일부터) 검사를 안 한 분 · 사후관리 중인 분은 빼요 */
+export function untested(elders: Elder[]) {
+  const kinds = ["우울", "기억력", "낙상"] as const;
+  const live = elders.filter((e) => svcOf(e) === "서비스중");
+  return Object.fromEntries(kinds.map((k) => [k, live.filter((e) => !e.tests?.[k] || e.tests[k] < "2026-07-01").map((e) => e.id)])) as Record<(typeof kinds)[number], string[]>;
 }
 function order(rows: TodayItem[], elders: Elder[]) {
   const focus = (id: string) => (elders.find((e) => e.id === id)?.group === "중점" ? 1 : 0);
@@ -234,7 +300,7 @@ export function draftForm13(em: Emergency, elder: Elder): Form13 {
 }
 
 /* ---------- 브라우저 저장소 ---------- */
-const KEY = "ax-demo-v8"; // v7: B 요구사항 버전 2 (실시간 목록·연계 카드)
+const KEY = "ax-demo-v9"; // v7: B 요구사항 버전 2 (실시간 목록·연계 카드)
 // 오늘 아침부터 지금까지 비서들이 한 일 (예시). 숫자는 가상 데이터에서 센 값이에요
 let logSeq = 0;
 const L = (at: string, who: AgentLog["who"], text: string, more: Partial<AgentLog> = {}): AgentLog => ({ id: `lg-${Date.now()}-${logSeq++}`, at, who, text, ...more });
@@ -403,10 +469,20 @@ export function mockReset() { const db = seedDashboard(); saveDB(db); return db;
 export function mockAnswer(elderId: string, topic: string, text: string, fromCaregiver = false) {
   const db = loadDB(); const e = db.elders.find((x) => x.id === elderId); if (!e) return db;
   const k = `${elderId}|${topic}`; delete db.requests[k];
-  db.answers = { ...(db.answers ?? {}), [k]: { date: DEMO_TODAY.md, text } };
-  if (text !== "모르겠어요") e.cause = text; else if (!e.cause) e.cause = "모르겠어요";
+  db.answers = { ...(db.answers ?? {}), [k]: { date: DEMO_TODAY.md, at: nowHM(), text } }; // 채은 12/14: 날짜에 시각도
+  // "원인"(연계 추천의 시작)은 식사량 답일 때만 바꿔요. 다른 주제 답은 글 그대로 보여 주기만 (어디에 저장할지는 은혜·채은이 정하는 중)
+  const meal = topic === "식사량";
+  if (meal) { if (text !== "모르겠어요") e.cause = text; else if (!e.cause) e.cause = "모르겠어요"; }
   db.log.push(L(nowHM(), "01", `${nameOf(elderId)} · 확인 요청(${topic})에 생활지원사 답이 왔어요 · "${text}"${fromCaregiver ? " (생활지원사 화면에서 답함)" : " (시연)"}`, { elderId }));
-  if (text !== "모르겠어요") db.log.push(L(nowHM(), "03", `${nameOf(elderId)} · 이유 "${text}" → 연계 추천을 다시 만들었어요`, { elderId }));
+  if (meal && text !== "모르겠어요") db.log.push(L(nowHM(), "03", `${nameOf(elderId)} · 이유 "${text}" → 연계 추천을 다시 만들었어요`, { elderId }));
+  saveDB(db); return db;
+}
+/** 알림 줄 [확인함]·[해당 없음] (사례 일정 알림 · 돌봄군 전환 후보) */
+export function mockCheckAlert(elderId: string, alert: string, kind: AlertCheck["kind"] | null) {
+  const db = loadDB(); const k = `${alert}|${elderId}`;
+  db.alertChecks = { ...(db.alertChecks ?? {}) };
+  if (kind) db.alertChecks[k] = { kind, date: DEMO_TODAY.md }; else delete db.alertChecks[k];
+  db.log.push(L(nowHM(), "사람", `${nameOf(elderId)} · ${alert} 알림 ${kind === "무시" ? "해당 없음" : kind ? "확인함" : "되돌림"}`, { elderId }));
   saveDB(db); return db;
 }
 export function mockLinks(elderId: string, links: LinkRec[], rejected: string[], note: string) {

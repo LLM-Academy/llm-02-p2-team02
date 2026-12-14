@@ -1,8 +1,9 @@
 "use client";
 // 전담복지사 화면 (PC). 시연 데모 v4를 옮겼어요. 기준: 정채은(B) 요구사항 버전 1 (12/11)
-// A 긴급 칸 / B 오늘의 목록 / C 중지·사후관리 소식 / 일정 요약 한 줄 / D 어르신 상세 / F 연계 추천 / G 사례 일정 / E 주간 요약 / 제13호 초안
+// A 긴급 칸 / B 오늘의 목록 / C 중지·사후관리 소식 / 일정 요약 한 줄 / D 어르신 상세 / F 연계 추천 / G 사례 일정 / 제13호 초안 (E 주간 요약은 뺌 · 12/14)
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import type { VisitQuestion } from "@/lib/types";
 import Image from "next/image";
 import Link from "next/link";
 import "../screens.css";
@@ -11,12 +12,12 @@ import * as api from "@/lib/api";
 import { SERVICE, SERVICE_TIP } from "@/lib/brand";
 import {
   CASES, DEMO_TODAY, ELDER_PROTECT, EMERGENCY_KINDS, FEEDBACK_WHY, MENTAL_CENTER, NEXT_ACTIONS, ORGS, STORAGE_KEY, SURVEY_Q, TOP_N, TOPICS, WELFARE,
-  addDays, applyLive, avatarOf, daysSince, guOf, isNewcomer, lt, memos, nameOf, sundayOf, svcOf,
+  addDays, applyLive, avatarOf, daysSince, groupCandidates, guOf, untested, isNewcomer, lt, memos, nameOf, sundayOf, svcOf,
 } from "@/lib/mock";
 import type { AgentLog, Dashboard, Elder, Emergency, EmergencyStatus, FeedbackKind, LinkRec, TodayItem } from "@/lib/types";
 import { DEMO_ANSWERS, F7, INST, WIDE, planFor, usualPlace, type Inst, type LinkKind } from "@/lib/links";
 import {
-  IconCalendar, IconCheck, IconGrid, IconHome, IconList, IconPhone, IconPin, IconReport, IconReset, IconSend, IconWarn, IconWhy,
+  IconCalendar, IconCheck, IconGrid, IconHome, IconList, IconPhone, IconPin, IconReset, IconSend, IconWarn, IconWhy,
 } from "@/components/icons";
 import Form13Drawer from "./Form13Drawer";
 import EmergencyRegister from "./EmergencyRegister";
@@ -32,7 +33,8 @@ const REJECT_WHY = ["어르신이 원하지 않으심", "이미 받고 계심", 
 const WHO: Record<AgentLog["who"], [string, string]> = { "01": ["비서 1 · 기록 정리", "Agent 01"], "02": ["비서 2 · 우선순위", "Agent 02"], "03": ["비서 3 · 연계", "Agent 03"], 사람: ["전담복지사", "사람"] };
 const REVEAL_MS = 900; // 새 활동 줄이 하나씩 나타나는 간격
 // 왼쪽 메뉴 = 예전 탭 3개 (레이아웃: 대시보드형, 12/11)
-const NAV = [["today", "오늘", IconGrid], ["town", "지도로 보기", IconPin], ["cases", "사례 일정", IconCalendar], ["weekly", "주간 요약", IconReport]] as const;
+// 주간 요약은 이번에 만들지 않아요 (다른 화면과 겹쳐서 · 채은 12/14)
+const NAV = [["today", "오늘", IconGrid], ["town", "지도로 보기", IconPin], ["cases", "사례 일정", IconCalendar]] as const;
 const scrollTo = (id: string) => setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }), 30);
 
 export default function SocialWorkerApp() {
@@ -48,6 +50,10 @@ export default function SocialWorkerApp() {
   const [reqNote, setReqNote] = useState("");
   const [reqError, setReqError] = useState("");
   const [acts, setActs] = useState<Record<string, boolean>>({});
+  // [상담 준비] 질문 (저장하지 않아요 · 채은 12/14)
+  const [unList, setUnList] = useState(false); // 사례 일정: 하반기 검사 안 한 분 명단
+  const [chgOpen, setChgOpen] = useState(false); // 사례 일정: 평소 정보가 바뀐 분
+  const [prep, setPrep] = useState<{ id: string; st: "load" | "ok" | "fail"; qs: VisitQuestion[] } | null>(null);
   const [dtab, setDtab] = useState<"rec" | "next" | "link" | "draft">("rec");
   const [modal, setModal] = useState<string | null>(null);
   // 2단계: 비서가 일하는 장면
@@ -105,7 +111,11 @@ export default function SocialWorkerApp() {
   // 시연 장면: 생활지원사가 긴급 메모를 저장한 것처럼
   const DEMO = api.USE_MOCK; // 실제 DB 연결이면 시연용 버튼을 숨겨요 (누르면 예시 데이터로 바뀌어서 · 재훈 12/14 요청)
   // 사례 일정은 아직 더미데이터에서 계산한 것 (재훈 DB에 칸이 생기면 바꿔요) → 실제 연결이면 DB에 있는 어르신 것만
-  const cases = db && !DEMO ? CASES.filter((c) => db.elders.some((x) => x.id === c.elderId)) : CASES;
+  const inDb = db && !DEMO ? CASES.filter((c) => db.elders.some((x) => x.id === c.elderId)) : CASES;
+  // 사후관리 중인 분은 재사정·모니터링 알림에서 빼요 (채은 12/14)
+  const cases = inDb.filter((c) => !(/재사정|모니터링/.test(c.kind) && db?.elders.find((x) => x.id === c.elderId)?.svc === "사후관리"));
+  // [확인함] 누른 알림: 기한 전이면 흐리게 남기고 메인 일정 한 줄 숫자에서 빼요. 기한이 지나면 다시 진하게 "기한 지남"
+  const checkedOf = (c: { kind: string; elderId: string }) => db?.alertChecks?.[`${c.kind}|${c.elderId}`];
   const simulate = async () => { setTab("today"); setDb(await api.simulateUrgent()); };
 
   /* ---------- 대시보드 틀: 왼쪽 메뉴 + 오른쪽 내용 ---------- */
@@ -342,6 +352,7 @@ export default function SocialWorkerApp() {
           <span className="li-c">
           <span className="t1"><b>{nameOf(x.elderId)}</b>{isNewcomer(e) && <span className="tag-new" title="새 대상자 · 평소 기록이 적어요">새</span>}{e.group === "중점" && <span className="tag-focus" title="중점돌봄군">중점</span>}<span className="score" title="채은 2단계 무게 · 식사량 기본 3점 × 이어진 주 배수 (가정 숫자)">{x.score == null ? "다음 주부터" : `${x.score}점`}</span><span className="t2">{mark}</span></span>
           <span className="why"><IconWhy /><span>{x.reason}</span></span>
+          {no != null && no <= TOP_N && x.ai && <span className="ai-line"><span className="ai-tag" title={DEMO ? "예시 문장이에요 · 비서 2 연결 전" : "AI가 쓴 한 줄"}>AI</span>{x.ai}</span>}
           <span className="ev">{x.evidence}</span></span></button>
         {bottom}
       </div>
@@ -397,7 +408,7 @@ export default function SocialWorkerApp() {
   const news = [...db.news].sort((a, b) => (a.kind === b.kind ? (a.due ? 0 : 1) - (b.due ? 0 : 1) || b.date.localeCompare(a.date) : a.kind === "할 일 있음" ? -1 : 1));
   // 일정 요약 한 줄: 이번 주(월~일) 종류별 건수 + 기한 지남 · 0건인 종류는 빼요 (B 요구사항 버전 2 G)
   const sun = sundayOf(DEMO_TODAY.md), mon = addDays(sun, -6);
-  const weekCases = cases.filter((c) => !c.overdue && !lt(c.date, mon) && !lt(sun, c.date));
+  const weekCases = cases.filter((c) => !c.overdue && !checkedOf(c) && !lt(c.date, mon) && !lt(sun, c.date));
   const overdue = cases.filter((c) => c.overdue).length;
   const weekLine = [...Object.entries(weekCases.reduce<Record<string, number>>((m, c) => ({ ...m, [c.kind.replace(" 도래", "")]: (m[c.kind.replace(" 도래", "")] || 0) + 1 }), {})).map(([k, v]) => `${k} ${v}건`), ...(overdue ? [`기한 지남 ${overdue}건`] : [])].join(" · ");
 
@@ -407,7 +418,7 @@ export default function SocialWorkerApp() {
     const mx = db.today.find((m) => m.elderId === e.id), em = db.emergencies.find((z) => z.elderId === e.id && z.status !== "오분류");
     // D-3 확인 요청: 주제는 A 항목 12개. 같은 주제에 답을 받았으면(모르겠어요 빼고) 버튼 대신 지난 답, 답이 안 왔으면 "답 기다리는 중"
     const topic = reqTopic;
-    const stOf = (t: string) => { const k = `${e.id}|${t}`, a = db.answers?.[k]; return a && a.text !== "모르겠어요" ? `${a.date} 답: ${a.text}` : db.requests[k] ? "답 기다리는 중" : ""; };
+    const stOf = (t: string) => { const k = `${e.id}|${t}`, a = db.answers?.[k]; return db.requests[k] ? "답 기다리는 중" : a && a.text !== "모르겠어요" ? `${a.date}${a.at ? ` ${a.at}` : ""} 답: ${a.text}` : ""; };
     const opens = Object.values(db.requests).filter((r) => r.elderId === e.id);
     const causeKnown = Boolean(e.cause && e.cause !== "모르겠어요");
     const last = memos(e).slice(-1)[0];
@@ -420,6 +431,10 @@ export default function SocialWorkerApp() {
         {opens.map((r) => (
           <div key={r.topic} className="req"><b>확인 요청 · {r.topic} · {r.date} · 답 기다리는 중</b>{r.note && <span className="muted">덧붙인 말: &ldquo;{r.note}&rdquo;</span>}
             {DEMO && <span className="demo-ans"><small>시연용 · 생활지원사 답이 온 것처럼:</small>{DEMO_ANSWERS.map((a) => <button key={a} className="chip sm" onClick={async () => setDb(await api.answerRequest(e.id, r.topic, a))}>{a}</button>)}</span>}</div>
+        ))}
+        {/* 확인 요청에 온 답: 생활지원사가 고르거나 말한 글 그대로 (12/14 은혜) · 어디에 저장할지는 은혜·채은이 정하는 중 */}
+        {Object.entries(db.answers ?? {}).filter(([k]) => k.startsWith(`${e.id}|`)).map(([k, a]) => (
+          <div key={k} className="req ans"><b>확인 요청 답 · {k.split("|")[1]} · {a.date}{a.at && ` ${a.at}`}</b><span>&ldquo;{a.text}&rdquo;</span></div>
         ))}
         <div className="topics" role="group" aria-label="확인 요청 주제 12개">{TOPICS.map((t) => { const st = stOf(t); return <button key={t} className={`chip sm ${topic === t ? "on" : ""}`} disabled={Boolean(st)} title={st || `${t} 확인 요청`} onClick={() => setReqTopic(t)}>{t}{st && <small> · {st}</small>}</button>; })}</div>
         {reqOpen === e.id ? (
@@ -495,9 +510,32 @@ export default function SocialWorkerApp() {
                 if (!hasRecords && n !== "방문 상담") return null;
                 if (i === 0) return <button key={n} disabled={Boolean(reqDisabled)} onClick={() => { setReqOpen(e.id); setDtab("rec"); }}>{n}{reqDisabled && <><br /><small>{reqDisabled}</small></>}</button>;
                 if (i === 5) return <button key={n} className="go" onClick={() => setDtab("link")}>{n} ▸</button>;
+                // [상담 준비]: "방문 상담" 옆 · 서비스중인 분만 · 긴급 칸에 올라 있는 분은 버튼 없음
+                if (n === "방문 상담" && svcOf(e) === "서비스중" && !db.emergencies.some((z) => z.elderId === e.id && !z.status)) {
+                  const k = `${e.id}|${n}`, on = acts[k];
+                  return (
+                    <span key={n} className="next-pair">
+                      <button className={on ? "sel" : ""} onClick={() => setActs({ ...acts, [k]: !on })}>{on ? "✓ " : ""}{n}</button>
+                      <button className="prep-btn" disabled={prep?.id === e.id && prep.st === "load"} onClick={async () => {
+                        setPrep({ id: e.id, st: "load", qs: [] });
+                        try { const qs = await api.visitQuestions(e); setPrep({ id: e.id, st: "ok", qs }); } catch { setPrep({ id: e.id, st: "fail", qs: [] }); }
+                      }}>상담 준비</button>
+                    </span>
+                  );
+                }
                 const k = `${e.id}|${n}`, on = acts[k];
                 return <button key={n} className={on ? "sel" : ""} onClick={() => setActs({ ...acts, [k]: !on })}>{on ? "✓ " : ""}{n}</button>;
-              })}</div></div>
+              })}</div>
+              {prep?.id === e.id && (
+                <div className="prep" aria-live="polite">
+                  <div className="prep-h"><span className="ai-tag">AI</span><b>만나서 여쭤볼 질문</b></div>
+                  {prep.st === "load" ? <p className="muted">AI가 기록을 읽고 있어요…</p>
+                    : prep.st === "fail" ? <p className="muted">질문을 만들지 못했어요. 최근 기록을 봐 주세요</p>
+                    : !prep.qs.length ? <p className="muted">최근 4주에 달라진 기록이 없어요</p>
+                    : <ol>{prep.qs.map((x) => <li key={x.q}><b>{x.q}</b><span className="muted">근거: {x.why}</span></li>)}</ol>}
+                  {prep.st === "ok" && prep.qs.length > 0 && <p className="prep-foot">AI가 만든 질문이에요. 근거를 함께 봐 주세요{DEMO && " · 예시 모드는 기록 글에서 뽑은 예시예요"}</p>}
+                </div>
+              )}</div>
           )}
           {dtab === "link" && (hasRecords ? recommend(e) : <div className="box muted">기록이 쌓이면 연계 추천을 보여 줘요</div>)}
           {dtab === "draft" && draft(e)}
@@ -549,7 +587,7 @@ export default function SocialWorkerApp() {
         {other
           ? <div className="lk-f7">타 서비스 연계: ☑ 의뢰 필요 → {insts[0]?.name.split(" ")[0] ?? "공단 지사"} / 장기요양 인정 신청</div>
           : <div className="lk-f7">{F7[k]}{k === "특화" && insts[0] ? ` · 제공자 ${insts[0].name}` : ""}</div>}
-        <div className="lk-ai">목표·상세: <span className="ai">AI 문장 자리</span> <span className="muted">비서 3 연결 전 · 실패하면 &ldquo;AI 문장 없음 — 근거 기록 보기&rdquo;</span></div>
+        <div className="lk-ai"><span className="ai-tag">AI</span> 목표·상세: <span className="ai">AI 문장 자리</span> <span className="muted">비서 3 연결 전 · 실패하면 &ldquo;AI 문장 없음 — 근거 기록 보기&rdquo;</span></div>
         <div className="lk-ev"><b>근거:</b> {mx ? mx.reason.replace(/ \(.*\)$/, "") : "최근 기록"} · 이유: {cause}{q && <span className="q">{q.date} &ldquo;{q.text.length > 46 ? `${q.text.slice(0, 46)}…` : q.text}&rdquo;</span>}</div>
         {other && <ul className="lk-warn"><li>어르신 동의가 필요해요 (사업안내 54쪽)</li><li>등급을 받으시면 노인맞춤돌봄과 함께 이용할 수 없어요 (사업안내 5쪽)</li>{e.group === "일반" && <li>돌봄군 전환(일반 → 중점)도 함께 검토해 보세요</li>}</ul>}
         {k === "특화" && /술|음주|약을 너무|과다/.test(`${cause} ${q?.text ?? ""}`) && <div className="lk-warn1">알코올 상담 여부는 센터에 확인</div>}
@@ -714,20 +752,47 @@ export default function SocialWorkerApp() {
         <TownMap elders={db.elders} emergencies={db.emergencies} today={active} dong={townRoom} onDong={setTownRoom} onChoose={chooseFromTown} />
       )}
 
-      {tab === "cases" && (
+      {tab === "cases" && (() => {
+        const un = untested(db.elders), unOpen = unList;
+        const cands = groupCandidates(db.elders).filter((g) => { const ck = db.alertChecks?.[`돌봄군 전환|${g.elderId}`]; return !ck || lt(ck.date, g.date); }); // 누르면 빠지고, 그 뒤 새로 나빠진 문항이 생기면 다시 나와요
+        const chg = db.usualChanges ?? [];
+        return (
         <div className="panel board-one"><div className="ph"><h3>사례 일정</h3><span className="muted">알림 때: 재사정 30일 전 · 중지 만료 7일 전 · 기한이 지나면 처리할 때까지 (기관 설정값, 가정) · 날짜는 더미데이터에서 계산</span></div>
-          <table className="cases"><thead><tr><th>종류</th><th>어르신</th><th>날짜</th><th>남은 날</th><th>할 일</th><th /></tr></thead><tbody>
-            {cases.map((c) => <tr key={c.kind + c.elderId} className={c.overdue ? "late" : ""}><td className="ctype">{c.kind}</td><td><button className="link" onClick={() => choose(c.elderId)}>{nameOf(c.elderId)}</button></td><td>{c.date}</td>
+          <table className="cases"><thead><tr><th>종류</th><th>어르신</th><th>기한</th><th>남은 날</th><th>할 일</th><th /></tr></thead><tbody>
+            {cases.map((c) => { const ck = checkedOf(c), dim = Boolean(ck && !c.overdue); return (
+              <tr key={c.kind + c.elderId} className={`${c.overdue ? "late" : ""} ${dim ? "checked" : ""}`}><td className="ctype">{c.kind}</td><td><button className="link" onClick={() => choose(c.elderId)}>{nameOf(c.elderId)}</button></td><td>{c.date}</td>
               <td>{c.overdue ? <span className="badge attn">기한 지남</span> : -daysSince(c.date) === 0 ? <span className="badge brand">오늘</span> : `D-${-daysSince(c.date)}`}</td>
-              <td>{c.todo}{c.note && <small className="cnote">{c.note} (매뉴얼 70쪽)</small>}</td><td>{c.draft && <button className="ghost" onClick={() => { choose(c.elderId); setDtab("draft"); }}>재사정 초안 보기</button>}</td></tr>)}
+              <td>{c.todo}{c.note && <small className="cnote">{c.note}</small>}</td>
+              <td className="cacts">{c.draft && <button className="ghost" onClick={() => { choose(c.elderId); setDtab("draft"); }}>재사정 초안 보기</button>}
+                {ck ? <span className="ck-done">확인함 {ck.date}{!c.overdue && <button className="link" onClick={async () => setDb(await api.checkAlert(c.elderId, c.kind, null))}>되돌리기</button>}</span>
+                  : <button className="ghost" onClick={async () => setDb(await api.checkAlert(c.elderId, c.kind, "확인"))}>확인함</button>}</td></tr>
+            ); })}
           </tbody></table>
-        </div>
-      )}
 
-      {tab === "weekly" && (
-        <div className="panel board-one"><div className="ph"><h3>주간 요약</h3><span className="muted">주 1회 · 주간회의·사례실무회의용</span></div>
-          <div className="slot"><small>내용 미정 · B (뒤 단계)</small>들어갈 내용이 정해지면 이 자리에 한 장으로 보여 줘요</div></div>
-      )}
+          {/* 돌봄군 전환 후보 (일반 → 중점만 · 매주 월요일 계산 · 사례 일정에서만) */}
+          <div className="gc"><h4>돌봄군 전환 후보 <small>일반 → 중점 · 매주 월요일에 새로 계산 · 돌봄군을 바꾸는 버튼은 없어요{DEMO && " · 예시 모드는 기록 글에서 찾은 예시예요"}</small></h4>
+            {cands.length ? cands.map((g) => (
+              <div key={g.elderId} className="gc-row">
+                <button className="link" onClick={() => choose(g.elderId)}><b>{nameOf(g.elderId)}</b></button>
+                <span>{g.item} 나빠짐 · {g.date} &ldquo;{g.phrase}&rdquo; · 재사정을 검토해 보세요</span>
+                <span className="gc-acts"><button className="ghost" onClick={async () => setDb(await api.checkAlert(g.elderId, "돌봄군 전환", "확인"))}>확인함</button>
+                  <button className="ghost" onClick={async () => setDb(await api.checkAlert(g.elderId, "돌봄군 전환", "무시"))}>해당 없음</button></span>
+              </div>
+            )) : <p className="muted">이번 주 전환 후보가 없어요</p>}
+          </div>
+
+          {/* 맨 아래: 하반기 검사 안 한 분 · 이번 주 평소 정보가 바뀐 분 (0명이면 숨김) — 메인 화면에는 넣지 않아요 */}
+          <div className="case-foot">
+            <button className="link" onClick={() => setUnList(!unOpen)}>하반기 검사 안 한 분: 우울 {un.우울.length} · 기억력 {un.기억력.length} · 낙상 {un.낙상.length} {unOpen ? "▲" : "▼"}</button>
+            {chg.length > 0 && <button className="link" onClick={() => setChgOpen(!chgOpen)}>이번 주 평소 정보가 바뀐 분 {chg.length}명 {chgOpen ? "▲" : "▼"}</button>}
+          </div>
+          {unOpen && <div className="untested">{(["우울", "기억력", "낙상"] as const).map((k) => (
+            <div key={k}><b>{k} ({un[k].length}명)</b><div className="chips">{un[k].map((id) => <button key={id} className="chip sm" onClick={() => choose(id)}>{nameOf(id)}</button>)}</div></div>
+          ))}</div>}
+          {chgOpen && chg.length > 0 && <ul className="untested">{chg.map((x, i) => <li key={i}><button className="link" onClick={() => choose(x.elderId)}>{nameOf(x.elderId)}</button> · {x.before} → {x.after} · {x.date}</li>)}</ul>}
+        </div>
+        );
+      })()}
 
       {alertEm && (() => {
         const x = db.emergencies.find((z) => z.id === alertEm); if (!x) return null;

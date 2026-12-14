@@ -33,6 +33,7 @@ export type Elder = {
   first?: string; // 첫 기록일 "9/29" — 재사정 초안 "기준: 첫 기록일 ~ 오늘"
   firstYear?: number;
   survey?: string[]; // 작년 선정조사 23문항 답 (S-1~9, P-1~7, M-1~7 순서)
+  tests?: Record<string, string>; // 마지막 검사일 {우울, 기억력, 낙상} "2026-08-12" · 하반기 검사 안 한 분 (채은 12/14)
   visitTodos?: { date: string; text: string }[]; // 방문 전 알림: 지난 기록에서 "다음 방문 확인"으로 남긴 할 일 (은혜가 재훈 DB에서 꺼내 줄 자리)
   lat?: number | null; // 지도로 보기: 더미데이터의 가짜 위치 (위도)
   lng?: number | null; // (경도)
@@ -158,11 +159,18 @@ export type TodayItem = {
   up?: string; // "↑ 방금 올라옴 (09:40 기록)"의 시각 — [확인함] 누를 때까지 남아요
   fresh?: string; // "● 새로 들어옴" 시각
   back?: string; // "● 다시 들어옴 (12/11 확인함)"의 확인한 날
+  ai?: string; // AI 한 줄 (DB 오늘의목록 "AI한줄" JSON에서 문장만 · 25자 안팎 · 비면 숨김 · 채은 12/14)
 };
 
 export type FeedbackKind = "확인" | "수정" | "무시";
 // 화면 이름: 확인 = [확인함] · 수정 = [순서 바꿈] · 무시 = [이번 주 제외] (DB 값은 그대로, B 요구사항 버전 2 B)
-export type Feedback = { kind: FeedbackKind; date: string; why?: string; note?: string; rank?: number; at?: string; until?: string };
+export type Feedback = { kind: FeedbackKind; date: string; why?: string; note?: string; rank?: number; at?: string; until?: string; alert?: string }; // alert: 피드백 표 "알림" 칸 (예: "돌봄군 전환") · 오늘의 목록에서 누른 것은 비워요 (채은 12/14)
+/** 알림 줄의 [확인함]·[해당 없음] (사례 일정 알림 · 돌봄군 전환 후보). 열쇠 "알림|어르신id" */
+export type AlertCheck = { kind: "확인" | "무시"; date: string };
+/** 상담 준비: 만나서 여쭤볼 질문 (저장하지 않아요 · 채은 12/14) */
+export type VisitQuestion = { q: string; why: string };
+/** 돌봄군 전환 후보 (일반 → 중점만 · 매주 월요일 계산) */
+export type GroupCandidate = { elderId: string; item: string; date: string; phrase: string };
 export type CheckRequest = { elderId: string; topic: string; note: string; date: string };
 
 export type Dashboard = {
@@ -175,5 +183,7 @@ export type Dashboard = {
   news: News[];
   noContact: NoContact[];
   log: AgentLog[]; // 오래된 것부터
-  answers?: Record<string, { date: string; text: string }>; // 확인 요청에 온 답 ("어르신id|주제")
+  answers?: Record<string, { date: string; at?: string; text: string }>; // 확인 요청에 온 답 ("어르신id|주제") · at: 답한 시각
+  alertChecks?: Record<string, AlertCheck>;
+  usualChanges?: { elderId: string; before: string; after: string; date: string }[]; // 이번 주 평소 정보가 바뀐 분 (평소 고치는 화면은 이번엔 안 만듦 → 예시에선 비어 있어요)
 };

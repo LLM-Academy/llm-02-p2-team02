@@ -69,6 +69,8 @@ for e in E:
         "sos": f'{e["비상연락처_관계"]} {e["비상연락처_번호"]}'.strip(),
         "first": md(d(rs[0]["일자"])) if rs else None, "firstYear": d(rs[0]["일자"]).year if rs else None,
         "survey": [survey[eid].get(q, "") for q in Q_ORDER],
+        # 사례 일정 맨 아래 "하반기 검사 안 한 분" (채은 12/14): 마지막 검사일 (우울 PHQ-9 / 기억력 MMSE-DS / 낙상 진단)
+        "tests": {"우울": e["PHQ9_검사일"], "기억력": e["MMSEDS_검사일"], "낙상": e["낙상진단_검사일"]},
         # 지도로 보기 (12/14): 더미데이터의 가짜 위치 (위도·경도). 실제 주소가 아니에요
         "lat": float(e["위도"]) if e["위도"] else None, "lng": float(e["경도"]) if e["경도"] else None,
     }
@@ -91,7 +93,7 @@ for e in E:
     # 재사정: 직전 상담(사정)일에서 1년 (사업안내 55쪽 연 1회). 앞으로 30일 안인 분만
     due = d(e["상담일시"][:10]).replace(year=d(e["상담일시"][:10]).year + 1)
     if due <= TODAY + timedelta(days=30):  # 30일 전부터 알림, 지났으면 "기한 지남" (B 요구사항 버전 2 G절)
-        note = {"note": "지난번 재사정을 모니터링으로 대신함 → 연속 대체 불가"} if e["재사정_대체"] == "예" else {}
+        note = {"note": "지난번에 대체해서 이번에는 대체할 수 없어요 (업무매뉴얼 p.70)"} if e["재사정_대체"] == "예" else {}  # 채은 12/14 문구
         cases.append({"kind": "재사정 도래", "elderId": eid, "iso": due.isoformat(), "date": md(due), "todo": "연 1회 재사정 (사업안내 55쪽)", "draft": True, **note, **({"overdue": True} if due < TODAY else {})})
     elders.append(el)
 

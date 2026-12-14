@@ -72,8 +72,9 @@ const newId = () => {
   return [...b].map((x, i) => ([4, 6, 8, 10].includes(i) ? "-" : "") + x.toString(16).padStart(2, "0")).join("");
 };
 const last = { body: "", id: "" };
-async function saveLive(elderId: string, visitDate: string, method: string, memo: string, result: TagResult, notUrgent: string[], fields: Record<string, unknown> = {}) {
-  const record = { elderId, visitDate, method, memo, result, notUrgent, fields };
+async function saveLive(elderId: string, visitDate: string, method: string, memo: string, result: TagResult | null, notUrgent: string[], fields: Record<string, unknown> = {}) {
+  // result 가 없으면 [메모만 저장]: 재훈 /api/records 에 memoOnly: true 로 보내면 태그 없이 메모만 저장돼요 (12/14)
+  const record = result ? { elderId, visitDate, method, memo, result, notUrgent, fields } : { elderId, visitDate, method, memo, memoOnly: true };
   const body = JSON.stringify(record);
   if (last.body !== body) Object.assign(last, { body, id: newId() });
   const res = await post<{ where: "DB" | "파일"; unsaved: string[] }>("/api/records", { ...record, id: last.id });
@@ -135,7 +136,7 @@ export async function saveMissed(e: Elder, 일자: string, 방식: string, 결�
 /** 메모만 저장 (AI가 실패했을 때) — 태그 없이 메모 원문만 */
 export async function saveMemoOnly(e: Elder, 일자: string, 방식: string, 메모: string): Promise<저장결과> {
   if (LIVE) {
-    const out = await saveLive(e.id, 일자, 방식, 메모.trim(), emptyResult(true), []);
+    const out = await saveLive(e.id, 일자, 방식, 메모.trim(), null, []);
     return { elder: withRecord(e, 일자, null, 메모.trim()), ...out };
   }
   const out = await saveRecord({ elderId: e.id, text: `${메모.trim()} (${방식} · AI 정리 전)`, reason: null, tags: { meal: null, state: "", change: "", check: "" }, worklog: "", emergency: null });

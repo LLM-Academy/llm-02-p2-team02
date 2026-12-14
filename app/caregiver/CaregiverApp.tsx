@@ -17,7 +17,7 @@ import type { CheckRequest, Elder } from "@/lib/types";
 import type { 기록, 끼니값, 되묻기, 방식, 상태값, 상태항목, 양값, 체크, 긴급종류 } from "@/lib/memoTypes";
 import { useRecorder } from "@/lib/useRecorder";
 import { useSpeech } from "@/lib/useSpeech";
-import { reasonButtons, urgentRow, urgentWords } from "@/lib/voiceLink";
+import { reasonButtons, urgentRow } from "@/lib/voiceLink";
 import { IconBack, IconCheck, IconGo, IconMic, IconStop, IconWarn, IconWhy } from "@/components/icons";
 
 type Screen = "list" | "record" | "loading" | "ask" | "more" | "confirm" | "history";
@@ -64,6 +64,7 @@ export default function CaregiverApp() {
   const [reqs, setReqs] = useState<CheckRequest[]>([]);
   const [reqPick, setReqPick] = useState<Record<string, string[]>>({});
   const [reqText, setReqText] = useState<Record<string, string>>({});
+  const [reqDirect, setReqDirect] = useState<Record<string, boolean>>({});
   const [reqDone, setReqDone] = useState<string[]>([]); // 방금 답한 요청 "어르신|주제"
   const loadReqs = () => { if (!LIVE) api.getDashboard().then((d) => setReqs(Object.values(d.requests))).catch(() => {}); };
   const [saveErr, setSaveErr] = useState("");
@@ -122,16 +123,9 @@ export default function CaregiverApp() {
   const addOriginal = (항목: string, 말: string) =>
     setRec((r) => ({ ...r, 변화한점: r.변화한점.map((v) => v.항목 !== 항목 ? v : { ...v, 이유_원문: v.이유_원문 && v.이유_원문 !== 말 ? `${v.이유_원문} / ${말}` : 말 }) }));
 
-  // 직접 말한 내용에 위험한 낱말이 있으면 저장 전 확인에서 "긴급한 일인가요?"를 물어요 (재훈 findUrgentWords · 판단은 사람이)
-  const finishAsk = (spoken: string[]) => {
-    const said = spoken.filter(Boolean).join(" ");
-    if (said) setRes((d) => {
-      if (!d) return d;
-      const more = urgentWords(said, [...d.hints, ...d.notUrgent, ...d.rec.체크해야할점.flatMap((c) => c.긴급)]);
-      return more.length ? { ...d, hints: [...d.hints, ...more], hintFrom: { ...d.hintFrom, ...Object.fromEntries(more.map((k) => [k, said])) } } : d;
-    });
-    setScr("confirm");
-  };
+  // 직접 말한 내용은 저장만 해요. AI가 다시 읽는 두 번째 호출은 이번 마감에서 보류 (12/14 은혜 결정)
+  // → 급한 일이면 생활지원사가 저장 전 확인의 "긴급 직접 고르기"에서 골라요
+  const finishAsk = (_spoken: string[]) => setScr("confirm"); // eslint-disable-line @typescript-eslint/no-unused-vars
   const askDone = (asks: 되묻기[]) => {
     const said: string[] = [], more: typeof moreQ = [];
     for (const a of asks) {
@@ -300,21 +294,35 @@ export default function CaregiverApp() {
           <div className="visit-todo"><b>지난번에 확인하기로 한 것</b>
             <ul>{todos.map((t, i) => <li key={i}><span>{t.text}</span><small>{t.date} 기록</small></li>)}</ul></div>
         )}
-        {/* 전담복지사 확인 요청: 어르신께 여쭤보고 답해요. 답은 전담복지사 화면 "원인"으로 가요 */}
+        {/* 전담복지사 확인 요청: 어르신께 여쭤보고 답해요. 버튼은 이유 묻기와 같아요 (항목별 이유 + 모르겠어요 + 직접 말하기 · 12/14 은혜)
+            주제가 "기타"면 이유 버튼 없이 직접 말하기만. 답은 전담복지사 화면에 글 그대로 보여요. 어디에 띄울지·답을 어디에 저장할지는 은혜·채은이 정하는 중 */}
         {reqs.filter((r) => r.elderId === e.id).map((r) => {
           const k = `${r.elderId}|${r.topic}`, picks = reqPick[k] ?? [], btns = r.topic === "기타" ? [] : reasonButtons(r.topic).버튼;
+          const direct = !btns.length || !!reqDirect[k]; // "기타"는 직접 말하기만
           const tog = (b: string) => setReqPick((m) => ({ ...m, [k]: b === 모름 ? (picks.includes(모름) ? [] : [모름]) : picks.includes(b) ? picks.filter((y) => y !== b) : [...picks.filter((y) => y !== 모름), b] }));
           return (
             <div key={k} className="req-box">
               <b>전담복지사가 물어봤어요 · {r.topic}</b>
-              <span>{r.date} 요청 · 어르신께 이유를 여쭤보고 골라 주세요{r.note && <> · 덧붙인 말 &ldquo;{r.note}&rdquo;</>}</span>
-              {btns.length > 0 && <div className="chips">{btns.map((b) => <button key={b} className={`chip sm ${picks.includes(b) ? "on" : ""}`} onClick={() => tog(b)}>{b}</button>)}</div>}
-              <input aria-label="직접 쓰기" value={reqText[k] ?? ""} maxLength={80} placeholder="직접 쓰기 (예: 반찬이 떨어졌대요)" onChange={(ev) => setReqText((m) => ({ ...m, [k]: ev.target.value }))} />
+              <span>{r.date} 요청 · 어르신께 이유를 여쭤보고 {btns.length ? "골라" : "말해"} 주세요{r.note && <> · 덧붙인 말 &ldquo;{r.note}&rdquo;</>}</span>
+              {btns.length > 0 && (
+                <div className="opts multi" role="group" aria-label={`${r.topic} 이유 고르기`}>
+                  {btns.map((b) => { const on = picks.includes(b); return <button key={b} aria-pressed={on} className={`${b === 모름 ? "alt" : ""} ${on ? "on" : ""}`} onClick={() => tog(b)}><span className="ck" aria-hidden="true">{on ? "✓" : ""}</span>{b}</button>; })}
+                  <button className={`direct ${direct ? "on" : ""}`} onClick={() => setReqDirect((m) => ({ ...m, [k]: !direct }))}>{sp.supported ? "직접 말하기 🎤" : "직접 쓰기 ✏️"}</button>
+                </div>
+              )}
+              {direct && (
+                <div className="field direct-box">
+                  <label className="lab" htmlFor={`rq-${k}`}>어르신이 하신 말씀</label>
+                  {micSmall(reqText[k] ?? "", (t) => setReqText((m) => ({ ...m, [k]: t })))}
+                  <textarea id={`rq-${k}`} value={reqText[k] ?? ""} onChange={(ev) => setReqText((m) => ({ ...m, [k]: ev.target.value }))} placeholder="예: 반찬이 떨어졌대요" />
+                  <div className="muted">말한 그대로 전담복지사 화면에 보여요</div>
+                </div>
+              )}
               <button className="btn sm pri" disabled={busy || (!picks.length && !(reqText[k] ?? "").trim())} onClick={() => answerReq(r)}>답 보내기</button>
             </div>
           );
         })}
-        {reqDone.some((k) => k.startsWith(`${e.id}|`)) && <div className="ok"><IconCheck /><span>답을 보냈어요 · 전담복지사 화면의 &ldquo;원인&rdquo;에 바로 보여요</span></div>}
+        {reqDone.some((k) => k.startsWith(`${e.id}|`)) && <div className="ok"><IconCheck /><span>답을 보냈어요 · 전담복지사 화면에 글 그대로 바로 보여요</span></div>}
         {!e.records.length && <div className="box record-state first-visit"><b>첫 방문 기록이에요</b><span>오늘 기록부터 차곡차곡 남아요.</span></div>}
 
         <div>
@@ -467,7 +475,7 @@ export default function CaregiverApp() {
             <label className="lab" htmlFor={`rs-${a.항목}`}>어르신이 하신 말씀</label>
             {micSmall(x.text, (t) => setAnsOf(a.항목, (y) => ({ ...y, text: t })))}
             <textarea id={`rs-${a.항목}`} value={x.text} onChange={(ev) => setAnsOf(a.항목, (y) => ({ ...y, text: ev.target.value }))} placeholder="예: 요즘 잠이 안 온다고 하세요" />
-            <div className="muted">직접 말한 내용은 AI가 한 번 더 읽어서 급한 일인지 확인해요</div>
+            <div className="muted">직접 말한 내용은 그대로 저장돼요. 급한 일이면 다음 화면에서 긴급을 직접 골라 주세요</div>
           </div>
         )}
       </>

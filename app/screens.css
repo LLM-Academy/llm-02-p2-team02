@@ -1014,3 +1014,38 @@ table.f td:first-child .ai{margin:4px 0 0;display:inline-block}
 .tm-row b { font-size: 13px; }
 .tm-row small { font-size: 11.5px; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tm-more { font-size: 12px; padding: 6px; }
+
+/* 확인 요청에 온 답 (글 그대로 · 12/14 은혜) */
+.req.ans{background:var(--surface);border-left:4px solid var(--brand-500)}
+.req.ans span{font-size:14.5px;line-height:1.5}
+
+/* ---------- 12/14 채은 답 반영 ---------- */
+/* AI 꼬리표: 새(초록)·중점(보라 연한 칸)과 헷갈리지 않게 → 진한 회색 바탕 흰 글씨, 네모 */
+.ai-tag { display: inline-flex; align-items: center; height: 17px; padding: 0 5px; border-radius: 4px; background: #374151; color: #fff; font-size: 10.5px; font-weight: 800; letter-spacing: .04em; flex-shrink: 0; vertical-align: 1px; }
+.ai-line { display: flex; gap: 6px; align-items: center; margin-top: 4px; font-size: 13px; color: var(--ink); }
+.lk-ai .ai-tag { margin-right: 4px; }
+/* 상담 준비 */
+.next-pair { display: inline-flex; gap: 6px; }
+.prep-btn { border-style: dashed !important; }
+.prep { margin-top: 12px; border: 1px solid var(--line-strong); border-radius: var(--r-md); padding: 12px 14px; background: var(--surface); }
+.prep-h { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+.prep ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
+.prep li b { display: block; font-size: 14.5px; }
+.prep li .muted { font-size: 12.5px; }
+.prep-foot { margin: 10px 0 0; font-size: 12px; color: var(--sub); }
+/* 사례 일정 알림 [확인함] */
+.cases tr.checked td { opacity: .5; }
+.cases .cacts { white-space: nowrap; }
+.cases .cacts > * + * { margin-left: 6px; }
+.ck-done { font-size: 12.5px; color: var(--sub); }
+.ck-done .link { margin-left: 6px; font-size: 12px; }
+/* 돌봄군 전환 후보 */
+.gc { margin-top: 18px; }
+.gc h4 { margin: 0 0 8px; font-size: 15px; }
+.gc h4 small { font-weight: 500; color: var(--sub); font-size: 12px; margin-left: 6px; }
+.gc-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.gc-acts { margin-left: auto; display: inline-flex; gap: 6px; }
+/* 맨 아래 한 줄 */
+.case-foot { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13.5px; }
+.untested { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; font-size: 13.5px; }
+.untested .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
