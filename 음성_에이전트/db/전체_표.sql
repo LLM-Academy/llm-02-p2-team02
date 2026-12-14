@@ -72,7 +72,9 @@ CREATE TABLE IF NOT EXISTS "어르신" (
   "MMSEDS_점수" INTEGER,
   "MMSEDS_검사일" TEXT,
   "낙상진단_점수" INTEGER,
-  "낙상진단_검사일" TEXT
+  "낙상진단_검사일" TEXT,
+  "위도" REAL, -- 지도로 보기용 (더미: 해나님 어르신 CSV의 값)
+  "경도" REAL
 );
 CREATE INDEX IF NOT EXISTS "어르신_담당_생활지원사" ON "어르신" ("담당_생활지원사");
 
@@ -150,7 +152,8 @@ CREATE TABLE IF NOT EXISTS "피드백" ( -- 누를 때마다 한 줄. 같은 날
   "이유" TEXT,
   "메모" TEXT,
   "제외기한" TEXT, -- 무시(이번 주 제외)일 때 이날까지 빼요
-  "저장시각" TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) -- 누른 시각
+  "저장시각" TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')), -- 누른 시각
+  "알림" TEXT -- 어느 알림에서 눌렀는지 (예: '돌봄군 전환', '연락 확인'). 오늘의 목록에서 누르면 NULL
 );
 CREATE INDEX IF NOT EXISTS "피드백_사례번호" ON "피드백" ("사례번호", "저장시각" DESC);
 
@@ -179,6 +182,7 @@ CREATE TABLE IF NOT EXISTS "연계" (
   "상태" TEXT NOT NULL DEFAULT '추천' CHECK ("상태" IN ('추천', '승인', '거절', '완료')),
   "후속업무" TEXT,
   "추천시각" TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
-  "결정시각" TEXT
+  "결정시각" TEXT,
+  "거절이유" TEXT -- 거절했을 때 이유 (예: '이미 받고 계심'). 비어 있어도 돼요
 );
 CREATE INDEX IF NOT EXISTS "연계_사례번호" ON "연계" ("사례번호");

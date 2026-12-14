@@ -2,6 +2,7 @@
 //   npm run db:dummy                 오늘까지의 기록 중 DB에 없는 것만 더해요 (날마다 실행해도 돼요)
 //   npm run db:dummy -- --바꾸기      백업한 뒤, 있던 더미 기록을 지우고 새로 넣어요
 //   npm run db:dummy -- --백업만      백업 파일만 만들어요
+//   뒤에 --까지 2026-12-15 처럼 붙이면 오늘 대신 그 날짜까지의 기록을 넣어요 (미리 넣을 때)
 //   뒤에 --폴더 달서구_240_v2 처럼 붙이면 더미데이터 안의 그 폴더를 써요. 안 붙이면 달서구_240_통합본이에요
 // 음성으로 남긴 기록은 지우지 않아요. 정답_, 근거_ 파일은 읽지 않아요 (답이 적혀 있어서요).
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -16,6 +17,8 @@ const replace = process.argv.includes("--바꾸기"), backupOnly = process.argv.
 const stop = (message) => { console.error(`\n[멈춤] ${message}`); process.exit(1); };
 const at = process.argv.indexOf("--폴더"), folderName = at < 0 ? "달서구_240_통합본" : process.argv[at + 1] ?? "";
 if (!/^[\w가-힣][\w가-힣-]*$/.test(folderName)) stop("--폴더 뒤에 폴더 이름을 써 주세요. 예: --폴더 달서구_240_v2");
+const untilAt = process.argv.indexOf("--까지"), until = untilAt < 0 ? today : process.argv[untilAt + 1] ?? "";
+if (!/^\d{4}-\d{2}-\d{2}$/.test(until) || new Date(`${until}T00:00:00Z`).toJSON()?.slice(0, 10) !== until) stop("--까지 뒤에 날짜를 써 주세요. 예: --까지 2026-12-15");
 const folder = path.resolve(here, "../더미데이터", folderName);
 if (!existsSync(folder)) stop(`더미데이터 폴더가 없어요: ${folder}\n  이재훈 브랜치의 더미데이터 폴더를 받아 주세요. DB에 들어 있는 데이터는 그대로예요.`);
 const env = parseEnv(readFileSync(path.join(here, ".env.local"), "utf8"));
@@ -73,7 +76,7 @@ async function insert(table, rows, { skip = [], update = null } = {}) {
 
 // 1. CSV를 다 읽고 확인해요. 문제가 있으면 DB를 건드리지 않고 멈춰요
 const elders = csv("어르신"), survey = csv("선정조사"), plans = csv("제공계획");
-const visits = [...csv("방문기록"), ...csv("방문기록_기준일이후")].filter((r) => r.일자 <= today);
+const visits = [...csv("방문기록"), ...csv("방문기록_기준일이후")].filter((r) => r.일자 <= until);
 const ids = new Set(elders.map((r) => r.사례번호));
 for (const [name, rows] of Object.entries({ 선정조사: survey, 제공계획: plans, 방문기록: visits }))
   for (const r of rows) if (!ids.has(r.사례번호)) stop(`${name}에 어르신 표에 없는 사례번호가 있어요: ${r.사례번호}`);
@@ -82,10 +85,10 @@ for (const r of plans) r.계획번호 = `더미-${bundle}-${r.사례번호}-${(c
 for (const r of visits) r.기록번호 = `더미-${bundle}-${r.사례번호}-${r.일자}-${r.시작시간?.replace(":", "")}`;
 if (new Set(visits.map((r) => r.기록번호)).size !== visits.length) stop("방문기록에 같은 어르신·날짜·시작시간이 두 번 있어요.");
 console.log(`[확인] 폴더: ${folderName}`);
-console.log(`[확인] 넣을 것: 어르신 ${elders.length}, 선정조사 ${survey.length}, 제공계획 ${plans.length}, 방문기록 ${visits.length} (${today}까지)`);
+console.log(`[확인] 넣을 것: 어르신 ${elders.length}, 선정조사 ${survey.length}, 제공계획 ${plans.length}, 방문기록 ${visits.length} (${until}까지${until === today ? "" : ", --까지"})`);
 
 // 옛 기록을 지운 다음에 넣기가 막히면 안 되니까, DB에 없는 칸이 있는지 먼저 봐요
-const SKIP = ["위도", "경도", "아파트명", "줄거리유형", "줄거리"];
+const SKIP = ["아파트명", "줄거리유형", "줄거리"]; // 위도·경도는 12/14부터 DB에 넣어요
 for (const [name, rows] of Object.entries({ 어르신: elders, 선정조사: survey, 제공계획: plans, 방문기록: visits })) {
   if (!rows.length) stop(`${name}에 넣을 것이 하나도 없어요.`);
   const have = new Set((await run("칸 확인", `SELECT name FROM pragma_table_info(?1)`, [name])).map((c) => c.name));

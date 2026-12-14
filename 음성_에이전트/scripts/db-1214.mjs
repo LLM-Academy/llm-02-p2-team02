@@ -1,10 +1,11 @@
 // 2026-12-14 DB 바꾸기를 한 번에 해요. 여러 번 실행해도 이미 된 것은 건너뛰어요.
-//   node scripts/db-1214.mjs --태그 <검수한 태그 파일.jsonl>
-//   1. 긴급에 발생·발견 칸 4개, 오늘의목록에 이전순위·AI한줄 칸 (채은님 요청)
+//   node scripts/db-1214.mjs --태그 <검수한 태그 파일.jsonl> [--덮어쓰기]
+//   1. 긴급에 발생·발견 칸 4개, 오늘의목록에 이전순위·AI한줄 칸
 //   2. 피드백을 누를 때마다 한 줄로 (표가 비어 있을 때만 다시 만들어요)
-//   3. 평소_고친기록 표 (은혜님·채은님 요청)
+//   3. 평소_고친기록 표
 //   4. 체크할점에 직접_표시 칸, 태그 나누기 트리거 다시 만들기 (db:tags 와 같은 일)
-//   5. 검수한 태그 파일을 방문기록에 넣기 (태그가 아직 없는 기록만)
+//   5. 검수한 태그 파일을 방문기록에 넣기 (태그가 아직 없는 기록만. --덮어쓰기 를 주면 같은 기록번호는 덮어써요)
+//   6. 연계에 거절이유 칸, 피드백에 알림 칸
 // CLOUDFLARE_API_BASE 를 주면 그 주소로 보내요 (연습 DB 시험용).
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -42,6 +43,7 @@ const noComments = (sql) => sql.replace(/--.*$/gm, "");
 // 태그 파일을 먼저 읽어요. 문제가 있으면 DB를 건드리기 전에 멈춰요
 const FILL = ["통화_상대", "끼니", "식사량_자세히", "상태", "변화한점", "체크해야할점", "태그_버전"];
 const tagFile = option("--태그");
+const overwrite = process.argv.includes("--덮어쓰기");
 const tags = tagFile ? readFileSync(tagFile, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line)) : [];
 for (const t of tags) if (!t.기록번호 || !t.행 || FILL.some((k) => !(k in t.행))) stop(`태그 파일에 칸이 빠진 줄이 있어요: ${t.기록번호}`);
 if (new Set(tags.map((t) => t.기록번호)).size !== tags.length) stop("태그 파일에 같은 기록이 두 번 있어요.");
@@ -60,7 +62,9 @@ if (!(await columns("피드백")).includes("피드백번호")) {
   const i = all.indexOf('CREATE TABLE IF NOT EXISTS "피드백"'), j = all.indexOf("\n", all.indexOf('CREATE INDEX IF NOT EXISTS "피드백_사례번호"', i));
   await run("피드백 만들기", noComments(all.slice(i, j)));
 }
-console.log("[됨] 피드백");
+await addColumns("피드백", [["알림", "TEXT"]]);
+await addColumns("연계", [["거절이유", "TEXT"]]);
+console.log("[됨] 피드백 (알림 칸), 연계 거절이유 칸");
 
 // 3. 평소_고친기록
 await run("평소_고친기록 만들기", noComments(sqlFile("평소_고친기록_표.sql")));
@@ -81,10 +85,10 @@ for (let i = 0; i < tags.length; i += 50) {
   const pick = FILL.map((k) => `value ->> '$.${k}' AS "${k}"`).join(", ");
   await run("태그 넣기", `UPDATE "방문기록" SET ${set}
     FROM (SELECT value ->> '$.id' AS id, ${pick} FROM json_each(?1)) AS j
-    WHERE "방문기록"."기록번호" = j.id AND "방문기록"."상태" IS NULL`, [JSON.stringify(rows)]);
+    WHERE "방문기록"."기록번호" = j.id${overwrite ? "" : ' AND "방문기록"."상태" IS NULL'}`, [JSON.stringify(rows)]);
   put += rows.length;
 }
-if (tags.length) console.log(`[됨] 태그 ${put}건을 보냈어요`);
+if (tags.length) console.log(`[됨] 태그 ${put}건을 보냈어요${overwrite ? " (덮어쓰기)" : ""}`);
 
 // 확인
 const [c] = await run("확인", `SELECT (SELECT count(*) FROM "방문기록" WHERE "상태" IS NOT NULL) AS "태그된 기록",
