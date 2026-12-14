@@ -16,7 +16,10 @@ type ElderRow = {
   사례번호: string; 가명: string; 성별: string | null; 나이: number | null; 시군구: string | null; 행정동: string | null; 대상자군: string | null;
   담당_생활지원사: string; 평소: string | null; 사회참여: string | null; 재사정_대체: string | null; 특화지원: string | null; 서비스_개시일: string | null;
   서비스상태: string; 중지_시작일: string | null; 중지_예정기간: string | null; 중지_사유: string | null; 상담일시: string | null; m5: string | null;
+  위도: number | null; 경도: number | null;
 };
+/** 지도로 보기 위치 (혜림 화면 Elder.lat · Elder.lng). 값이 없으면 null */
+type Geo = { lat: number | null; lng: number | null };
 type RecRow = { id: string; eid: string; day: string; time: string | null; way: string | null; text: string; meal: string | null; log: string | null; safe: string | null; saved: string };
 type FbRow = { 피드백번호: string; 날짜: string; 사례번호: string; 종류: FeedbackKind; 순위: number | null; 이유: string | null; 메모: string | null; 제외기한: string | null; 저장시각: string; 최신: number };
 type ReqRow = { 요청번호: string; 사례번호: string; 주제: string; 메모: string | null; 요청시각: string; 상태: "열림" | "닫힘"; 답변: string | null; 답변시각: string | null };
@@ -34,7 +37,7 @@ export async function buildDashboard(): Promise<{ db: Dashboard; writes: number 
   const today = todayIso(), since = addDaysIso(today, -READ_DAYS), weekAgo = new Date(Date.now() - 7 * 86_400_000).toISOString();
   const [elderRows, recRows, emRows, stored, fbRows, reqRows, linkRows, causeRows, reportRows] = await Promise.all([
     q<ElderRow>(`SELECT x."사례번호", x."가명", x."성별", x."나이", x."시군구", x."행정동", x."대상자군", x."담당_생활지원사", x."평소", x."사회참여",
-        x."재사정_대체", x."특화지원", x."서비스_개시일", x."서비스상태", x."중지_시작일", x."중지_예정기간", x."중지_사유", x."상담일시",
+        x."재사정_대체", x."특화지원", x."서비스_개시일", x."서비스상태", x."중지_시작일", x."중지_예정기간", x."중지_사유", x."상담일시", x."위도", x."경도",
         (SELECT s."응답" FROM "선정조사" s WHERE s."사례번호" = x."사례번호" AND s."문항" = 'M-5') AS m5
       FROM "어르신" x WHERE x."담당_전담복지사" = ?1 AND x."서비스상태" <> '종결' ORDER BY x."사례번호"`, [SW_ID]),
     q<RecRow>(`SELECT x."기록번호" AS id, x."사례번호" AS eid, x."일자" AS day, x."시작시간" AS time, x."방식" AS way, x."메모" AS text,
@@ -87,7 +90,7 @@ export async function buildDashboard(): Promise<{ db: Dashboard; writes: number 
   for (const c of causeRows) causeOf.set(c.사례번호, c.이유 === "모름" ? "모르겠어요" : c.이유 === "기타" ? c.이유_원문 || "기타" : c.이유!.split(";")[0]);
   for (const r of closedNotes) if (r.답변 && !NOTE_TOPICS.includes(r.주제) && r.주제 === "식사량") causeOf.set(r.사례번호, r.답변); // 확인 요청에 온 답이 더 최근이면 그것
 
-  const elders: Elder[] = elderRows.map((x) => {
+  const elders: (Elder & Geo)[] = elderRows.map((x) => {
     const recs = recsOf(x.사례번호), visits = recs.filter((r) => r.way === "방문" && r.log);
     const start = x.서비스_개시일 && daysBetween(x.서비스_개시일, today) <= 180 ? md(x.서비스_개시일) : undefined; // 반년보다 오래되면 날짜만으로 해를 헷갈려서 안 넣어요
     const svc = svcOf(x);
@@ -110,6 +113,7 @@ export async function buildDashboard(): Promise<{ db: Dashboard; writes: number 
       records: recs.slice(-KEEP).map((r) => ({ date: md(r.day), time: r.time, ...(r.way ? { way: r.way } : {}), meal: r.meal, text: r.text })),
       lastNote: visits.length ? `지난번 ${short(visits.at(-1)!.log!, 40)}` : "지난 방문 기록이 없어요",
       cause: causeOf.get(x.사례번호) ?? null, yesterdayRank: null,
+      lat: typeof x.위도 === "number" ? x.위도 : null, lng: typeof x.경도 === "number" ? x.경도 : null,
       ...(svc ? { svc, svcNote: svcNoteOf(x, svc) } : {}), ...(start ? { start } : {}),
     };
   });
@@ -198,9 +202,9 @@ export async function buildDashboard(): Promise<{ db: Dashboard; writes: number 
       text: `${nameOf(t.elderId)} · 지난 기록과 비교해 다시 계산 → ${t.rank}위 (${t.reason}) · ${t.fresh ? "● 새로 들어옴" : `↑ 방금 올라옴 (${t.prevRank}위 → ${t.rank}위)`}` });
   }
   for (const x of emRows) {
-    if (dayOf(x.등록시각) === today) log.push(x.등록자
+    if (dayOf(x.등록자 ? x.등록시각 : arrivedOf(x)) === today) log.push(x.등록자
       ? { id: `lg-em-${x.긴급번호}`, at: hmOf(x.등록시각), who: "사람", elderId: x.사례번호, em: x.긴급번호, text: `${nameOf(x.사례번호)} · 긴급 "${x.종류}" 직접 등록 (전화 보고)` }
-      : { id: `lg-em-${x.긴급번호}`, at: hmOf(x.등록시각), who: "02", elderId: x.사례번호, em: x.긴급번호, pop: !x.처리결과, text: `${nameOf(x.사례번호)} · 긴급 "${x.종류}" → 긴급 칸에 바로 올렸어요 (아침을 기다리지 않아요)` });
+      : { id: `lg-em-${x.긴급번호}`, at: hmOf(arrivedOf(x)), who: "02", elderId: x.사례번호, em: x.긴급번호, pop: !x.처리결과, text: `${nameOf(x.사례번호)} · 긴급 "${x.종류}" → 긴급 칸에 바로 올렸어요 (아침을 기다리지 않아요)` });
     if (x.처리결과 && dayOf(x.처리시각) === today) log.push({ id: `lg-st-${x.긴급번호}-${x.처리시각}`, at: hmOf(x.처리시각), who: "사람", elderId: x.사례번호, text: `${nameOf(x.사례번호)} · 긴급 처리 결과 "${x.처리결과}" (전담복지사가 골랐어요)` });
   }
   for (const f of fbRows.filter((r) => r.날짜 === today)) {
@@ -230,6 +234,14 @@ function svcNoteOf(x: ElderRow, svc: ServiceStatus) {
   return undefined;
 }
 
+/** 긴급이 들어온 때: 생활지원사 기록에서 온 카드는 그 기록의 날·시각(한국), 없으면 등록시각.
+ *  등록시각은 DB에 올린 때라, 여러 건을 한꺼번에 올리면 옛 카드도 "방금 들어옴"이 돼서 기록 날짜를 봐요 */
+const arrivedOf = (x: EmRow) => {
+  if (!x.rd || (!/^\d{2}:\d{2}$/.test(x.rt ?? "") && x.rd === dayOf(x.등록시각))) return x.등록시각; // 시각이 없는 오늘 기록은 저장한 때
+  const t = Date.parse(`${x.rd}T${/^\d{2}:\d{2}$/.test(x.rt ?? "") ? x.rt : "00:00"}:00+09:00`);
+  return Number.isNaN(t) ? x.등록시각 : new Date(Math.min(t, Date.parse(x.등록시각))).toISOString();
+};
+
 /** DB 긴급 한 줄 → 화면 Emergency */
 export function toEmergency(x: EmRow): Emergency {
   // 언제: 생활지원사 기록에서 온 카드는 그 방문 날·시각, 직접 등록한 카드는 등록한 때
@@ -242,7 +254,7 @@ export function toEmergency(x: EmRow): Emergency {
     id: x.긴급번호, elderId: x.사례번호, type: EMERGENCY_TYPES.includes(x.종류) ? x.종류 : x.종류.split(";")[0], at, text: x.내용,
     status: (x.처리결과 as EmergencyStatus | null) ?? null, decidedAt: x.처리시각 ? `${md(dayOf(x.처리시각))} ${hmOf(x.처리시각)}` : "",
     form13: form13 as Form13 | null, checked: x.서식13호_확인 === 1,
-    isNew: !x.처리결과 && !x.등록자 && Date.now() - Date.parse(x.등록시각) < 86_400_000, assumed: false,
+    isNew: !x.처리결과 && !x.등록자 && Date.now() - Date.parse(arrivedOf(x)) < 86_400_000, assumed: false, // isNew "방금 들어옴": 들어온 지 하루 안
     ...(x.compared ? { compared: x.compared.split(";").map((d) => md(d)).join(", ") } : {}),
     ...(x.신고시각 ? { reportedBy: x.신고자 ?? SW_ID, reportedAt: `${md(dayOf(x.신고시각))} ${hmOf(x.신고시각)}` } : {}),
     ...(x.등록자 ? { registrar: x.등록자 } : {}), ...scene,
