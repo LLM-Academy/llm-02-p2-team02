@@ -48,6 +48,8 @@ export default function CaregiverApp() {
   const [scr, setScr] = useState<Screen>("list");
   const [who, setWho] = useState<string | null>(null);
   const [way, setWay] = useState<방식 | null>(null);
+  // 전화는 "만난" 게 아니라서 버튼 말을 바꿔요 (혜림 12/14): 방문 [만났어요]/[못 만났어요] · 전화 [통화했어요]/[통화 못 했어요]
+  const metWord = way === "전화" ? ["통화했어요", "통화 못 했어요"] : ["만났어요", "못 만났어요"];
   const [memo, setMemo] = useState("");
   const [met, setMet] = useState<boolean | null>(null); // 첫 화면: [만났어요] true / [못 만났어요] false (12/11 은혜 결정)
   const [missedPick, setMissedPick] = useState("");
@@ -268,7 +270,7 @@ export default function CaregiverApp() {
             return (
               <button key={x.id} className={`row ${d && !again ? "done" : ""}`} onClick={() => pick(x.id)}>
                 <span className="av">{x.id.slice(-3)}</span>
-                <span className="tx"><span className="nm">{x.name ? `${x.name} · ${x.id}` : `가상 어르신 ${x.id}`}</span><span className="muted">{last ? `${last.date} 기록 · 식사 ${last.meal ?? "—"}` : "아직 기록이 없어요"}</span></span>
+                <span className="tx"><span className="nm">{x.name ?? `가상 어르신 ${x.id}`}</span><span className="muted">{last ? `${last.date} 기록 · 식사 ${last.meal ?? "—"}` : "아직 기록이 없어요"}</span></span>
                 {reqs.some((r) => r.elderId === x.id) && <span className="badge req">확인 요청</span>}
                 {again ? <span className="badge again">다시 연락 {again}</span> : d ? <span className="badge ok">✓ 오늘</span> : <span className="go">기록 <IconGo /></span>}
               </button>
@@ -288,7 +290,7 @@ export default function CaregiverApp() {
       {appbar(label(e), () => (met === null ? setScr("list") : (setMet(null), setMissedPick(""), setSaveErr(""))))}
       {prog(0)}
       <div className="body">
-        {againAt[e.id] && <div className="again-box"><b>{againAt[e.id]}쯤 다시 연락해 주세요</b><span>지난번에 못 만났어요. 이번 결과도 따로 기록돼요.</span></div>}
+        {againAt[e.id] && <div className="again-box"><b>{againAt[e.id]}쯤 다시 연락해 주세요</b><span>지난번에 연락이 안 됐어요. 이번 결과도 따로 기록돼요.</span></div>}
         {/* 방문 전 알림 (B 요구사항 버전 3 UI-8-2, 은혜): 지난번에 "다음 방문 확인"으로 남긴 할 일. 없으면 칸을 숨겨요 */}
         {todos.length > 0 && (
           <div className="visit-todo"><b>지난번에 확인하기로 한 것</b>
@@ -326,7 +328,7 @@ export default function CaregiverApp() {
         {!e.records.length && <div className="box record-state first-visit"><b>첫 방문 기록이에요</b><span>오늘 기록부터 차곡차곡 남아요.</span></div>}
 
         <div>
-          <div className="lab">어떻게 만나셨어요?</div>
+          <div className="lab">어떻게 확인하셨어요?</div>
           <div className="seg" role="radiogroup" aria-label="방식">
             {(["방문", "전화"] as 방식[]).map((w) => (
               <button key={w} role="radio" aria-checked={way === w} className={way === w ? "on" : ""} onClick={() => { setWay(w); setMissedPick(""); }}>{w === "방문" ? "🏠 방문" : "📞 전화"}</button>
@@ -336,18 +338,18 @@ export default function CaregiverApp() {
 
         {met === null && (
           <div>
-            <div className="lab">어르신과 연락이 됐나요?</div>
+            <div className="lab">{way === "전화" ? "어르신과 통화가 됐나요?" : "어르신과 연락이 됐나요?"}</div>
             {!way && <div className="muted" style={{ marginBottom: 6 }}>먼저 방문인지 전화인지 골라 주세요</div>}
             <div className="met-pick">
-              <button className="met yes" disabled={!way} onClick={() => setMet(true)}><b>만났어요</b><span>메모 남기기</span></button>
-              <button className="met no" disabled={!way} onClick={() => { setMet(false); setFail(null); }}><b>못 만났어요</b><span>메모 없이 저장</span></button>
+              <button className="met yes" disabled={!way} onClick={() => setMet(true)}><b>{metWord[0]}</b><span>메모 남기기</span></button>
+              <button className="met no" disabled={!way} onClick={() => { setMet(false); setFail(null); }}><b>{metWord[1]}</b><span>메모 없이 저장</span></button>
             </div>
           </div>
         )}
 
         {met === false && (
           <div className="missed" id="missed">
-            <div className="lab">못 만났어요 · 어떤 경우인가요?</div>
+            <div className="lab">{metWord[1]} · 어떤 경우인가요?</div>
             <div className="opts one">
               {못만남_보기[way!].map((m) => <button key={m} className={missedPick === m ? "on" : ""} onClick={() => setMissedPick(m)}>{m}</button>)}
             </div>
@@ -427,7 +429,7 @@ export default function CaregiverApp() {
       {appbar(`${label(e)} · 기록`, () => setScr("list"))}
       <div className="body tint">
         {saved?.missed ? (
-          <div className="again-box"><b>못 만났어요 · {saved.missed}</b><span>{saved.again}쯤(1시간 뒤) 다시 연락해 주세요. 다시 한 결과도 따로 기록돼요. <small>(알림은 아직 없어요 · 목록에 표시만 해요)</small></span></div>
+          <div className="again-box"><b>{metWord[1]} · {saved.missed}</b><span>{saved.again}쯤(1시간 뒤) 다시 연락해 주세요. 다시 한 결과도 따로 기록돼요. <small>(알림은 아직 없어요 · 목록에 표시만 해요)</small></span></div>
         ) : saved && (
           <div className="ok"><IconCheck /><span>{saved.memoOnly ? "메모만 저장했어요 · AI 정리는 나중에 해요" : "저장했어요"}
             {saved.where === "데모" ? <> · 전담복지사 화면의 어르신 기록에 바로 쌓여요{saved.em && <><br />긴급은 전담복지사 화면 맨 위에 바로 떴어요</>}</>

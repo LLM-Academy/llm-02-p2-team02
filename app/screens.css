@@ -1112,3 +1112,109 @@ table.f td:first-child .ai{margin:4px 0 0;display:inline-block}
 .assistant-fact + .assistant-fact { border-top: 1px solid var(--line); }
 .assistant-fact .who { flex: none; }
 .assistant-action { padding-left: 0; }
+
+/* 숫자칸 이름 두 줄 (예: "오늘의 목록" / "남은 분") · 숫자와 겹치지 않게 (혜림 12/14) */
+.kpi .k-lab { display: grid; gap: 1px; min-width: 0; line-height: 1.2; }
+.kpi .k-lab b, .kpi .k-lab small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kpi .k-lab b { font-size: 14px; font-weight: 700; }
+.kpi .k-lab small { font-size: 12px; font-weight: 500; opacity: .85; }
+.kpi .k-num { flex: none; white-space: nowrap; }
+
+/* 사례 일정 달력 (혜림 12/14) · 월요일부터 · 빨강 기한 지남 / 보라 다가옴 / 회색 확인함 */
+.cal { margin: 4px 0 10px; }
+.cal-h { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.cal-h b { font-size: 17px; min-width: 110px; text-align: center; }
+.cal-h .ghost { padding: 4px 10px; }
+.cal-lg { margin-left: auto; display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--sub); }
+.cal-lg i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; margin-left: 8px; }
+.cal-lg i.late, .cal-ev.late { background: #fde8ec; color: #b02a42; }
+.cal-lg i.late { background: #c8344d; }
+.cal-lg i.soon { background: var(--brand-500); }
+.cal-lg i.done { background: #c4c8d0; }
+.cal-g { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--line); gap: 1px; }
+.cal-wd { background: #f6f4fa; text-align: center; font-size: 12.5px; font-weight: 700; color: var(--sub); padding: 6px 0; }
+.cal-c { background: #fff; min-height: 86px; padding: 6px; display: flex; flex-direction: column; gap: 3px; align-items: stretch; text-align: left; border: 0; font: inherit; color: var(--ink); cursor: pointer; min-width: 0; }
+.cal-c:disabled { cursor: default; }
+.cal-c.empty { background: #fafafc; }
+.cal-c:not(:disabled):hover { background: #f8f5ff; }
+.cal-c.on { box-shadow: inset 0 0 0 2px var(--brand-500); background: #f8f5ff; }
+.cal-d { font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 5px; }
+.cal-c.wkend .cal-d { color: var(--sub); }
+.cal-c.today .cal-d { color: var(--brand-600); }
+.cal-d small { font-size: 11px; background: var(--brand-500); color: #fff; border-radius: 6px; padding: 1px 6px; }
+.cal-ev { font-size: 12px; line-height: 1.3; padding: 2px 6px; border-radius: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cal-ev.soon { background: #efe9ff; color: #4b2a96; }
+.cal-ev.done { background: #eef0f3; color: #7a808b; text-decoration: line-through; }
+.cal-more { font-size: 11.5px; color: var(--sub); padding-left: 4px; }
+.cal-sel { display: flex; align-items: center; gap: 10px; margin: 4px 0 6px; font-size: 13.5px; }
+
+/* 왼쪽 메뉴 "긴급" 옆 N (처리 전 긴급이 있을 때만 · 혜림 12/14) */
+.side-nav .nav-new { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; }
+.side-nav .nav-new b { display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: #C8344D; color: #fff; font-size: 11.5px; font-weight: 800; line-height: 1; }
+
+/* 위 숫자칸 "긴급": 0건이면 연한 주황 #FFF4E5, 처리 전이 있으면 #C8344D + 반짝임 (혜림 12/14) */
+.kpi.kpi-em { background: #FFF4E5; color: #8A4B08; box-shadow: 0 4px 14px rgba(200,120,40,.14); }
+.kpi.kpi-em:hover { background: #FFEBD1; }
+.kpi.kpi-em .k-ic { background: #fff; color: #C26A12; }
+.kpi.kpi-em.attn { background: #C8344D; color: #fff; box-shadow: 0 8px 20px rgba(200,52,77,.3); }
+.kpi.kpi-em.attn:hover { background: #B02A42; }
+.kpi.kpi-em.attn .k-ic { color: #C8344D; }
+@media (prefers-reduced-motion: no-preference) {
+  .kpi.kpi-em.attn { animation: kpi-twinkle 1.4s ease-in-out infinite; }
+  @keyframes kpi-twinkle {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(200,52,77,.55), 0 8px 20px rgba(200,52,77,.3); filter: brightness(1); }
+    50% { box-shadow: 0 0 0 6px rgba(200,52,77,0), 0 8px 20px rgba(200,52,77,.3); filter: brightness(1.15); }
+  }
+}
+
+/* 긴급 페이지: 긴급 칸이 왼쪽 열을 꽉 채워요 */
+.board.em-page .bcol > .em-sec { max-height: none; flex: 1 1 auto; min-height: 0; }
+
+/* 사례 일정 한 화면 (혜림 12/14): 왼쪽 전환 후보 이름 목록 + 오른쪽 달력 · 누르면 작은 창 */
+.case-page { position: relative; display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 16px; overflow: hidden; }
+.case-side { display: flex; flex-direction: column; gap: 8px; min-height: 0; padding-right: 14px; border-right: 1px solid var(--line); }
+.cs-h { display: flex; align-items: center; gap: 8px; }
+.cs-h h4 { margin: 0; font-size: 15px; }
+.case-side > small { font-size: 12px; line-height: 1.4; }
+.cs-find { width: 100%; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: #f6f4fa; font: inherit; font-size: 13px; }
+.cs-people { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; overflow-y: auto; min-height: 0; flex: 1 1 auto; }
+.cs-people button { width: 100%; display: flex; align-items: center; gap: 10px; padding: 7px 8px; border: 0; border-radius: 10px; background: transparent; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.cs-people button:hover { background: #f6f2ff; }
+.cs-people button.on { background: #efe9ff; box-shadow: inset 3px 0 0 var(--brand-500); }
+.cs-people .pf { width: 32px; height: 32px; border-radius: 50%; flex: none; }
+.cs-people b { flex: 1; font-size: 14px; }
+.cs-people button > span { color: var(--sub); }
+.cs-none { padding: 8px; font-size: 13px; }
+.cs-foot { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid var(--line); }
+.cs-foot .link { text-align: left; font-size: 13px; line-height: 1.4; }
+.cs-foot small { color: var(--sub); font-weight: 500; }
+.case-main { display: flex; flex-direction: column; gap: 6px; min-height: 0; min-width: 0; }
+.case-main .cal-h { margin: 0; }
+.case-main .cal-h h3 { margin: 0 8px 0 0; font-size: 17px; }
+.cal-note { font-size: 12px; }
+.case-main .cal-g { flex: 1 1 auto; min-height: 0; }
+.case-main .cal-c { min-height: 0; overflow: hidden; }
+.cp-back { position: absolute; inset: 0; z-index: 20; }
+.case-pop { position: absolute; z-index: 21; max-height: 60%; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; background: #fff; border: 1px solid #d7cde5; border-radius: 14px; box-shadow: 0 12px 32px rgba(48,28,80,.2); }
+.cp-x { position: absolute; top: 8px; right: 8px; border: 0; background: transparent; color: var(--sub); font-size: 14px; cursor: pointer; padding: 4px 6px; }
+.cp-who { display: flex; align-items: center; gap: 10px; padding-right: 20px; }
+.cp-who .pf { width: 40px; height: 40px; border-radius: 50%; }
+.cp-who div { display: flex; flex-direction: column; gap: 2px; }
+.cp-who .muted { font-size: 12.5px; }
+.cp-text { margin: 0; font-size: 14px; line-height: 1.55; background: #f8f6fc; border-radius: 10px; padding: 10px 12px; }
+.cp-acts { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.cp-acts .link { margin-left: auto; font-size: 13px; }
+.cp-title { font-size: 15px; padding-right: 20px; }
+.cp-scroll { overflow-y: auto; min-height: 0; display: flex; flex-direction: column; gap: 8px; margin: 0; }
+.cp-case { display: flex; flex-direction: column; gap: 4px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; font-size: 13px; }
+.cp-case.late { border-color: #f3b8c3; background: #fff7f8; }
+.cp-case.checked { opacity: .6; }
+.cp-line { display: flex; align-items: center; gap: 8px; }
+.cp-line .badge, .cp-line > .muted { margin-left: auto; }
+
+/* 어르신 상세 "자기방임 의심 (판정 아님)" (채은 12/14) */
+.neglect { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; padding: 10px 12px; border: 1px solid #f0d3a8; background: #fff8ee; border-radius: 10px; font-size: 13px; }
+.neglect > b { color: #8a4b08; }
+.neglect > b small { font-weight: 500; color: var(--sub); }
+.ng-row { display: flex; gap: 8px; line-height: 1.45; }
+.ng-d { flex: none; font-weight: 700; color: #8a4b08; }

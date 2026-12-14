@@ -27,6 +27,16 @@ def read_zip_csv(z, name):
 
 def d(s): return date.fromisoformat(s)
 def md(x): return f"{x.month}/{x.day}"
+def month_end(x): return (x.replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1)
+def add_months(x, n):
+    y, m = divmod(x.month - 1 + n, 12)
+    first = date(x.year + y, m + 1, 1)
+    return first.replace(day=min(x.day, month_end(first).day))
+def last_week(x):  # 그 달 마지막 날이 들어 있는 주(월~일)인지
+    end = month_end(x)
+    return end - timedelta(days=end.weekday()) <= x
+# 연락된 것으로 세지 않는 기록 (채은 12/14) + 지금 더미 메모의 "받지 않" 표현
+NO_REACH = r"전화 안 받음|방문했는데 안 계심|장기부재|받지 않"
 
 z = zipfile.ZipFile(ZIP)
 E = read_zip_csv(z, "어르신_001-240.csv")
@@ -90,11 +100,35 @@ for e in E:
                      "date": md(d(last["일자"])) if last else md(start), **({"due": md(end)} if (end - TODAY).days <= 14 else {})})
         if (end - TODAY).days <= 7:  # 중지 만료 알림은 7일 전부터 (B 요구사항 버전 2 G절, 기관 설정값)
             cases.append({"kind": "서비스 중지 만료", "elderId": eid, "iso": end.isoformat(), "date": md(end), "todo": f'중지({e["중지_사유"]}) 기간이 끝나요', **({"overdue": True} if end < TODAY else {})})
-    # 재사정: 직전 상담(사정)일에서 1년 (사업안내 55쪽 연 1회). 앞으로 30일 안인 분만
-    due = d(e["상담일시"][:10]).replace(year=d(e["상담일시"][:10]).year + 1)
-    if due <= TODAY + timedelta(days=30):  # 30일 전부터 알림, 지났으면 "기한 지남" (B 요구사항 버전 2 G절)
-        note = {"note": "지난번에 대체해서 이번에는 대체할 수 없어요 (업무매뉴얼 p.70)"} if e["재사정_대체"] == "예" else {}  # 채은 12/14 문구
-        cases.append({"kind": "재사정 도래", "elderId": eid, "iso": due.isoformat(), "date": md(due), "todo": "연 1회 재사정 (사업안내 55쪽)", "draft": True, **note, **({"overdue": True} if due < TODAY else {})})
+    # 사례 일정 기한 세는 법 (채은 12/14). 사후관리인 분은 재사정·모니터링 알림에서 빼요
+    after_care = e["서비스상태"] == "사후관리"
+    if after_care:
+        el["svc"] = "사후관리"
+    soon = TODAY + timedelta(days=30)  # 30일 전부터 알림, 지났으면 "기한 지남" (B 요구사항 버전 2 G절)
+    def due_case(kind, due, todo, **more):
+        cases.append({"kind": kind, "elderId": eid, "iso": due.isoformat(), "date": md(due), "todo": todo, **more, **({"overdue": True} if due < TODAY else {})})
+    # ① 재사정: 제공기간_종료 날짜 (채은 12/14 · 예전 "상담일시 + 1년"에서 바꿈)
+    if not after_care and e["제공기간_종료"]:
+        due = d(e["제공기간_종료"])
+        if due <= soon:
+            note = {"note": "지난번에 대체해서 이번에는 대체할 수 없어요 (업무매뉴얼 p.70)"} if e["재사정_대체"] == "예" else {}  # 채은 12/14 문구
+            due_case("재사정 도래", due, "재사정 (제공기간 종료일 기준)", draft=True, **note)
+    # ② 모니터링: 마지막_모니터링일 + 일반 6개월 / 중점 4개월. 빈칸이면 알림 없음 (새 어르신)
+    if not after_care and e["마지막_모니터링일"]:
+        due = add_months(d(e["마지막_모니터링일"]), 4 if e["대상자군"] == "중점돌봄군" else 6)
+        if due <= soon:
+            due_case("모니터링 도래", due, f'정기 모니터링 ({"중점 4개월" if e["대상자군"] == "중점돌봄군" else "일반 6개월"}마다)')
+    # ③ 사후관리: 종결일 + 6개월
+    if e["종결일"]:
+        due = add_months(d(e["종결일"]), 6)
+        if due <= soon:
+            due_case("사후관리 도래", due, "종결 6개월 뒤 사후관리")
+    # ④ 연락 확인: 사후관리인 분 중 이번 달에 연락된 기록이 없는 분. 매달 마지막 주(그 달 마지막 날이 있는 월~일)에만
+    if after_care and last_week(TODAY):
+        month = [r for r in rs if d(r["일자"]).year == TODAY.year and d(r["일자"]).month == TODAY.month]
+        if not any(not re.search(NO_REACH, r["메모"]) for r in month):
+            end = month_end(TODAY)
+            cases.append({"kind": "연락 확인", "elderId": eid, "iso": end.isoformat(), "date": md(end), "todo": "이번 달 연락된 기록이 없어요 (사후관리)"})
     elders.append(el)
 
     # 긴급: 기준일 7일 안에 "긴급=예"인 기록 (분류는 메모 낱말로 어림한 시연값)

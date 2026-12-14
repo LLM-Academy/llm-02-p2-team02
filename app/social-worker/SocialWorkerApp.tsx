@@ -23,7 +23,8 @@ import CareAssistantPanel from "./CareAssistantPanel";
 import Form13Drawer from "./Form13Drawer";
 import EmergencyRegister from "./EmergencyRegister";
 
-type Tab = "today" | "town" | "cases" | "weekly";
+type CasePop = { kind: "gc" | "day" | "un" | "chg"; key: string; x: number; y: number; up: boolean }; // up: 아래쪽이면 위로 펼쳐요 (y = 아래에서 잰 거리)
+type Tab = "today" | "em" | "town" | "cases" | "weekly";
 const STATUSES: EmergencyStatus[] = ["입원·사고 처리함", "종결", "서비스 중지", "계속+관찰 강화", "오분류"]; // B 요구사항 A (12/11, 5개)
 const SUICIDE = ["자살 관련 표현", "자살 시도"];
 // 피드백 버튼 화면 이름 (DB 값은 확인·수정·무시 그대로 · "무시"는 화면에 안 써요, B 요구사항 버전 2 B)
@@ -43,7 +44,9 @@ function activityTarget(entry: AgentLog) {
 }
 // 왼쪽 메뉴 = 예전 탭 3개 (레이아웃: 대시보드형, 12/11)
 // 주간 요약은 이번에 만들지 않아요 (다른 화면과 겹쳐서 · 채은 12/14)
-const NAV = [["today", "오늘", IconGrid], ["town", "지도로 보기", IconPin], ["cases", "사례 일정", IconCalendar]] as const;
+// 긴급은 오늘 화면에서 빼서 따로 페이지 (혜림 12/14)
+const NAV = [["today", "오늘", IconGrid], ["em", "긴급", IconWarn], ["town", "지도로 보기", IconPin], ["cases", "사례 일정", IconCalendar]] as const;
+const ymd = (d: string) => (/^\d{4}-\d{2}-\d{2}/.test(d) ? `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}` : d); // "2026-12-09" → "12/9"
 const scrollTo = (id: string) => setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }), 30);
 
 export default function SocialWorkerApp() {
@@ -60,8 +63,11 @@ export default function SocialWorkerApp() {
   const [reqError, setReqError] = useState("");
   const [acts, setActs] = useState<Record<string, boolean>>({});
   // [상담 준비] 질문 (저장하지 않아요 · 채은 12/14)
-  const [unList, setUnList] = useState(false); // 사례 일정: 하반기 검사 안 한 분 명단
-  const [chgOpen, setChgOpen] = useState(false); // 사례 일정: 평소 정보가 바뀐 분
+  const emOpen = db ? db.emergencies.filter((x) => !x.status).length : 0; // 처리 전 긴급 (왼쪽 메뉴 표시)
+  const [calMonth, setCalMonth] = useState<string | null>(null); // 사례 일정 달력: 보고 있는 달 "2026-12" (처음엔 오늘이 있는 달)
+  const [casePop, setCasePop] = useState<CasePop | null>(null); // 사례 일정: 이름·날짜를 누르면 뜨는 작은 창
+  const [candQ, setCandQ] = useState(""); // 사례 일정: 전환 후보 이름 찾기
+  useEffect(() => { if (!casePop) return; const esc = (ev: KeyboardEvent) => { if (ev.key === "Escape") setCasePop(null); }; window.addEventListener("keydown", esc); return () => window.removeEventListener("keydown", esc); }, [casePop]);
   const [prep, setPrep] = useState<{ id: string; st: "load" | "ok" | "fail"; qs: VisitQuestion[] } | null>(null);
   const [dtab, setDtab] = useState<"rec" | "next" | "link" | "draft">("rec");
   const [modal, setModal] = useState<string | null>(null);
@@ -160,7 +166,9 @@ export default function SocialWorkerApp() {
         <span className="side-role">전담복지사</span>
         <nav className="side-nav" aria-label="전담복지사 메뉴">
           {NAV.map(([k, n, Ic]) => (
-            <button key={k} className={tab === k ? "on" : ""} aria-current={tab === k ? "page" : undefined} onClick={() => setTab(k)}><Ic />{n}</button>
+            <button key={k} className={tab === k ? "on" : ""} aria-current={tab === k ? "page" : undefined} onClick={() => setTab(k)}><Ic />{n}
+              {/* 처리 전 긴급이 있으면 N (처리 결과를 고르면 사라져요 · 🚨는 12/14 뺌) */}
+              {k === "em" && emOpen > 0 && <span className="nav-new" aria-label={`처리 전 긴급 ${emOpen}건`}><b>N</b></span>}</button>
           ))}
         </nav>
         <hr />
@@ -249,13 +257,14 @@ export default function SocialWorkerApp() {
   if (!db) return shell(<div className="panel"><div className="loading"><div className="spin" /><span className="muted">오늘의 목록과 긴급을 불러오고 있어요</span></div></div>);
 
   const byId = (id: string) => db.elders.find((x) => x.id === id)!;
-  const choose = (id: string) => { setSel(id); setReqOpen(null); setReqError(""); setDtab("rec"); setTab("today"); setFromTown(null); };
+  const choose = (id: string) => { setSel(id); setReqOpen(null); setReqError(""); setDtab("rec"); setTab((t) => (t === "em" ? "em" : "today")); setFromTown(null); setCasePop(null); };
   function openActivity(entry: AgentLog) {
     const id = entry.elderId;
     const target = activityTarget(entry);
     setNotices((items) => items.filter((x) => x.id !== entry.id));
     if (!id) { setLogOpen(true); return; }
     choose(id);
+    setTab(target === "em" ? "em" : "today"); // 긴급은 긴급 페이지에서 보여요
     setLogOpen(false);
     if (target === "link") {
       setDtab("link");
@@ -505,6 +514,16 @@ export default function SocialWorkerApp() {
           <div style={{ marginLeft: "auto", display: "flex", gap: 6, flexWrap: "wrap" }}><span className={`badge ${svcOf(e) === "서비스중" ? "gray" : "brand"}`}>{svcOf(e)}{e.svcNote ? ` · ${e.svcNote}` : ""}</span><button className="up-btn" onClick={() => setReg({ elderId: e.id, from: null })} title="기록을 읽다가 긴급이 보이면 눌러요. 긴급 직접 등록 창이 이 어르신으로 채워진 채 열려요">긴급으로 올리기</button>{em && <span className="badge attn">긴급 처리 중</span>}{mx && shownRank[e.id] && <span className="badge brand">오늘의 목록 {shownRank[e.id]}위</span>}</div></div>
         <div className="sheet" aria-label="한 장 정리"><b className="sh-t">한 장 정리</b>
           {sheet.filter(([, v]) => v !== "" && v != null).map(([k, v]) => <div key={k} className={`sh-row ${k === "확인할 것" ? "chk" : ""}`}><span>{k}</span><div title={typeof v === "string" ? v : undefined}>{v}</div></div>)}</div>
+        {(e.neglectSignals ?? []).length > 0 && (
+          <div className="neglect" role="note">
+            <b>자기방임 의심 <small>(판정 아님)</small></b>
+            {e.neglectSignals!.map((x, i) => (
+              <div key={i} className="ng-row"><span className="ng-d">{ymd(x.날짜)}</span>
+                <span>근거 메모 &ldquo;{x.근거}&rdquo;{x.비교한_기록.length > 0 && <small> · 비교한 기록 {x.비교한_기록.map(ymd).join(", ")}</small>}</span></div>
+            ))}
+            <span className="muted">전담복지사가 직접 확인해 주세요</span>
+          </div>
+        )}
         {isNewcomer(e) && <div className="newcomer"><span className="tag-new">새</span>새 대상자 — 개시 {e.start} ({daysSince(e.start!)}일째). 평소 기록이 적어 비교가 어려워요</div>}
         <div className="dtabs" role="tablist" aria-label="어르신 상세">
           {TABS.map(([k, n]) => <button key={k} role="tab" aria-selected={dtab === k} className={dtab === k ? "on" : ""} onClick={() => { setDtab(k); if (k === "link") setNewLinks((ids) => ids.filter((id) => id !== e.id)); }}>{n}{k === "link" && newLinks.includes(e.id) && <span className="activity-dot w03" aria-label="새 추천" />}</button>)}
@@ -593,7 +612,7 @@ export default function SocialWorkerApp() {
 
   /* ---------- F. 연계 추천 (B 요구사항 버전 2 F절: 이유 → 이어질 도움 → 카드 최대 3장 · 결정은 전담복지사) ---------- */
   const LK_LABEL: Partial<Record<LinkKind, string>> = { 생활지원: "푸드뱅크·푸드마켓", 특화: "정신건강복지센터", 사회참여: "경로당·복지관" };
-  const linkCard = (e: Elder, k: LinkKind, cause: string) => {
+  const linkCard = (e: Elder, k: LinkKind, cause: string, memo?: string) => { // memo: 자기방임(술·약) 카드의 근거 메모 (카드에 "자기방임" 낱말은 안 써요 · 채은 12/14)
     const mx = db.today.find((m) => m.elderId === e.id), gu = guOf(e);
     const place = usualPlace(e);
     // 사회참여: 같은 동 경로당 + 같은 구 복지관 (평소 다니던 종류는 빼요) · 그 밖: 같은 구 기관 + 대구 전체 1곳 기관
@@ -613,9 +632,11 @@ export default function SocialWorkerApp() {
           ? <div className="lk-f7">타 서비스 연계: ☑ 의뢰 필요 → {insts[0]?.name.split(" ")[0] ?? "공단 지사"} / 장기요양 인정 신청</div>
           : <div className="lk-f7">{F7[k]}{k === "특화" && insts[0] ? ` · 제공자 ${insts[0].name}` : ""}</div>}
         <div className="lk-ai"><span className="ai-tag">AI</span> 목표·상세: <span className="ai">AI 문장 자리</span> <span className="muted">비서 3 연결 전 · 실패하면 &ldquo;AI 문장 없음 — 근거 기록 보기&rdquo;</span></div>
-        <div className="lk-ev"><b>근거:</b> {mx ? mx.reason.replace(/ \(.*\)$/, "") : "최근 기록"} · 이유: {cause}{q && <span className="q">{q.date} &ldquo;{q.text.length > 46 ? `${q.text.slice(0, 46)}…` : q.text}&rdquo;</span>}</div>
+        {memo != null
+          ? <div className="lk-ev"><b>이유:</b> {cause}<span className="q">근거 메모 &ldquo;{memo}&rdquo;</span></div>
+          : <div className="lk-ev"><b>근거:</b> {mx ? mx.reason.replace(/ \(.*\)$/, "") : "최근 기록"} · 이유: {cause}{q && <span className="q">{q.date} &ldquo;{q.text.length > 46 ? `${q.text.slice(0, 46)}…` : q.text}&rdquo;</span>}</div>}
         {other && <ul className="lk-warn"><li>어르신 동의가 필요해요 (사업안내 54쪽)</li><li>등급을 받으시면 노인맞춤돌봄과 함께 이용할 수 없어요 (사업안내 5쪽)</li>{e.group === "일반" && <li>돌봄군 전환(일반 → 중점)도 함께 검토해 보세요</li>}</ul>}
-        {k === "특화" && /술|음주|약을 너무|과다/.test(`${cause} ${q?.text ?? ""}`) && <div className="lk-warn1">알코올 상담 여부는 센터에 확인</div>}
+        {k === "특화" && (memo != null || /술|음주|약을 너무|과다/.test(`${cause} ${q?.text ?? ""}`)) && <div className="lk-warn1">알코올 상담 여부는 센터에 확인</div>}
         {k === "사회참여" && (e.group === "일반"
           ? <div className="facts"><div>일반돌봄군 한도<b>월 16시간 미만</b></div><div>현재 계획<b>12시간 <span className="dm">더미</span></b></div><div>남은 여유<b>약 4시간</b></div></div>
           : <div className="alert"><small>확인 필요 · B</small>중점돌봄군 시간 기준을 받으면 판단용 사실을 보여 줘요</div>)}
@@ -655,21 +676,37 @@ export default function SocialWorkerApp() {
     // 연계를 채택한 날보다 뒤에 "소량" 기록이 또 들어왔으면 = 연계 중인데 다시 나빠짐
     const lastLow = [...e.records].reverse().find((r) => r.meal === "소량")?.date;
     const linking = (e.links ?? []).filter((l) => l.state === "진행" && lastLow && lt(l.date, lastLow));
-    const kinds = plan.kinds.filter((k) => !(e.rejected ?? []).includes(k) && !(e.links ?? []).some((l) => l.kind === k));
-    const special = e.special && kinds.includes("특화");
-    const cards = kinds.filter((k) => !(special && k === "특화")).slice(0, 3);
+    // 카드 고르기 (채은 12/14): ① 이유 버튼 카드 → ② 2주 이상 나빠짐 카드 (기억·인지 → 치매안심센터, 기분·정서 → 특화)
+    //   → ③ 자기방임 의심 중 술·약 때문인 분만 특화. 같은 카드는 한 장만 · 모두 합쳐 3장까지
+    const streak = (item: string) => (e.worseStreaks ?? []).find((s) => s.항목 === item && s.주 >= 2);
+    const drink = (e.neglectSignals ?? []).filter((x) => x.술약).at(-1);
+    const picks: { k: LinkKind; why: string; memo?: string }[] = [];
+    const add = (k: LinkKind, why: string, memo?: string) => { if (!picks.some((p) => p.k === k)) picks.push({ k, why, memo }); };
+    if (causeKnown) plan.kinds.forEach((k) => add(k, e.cause!));
+    const sMem = streak("기억·인지"), sMood = streak("기분·정서");
+    if (sMem) add("건강지원 · 치매안심센터", `기억·인지 ${sMem.주}주 연속 나빠짐`);
+    if (sMood) add("특화", `기분·정서 ${sMood.주}주 연속 나빠짐`);
+    if (drink) add("특화", `전담복지사 확인이 필요한 기록 (${ymd(drink.날짜)})`, drink.근거);
+    const usable = picks.filter((p) => !(e.rejected ?? []).includes(p.k) && !(e.links ?? []).some((l) => l.kind === p.k));
+    const special = e.special && usable.some((p) => p.k === "특화");
+    const cards = usable.filter((p) => !(special && p.k === "특화")).slice(0, 3);
+    const extra = cards.length > 0 || special; // 이유를 몰라도 2주 나빠짐·술약 카드가 있으면 보여 줘요
+    // [장기요양 추천 보기]는 거동·낙상이나 위생·일상생활이 2주 이상 나빠진 분만 (채은 12/14)
+    const ltcOk = Boolean(streak("거동·낙상") || streak("위생·일상생활"));
+    const askBtn = <div className="lk-ask">이유를 아직 몰라요 → <button className="btn sm pri" onClick={() => { setDtab("rec"); setReqTopic("식사량"); setReqError(""); setReqOpen(e.id); }}>확인 요청</button></div>;
     let body: ReactNode;
     if (!st) body = <button className="btn sm pri lk-make" onClick={() => { setMade({ ...made, [e.id]: "wait" }); setTimeout(() => setMade((m) => ({ ...m, [e.id]: "done" })), 1600); }}>연계 추천 보기</button>;
     else if (st === "wait") body = <div className="box muted lk-wait">추천을 만드는 중이에요…</div>;
     else if (linking.length) body = <div className="alert"><small>연계 중</small>연계 중인데 다시 나빠졌어요 — 연계 상황을 확인해 보세요</div>;
-    else if (!mx && !causeKnown) body = <div className="box muted">최근 평소와 달라진 기록이 없어요</div>;
-    else if (!causeKnown) body = <div className="lk-ask">이유를 아직 몰라요 → <button className="btn sm pri" onClick={() => { setDtab("rec"); setReqTopic("식사량"); setReqError(""); setReqOpen(e.id); }}>확인 요청</button></div>;
+    else if (!mx && !causeKnown && !extra) body = <div className="box muted">최근 평소와 달라진 기록이 없어요</div>;
+    else if (!causeKnown && !extra) body = askBtn;
     else body = (
       <>
-        {plan.action && <div className="lk-act"><b>할 일:</b> {plan.action} <span className="muted">(연계 카드가 아니라 전담복지사가 직접 확인하는 일)</span></div>}
-        {plan.none && <div className="box muted">이유 &ldquo;{e.cause}&rdquo;는 연계로 이어지지 않는 이유예요 (채은 표)</div>}
+        {!causeKnown && askBtn}
+        {causeKnown && plan.action && <div className="lk-act"><b>할 일:</b> {plan.action} <span className="muted">(연계 카드가 아니라 전담복지사가 직접 확인하는 일)</span></div>}
+        {causeKnown && plan.none && <div className="box muted">이유 &ldquo;{e.cause}&rdquo;는 연계로 이어지지 않는 이유예요 (채은 표)</div>}
         {special && <details className="lk-line"><summary>특화지원 받는 중 — 정신건강복지센터 연계가 필요한지 특화지원 담당과 함께 살펴보세요 ▸ 더 보기</summary>{(INST[guOf(e)]?.특화 ?? []).map((o) => <p key={o.name}>{o.name} · {o.tel}</p>)}</details>}
-        {cards.length > 0 && <div className="lk-cards">{cards.map((k) => linkCard(e, k, e.cause!))}</div>}
+        {cards.length > 0 && <div className="lk-cards">{cards.map((p) => linkCard(e, p.k, p.why, p.memo))}</div>}
       </>
     );
     return (
@@ -677,8 +714,8 @@ export default function SocialWorkerApp() {
         <div className="basis"><IconPin />추천은 후보예요. 의뢰는 어르신 동의를 받은 뒤 해요 · 거리가 아니라 같은 동·구 기준입니다</div>
         {e.social && <div className="lk-usual"><b>평소:</b> {e.social} <span className="muted">(상담지 사회참여)</span></div>}
         {body}
-        {st === "done" && (ltc[e.id]
-          ? <div className="lk-cards">{linkCard(e, "장기요양", e.cause ?? "전담복지사가 직접 봄")}</div>
+        {st === "done" && ltcOk && (ltc[e.id]
+          ? <div className="lk-cards">{linkCard(e, "장기요양", [streak("거동·낙상"), streak("위생·일상생활")].filter(Boolean).map((x) => `${x!.항목} ${x!.주}주 연속 나빠짐`).join(" · "))}</div>
           : <button className="link lk-ltc" onClick={() => setLtc({ ...ltc, [e.id]: true })}>장기요양 추천 보기 (자동 추천에는 안 나와요)</button>)}
         {DEMO && causeKnown && <details className="lk-demo"><summary>시연용 · 다른 이유로 바꿔 보기</summary><div className="chips">{DEMO_ANSWERS.filter((a) => a !== "모르겠어요").map((a) => <button key={a} className="chip sm" onClick={async () => setDb(await api.answerRequest(e.id, "식사량", a))}>{a}</button>)}</div></details>}
       </div>
@@ -690,7 +727,7 @@ export default function SocialWorkerApp() {
   const open = db.emergencies.filter((x) => !x.status).length;
   const reqCount = Object.keys(db.requests).length;
   const kpis: { key: string; lab: string; num: number; unit: string; sub: string; icon: ReactNode; attn?: boolean; go: () => void }[] = [
-    { key: "em", lab: "긴급 · 처리 전", num: open, unit: "건", sub: live ? `들어온 긴급 ${live}건 중` : "지금 들어온 긴급은 없어요", icon: <IconWarn />, attn: open > 0, go: () => { setTab("today"); scrollTo("em"); } },
+    { key: "em", lab: "긴급 · 처리 전", num: open, unit: "건", sub: live ? `들어온 긴급 ${live}건 중` : "지금 들어온 긴급은 없어요", icon: <IconWarn />, attn: open > 0, go: () => setTab("em") },
     { key: "today", lab: "오늘의 목록 · 남은 분", num: active.length, unit: "명", sub: `신호 있는 분 ${inList.length}명 · 확인함·제외 ${done.length}명`, icon: <IconList />, go: () => { setTab("today"); scrollTo("todaylist"); } },
     { key: "req", lab: "확인 요청 · 답 기다림", num: reqCount, unit: "건", sub: "생활지원사에게 보낸 것", icon: <IconSend />, go: () => { setTab("today"); scrollTo("todaylist"); } },
   ];
@@ -704,31 +741,22 @@ export default function SocialWorkerApp() {
       </div>
       {/* 요약 카드 3개 (기록 끊긴 분은 12/11 지움): 숫자는 모두 가상 데이터에서 센 값이에요 */}
       <div className="kpis">
+        {kpis.map((k) => (
+          <button key={k.key} className={`kpi kpi-${k.key} ${k.attn ? "attn" : ""}`} onClick={k.go} title={k.sub}>
+            <span className="k-ic">{k.icon}{k.key === "today" && notices.some((x) => ["contact", "rank"].includes(activityTarget(x))) && <span className="activity-dot w02" aria-label="새 활동" />}</span>
+            <span className="k-tx"><span className="k-lab"><b>{k.lab.split(" · ")[0]}</b><small>{k.lab.split(" · ")[1]}</small></span><span className="k-num">{k.num}<small>{k.unit}</small></span><span className="k-sub">{k.sub}</span></span>
+          </button>
+        ))}
+        {/* AI 비서는 숫자칸 아래 (혜림 12/14) */}
         <CareAssistantPanel entries={db.log.filter((entry) => shown.includes(entry.id))}
           working={highlights.at(-1)} building={Boolean(build)} open={logOpen} setOpen={setLogOpen}
           target={activityTarget} onSelect={openActivity} />
-        {kpis.map((k) => (
-          <button key={k.key} className={`kpi ${k.attn ? "attn" : ""}`} onClick={k.go} title={k.sub}>
-            <span className="k-ic">{k.icon}{k.key === "today" && notices.some((x) => ["contact", "rank"].includes(activityTarget(x))) && <span className="activity-dot w02" aria-label="새 활동" />}</span>
-            <span className="k-tx"><span className="k-lab">{k.lab}</span><span className="k-num">{k.num}<small>{k.unit}</small></span><span className="k-sub">{k.sub}</span></span>
-          </button>
-        ))}
       </div>
 
       {tab === "today" && (
         <div className={`board ${dtab === "link" && selected ? "link-mode" : ""}`}>
-          {/* 1열: 긴급 위 + 오늘의 목록 아래 (기록 끊긴 분 칸은 지움) */}
+          {/* 1열: 오늘의 목록 + 소식 (긴급은 12/14 따로 페이지로) */}
           <div className="bcol">
-            <section aria-label="긴급" id="em" className="panel em-sec">
-              <div className="em-head"><h2><IconWarn />긴급 {live > 0 && <span className="badge attn">{live}건</span>}</h2><span className="muted">들어오는 즉시 떠요</span>
-                <details><summary>종류 11가지</summary><p>{EMERGENCY_KINDS}</p></details>
-                <button className="reg-btn" onClick={() => setReg({ elderId: null, from: null })} title="전화로 먼저 보고받은 긴급을 직접 카드로 만들어요">+ 긴급 직접 등록</button></div>
-              {/* B 요구사항 "가장 중요" 문구 — 12/11 지웠다가 다시 넣음 (오해를 막는 칸) */}
-              <p className="em-law"><IconWarn />시스템은 신고·보고를 대신하지 않습니다 · 신고와 보고는 사람이 직접 해요</p>
-              {db.emergencies.length
-                ? <div className="em-list cscroll">{db.emergencies.map(emCard)}</div>
-                : <div className="em-empty">지금 올라온 긴급 알림이 없어요</div>}
-            </section>
 
             {/* 1열 아래: 오늘의 목록 (12/11 긴급 밑으로 · 전체 2칸 레이아웃) */}
             <div className="panel list-card" id="todaylist">
@@ -758,7 +786,7 @@ export default function SocialWorkerApp() {
                       {n.missWeek && <span className="badge attn nw-miss">이번 주 연락 안 됨</span>}
                       {n.due && <span className="nw-due">기한 {n.due}</span>}
                       {svcOf(e) === "사후관리" && <button className="link" onClick={() => { choose(n.elderId); setDtab("link"); }}>연계 추천 보기</button>}
-                      {svcOf(e) !== "사후관리" && svcOf(e) !== "서비스중" && <button className="link" title="서비스중으로 바꾸고, 다음 날 아침 오늘의 목록에 다시 들어가요" onClick={async () => (/입원/.test(e.svcNote ?? "") || svcOf(e) === "처리 중(입원)" ? setResumeOpen({ id: n.elderId, text: "" }) : setDb(await api.resumeService(n.elderId)))}>재개</button>}
+                      {svcOf(e) !== "사후관리" && svcOf(e) !== "서비스중" && <button className="link" title="서비스중으로 바꾸고, 오늘의 목록 계산에 바로 다시 들어가요" onClick={async () => (/입원/.test(e.svcNote ?? "") || svcOf(e) === "처리 중(입원)" ? setResumeOpen({ id: n.elderId, text: "" }) : setDb(await api.resumeService(n.elderId)))}>재개</button>}
                       {/퇴원/.test(n.text) && <span className="nw-guide">통합돌봄 신청은 어르신이나 가족이 {e.dong} 행정복지센터 또는 건강보험공단 {guOf(e)} 지사에서 할 수 있어요. 신청 창구를 안내해 주세요.</span>}
                       {resumeOpen?.id === n.elderId && (
                         <span className="nw-resume"><label htmlFor={`rs-${n.elderId}`}>퇴원 후 상황 <small>상세 화면에만 보여요 · 비우면 &ldquo;확인 필요&rdquo;</small></label>
@@ -781,48 +809,144 @@ export default function SocialWorkerApp() {
         </div>
       )}
 
+      {/* 긴급 페이지 (혜림 12/14): 왼쪽 긴급 카드 + 오른쪽 어르신 상세 */}
+      {tab === "em" && (
+        <div className="board em-page">
+          <div className="bcol">
+            <section aria-label="긴급" id="em" className="panel em-sec">
+              <div className="em-head"><h2><IconWarn />긴급 {live > 0 && <span className="badge attn">{live}건</span>}</h2><span className="muted">들어오는 즉시 떠요</span>
+                <details><summary>종류 11가지</summary><p>{EMERGENCY_KINDS}</p></details>
+                <button className="reg-btn" onClick={() => setReg({ elderId: null, from: null })} title="전화로 먼저 보고받은 긴급을 직접 카드로 만들어요">+ 긴급 직접 등록</button></div>
+              {/* B 요구사항 "가장 중요" 문구 — 12/11 지웠다가 다시 넣음 (오해를 막는 칸) */}
+              <p className="em-law"><IconWarn />시스템은 신고·보고를 대신하지 않습니다 · 신고와 보고는 사람이 직접 해요</p>
+              {db.emergencies.length
+                ? <div className="em-list cscroll">{db.emergencies.map(emCard)}</div>
+                : <div className="em-empty">지금 올라온 긴급 알림이 없어요</div>}
+            </section>
+          </div>
+          {selected ? detail(selected) : <div className="panel det muted">왼쪽 긴급 카드에서 어르신을 골라 주세요</div>}
+        </div>
+      )}
+
       {tab === "town" && (
         <TownMap elders={db.elders} emergencies={db.emergencies} today={active} dong={townRoom} onDong={setTownRoom} onChoose={chooseFromTown} />
       )}
 
       {tab === "cases" && (() => {
-        const un = untested(db.elders), unOpen = unList;
+        const un = untested(db.elders);
         const cands = groupCandidates(db.elders).filter((g) => { const ck = db.alertChecks?.[`돌봄군 전환|${g.elderId}`]; return !ck || lt(ck.date, g.date); }); // 누르면 빠지고, 그 뒤 새로 나빠진 문항이 생기면 다시 나와요
+        const shownCands = candQ.trim() ? cands.filter((g) => nameOf(g.elderId).includes(candQ.trim())) : cands;
         const chg = db.usualChanges ?? [];
-        return (
-        <div className="panel board-one"><div className="ph"><h3>사례 일정</h3><span className="muted">알림 때: 재사정 30일 전 · 중지 만료 7일 전 · 기한이 지나면 처리할 때까지 (기관 설정값, 가정) · 날짜는 더미데이터에서 계산</span></div>
-          <table className="cases"><thead><tr><th>종류</th><th>어르신</th><th>기한</th><th>남은 날</th><th>할 일</th><th /></tr></thead><tbody>
-            {cases.map((c) => { const ck = checkedOf(c), dim = Boolean(ck && !c.overdue); return (
-              <tr key={c.kind + c.elderId} className={`${c.overdue ? "late" : ""} ${dim ? "checked" : ""}`}><td className="ctype">{c.kind}</td><td><button className="link" onClick={() => choose(c.elderId)}>{nameOf(c.elderId)}</button></td><td>{c.date}</td>
-              <td>{c.overdue ? <span className="badge attn">기한 지남</span> : -daysSince(c.date) === 0 ? <span className="badge brand">오늘</span> : `D-${-daysSince(c.date)}`}</td>
-              <td>{c.todo}{c.note && <small className="cnote">{c.note}</small>}</td>
-              <td className="cacts">{c.draft && <button className="ghost" onClick={() => { choose(c.elderId); setDtab("draft"); }}>재사정 초안 보기</button>}
+        // 한 화면 (혜림 12/14): 왼쪽 = 돌봄군 전환 후보 이름 목록 · 오른쪽 = 달력. 이름·날짜를 누르면 작은 창이 떠요
+        const todayIso = DEMO_TODAY.iso, ym = calMonth ?? todayIso.slice(0, 7);
+        const [cy, cm] = ym.split("-").map(Number);
+        const lead = (new Date(cy, cm - 1, 1).getDay() + 6) % 7, dim0 = new Date(cy, cm, 0).getDate();
+        const cells = Array.from({ length: Math.ceil((lead + dim0) / 7) * 7 }, (_, i) => { const d = i - lead + 1; return d >= 1 && d <= dim0 ? `${ym}-${String(d).padStart(2, "0")}` : null; });
+        const months = [...new Set([todayIso.slice(0, 7), ...cases.map((c) => c.iso.slice(0, 7))])].sort(), mi = months.indexOf(ym);
+        const dayCases = (iso: string) => cases.filter((c) => c.iso === iso);
+        const md = (iso: string) => `${Number(iso.slice(5, 7))}/${Number(iso.slice(8))}`;
+        const W_POP = 360;
+        // 작은 창 위치: 누른 것 바로 옆 (오른쪽에 자리가 없으면 왼쪽)
+        const openPop = (kind: CasePop["kind"], key: string, el: HTMLElement) => {
+          if (casePop?.kind === kind && casePop.key === key) { setCasePop(null); return; }
+          const box = el.closest(".case-page") as HTMLElement, b = box.getBoundingClientRect(), r = el.getBoundingClientRect(), z = b.width / box.offsetWidth || 1;
+          let x = (r.right - b.left) / z + 8;
+          if (x + W_POP > box.offsetWidth) x = Math.max(8, (r.left - b.left) / z - W_POP - 8);
+          const top = (r.top - b.top) / z, bottom = (r.bottom - b.top) / z, up = top > box.offsetHeight / 2;
+          setCasePop({ kind, key, x, y: up ? Math.max(8, box.offsetHeight - bottom) : Math.max(8, top), up });
+        };
+        const g = casePop?.kind === "gc" ? cands.find((x) => x.elderId === casePop.key) : undefined;
+        const caseRow = (c: (typeof cases)[number]) => {
+          const ck = checkedOf(c);
+          return (
+            <div key={c.kind + c.elderId} className={`cp-case ${c.overdue ? "late" : ck ? "checked" : ""}`}>
+              <div className="cp-line"><b>{c.kind}</b><button className="link" onClick={() => choose(c.elderId)}>{nameOf(c.elderId)}</button>
+                {c.overdue ? <span className="badge attn">기한 지남</span> : -daysSince(c.date) === 0 ? <span className="badge brand">오늘</span> : <span className="muted">D-{-daysSince(c.date)}</span>}</div>
+              <span className="muted">{c.todo}{c.note && <small className="cnote">{c.note}</small>}</span>
+              <div className="cp-acts">{c.draft && <button className="ghost" onClick={() => { choose(c.elderId); setDtab("draft"); }}>재사정 초안 보기</button>}
                 {ck ? <span className="ck-done">확인함 {ck.date}{!c.overdue && <button className="link" onClick={async () => setDb(await api.checkAlert(c.elderId, c.kind, null))}>되돌리기</button>}</span>
-                  : <button className="ghost" onClick={async () => setDb(await api.checkAlert(c.elderId, c.kind, "확인"))}>확인함</button>}</td></tr>
-            ); })}
-          </tbody></table>
+                  : <button className="ghost" onClick={async () => setDb(await api.checkAlert(c.elderId, c.kind, "확인"))}>확인함</button>}</div>
+            </div>
+          );
+        };
+        return (
+        <div className="panel board-one case-page">
+          {/* 왼쪽: 돌봄군 전환 후보 (일반 → 중점만 · 매주 월요일 계산 · 이름만 먼저) */}
+          <aside className="case-side" aria-label="돌봄군 전환 후보">
+            <div className="cs-h"><h4>돌봄군 전환 후보</h4><span className="badge brand">{cands.length}명</span></div>
+            <small className="muted">일반 → 중점 · 매주 월요일 계산 · 이름을 누르면 내용이 보여요{DEMO && " · 예시 모드는 기록 글에서 찾은 예시"}</small>
+            <input className="cs-find" value={candQ} onChange={(ev) => setCandQ(ev.target.value)} placeholder="이름 찾기" aria-label="전환 후보 이름 찾기" />
+            <ul className="cs-people">
+              {shownCands.length ? shownCands.map((x) => (
+                <li key={x.elderId}><button className={casePop?.kind === "gc" && casePop.key === x.elderId ? "on" : ""} onClick={(ev) => openPop("gc", x.elderId, ev.currentTarget)}>
+                  <Image className="pf" src={avatarOf(x.elderId)} alt="" width={32} height={32} unoptimized /><b>{nameOf(x.elderId)}</b><span aria-hidden="true">›</span></button></li>
+              )) : <li className="muted cs-none">{cands.length ? "찾는 이름이 없어요" : "이번 주 전환 후보가 없어요"}</li>}
+            </ul>
+            <small className="muted">돌봄군을 바꾸는 버튼은 없어요</small>
+            {/* 아래: 하반기 검사 안 한 분 · 이번 주 평소 정보가 바뀐 분 (0명이면 숨김) */}
+            <div className="cs-foot">
+              <button className="link" onClick={(ev) => openPop("un", "un", ev.currentTarget)}>하반기 검사 안 한 분<br /><small>우울 {un.우울.length} · 기억력 {un.기억력.length} · 낙상 {un.낙상.length}</small></button>
+              {chg.length > 0 && <button className="link" onClick={(ev) => openPop("chg", "chg", ev.currentTarget)}>이번 주 평소 정보가 바뀐 분 {chg.length}명</button>}
+            </div>
+          </aside>
 
-          {/* 돌봄군 전환 후보 (일반 → 중점만 · 매주 월요일 계산 · 사례 일정에서만) */}
-          <div className="gc"><h4>돌봄군 전환 후보 <small>일반 → 중점 · 매주 월요일에 새로 계산 · 돌봄군을 바꾸는 버튼은 없어요{DEMO && " · 예시 모드는 기록 글에서 찾은 예시예요"}</small></h4>
-            {cands.length ? cands.map((g) => (
-              <div key={g.elderId} className="gc-row">
-                <button className="link" onClick={() => choose(g.elderId)}><b>{nameOf(g.elderId)}</b></button>
-                <span>{g.item} 나빠짐 · {g.date} &ldquo;{g.phrase}&rdquo; · 재사정을 검토해 보세요</span>
-                <span className="gc-acts"><button className="ghost" onClick={async () => setDb(await api.checkAlert(g.elderId, "돌봄군 전환", "확인"))}>확인함</button>
-                  <button className="ghost" onClick={async () => setDb(await api.checkAlert(g.elderId, "돌봄군 전환", "무시"))}>해당 없음</button></span>
-              </div>
-            )) : <p className="muted">이번 주 전환 후보가 없어요</p>}
-          </div>
+          {/* 오른쪽: 달력 */}
+          <section className="case-main" aria-label="사례 일정 달력">
+            <div className="cal-h">
+              <h3>사례 일정</h3>
+              <button className="ghost" disabled={mi <= 0} onClick={() => { setCalMonth(months[mi - 1]); setCasePop(null); }} aria-label="지난달">◀</button>
+              <b>{cy}년 {cm}월</b>
+              <button className="ghost" disabled={mi >= months.length - 1} onClick={() => { setCalMonth(months[mi + 1]); setCasePop(null); }} aria-label="다음 달">▶</button>
+              <span className="cal-lg"><i className="late" />기한 지남<i className="soon" />다가오는 일정<i className="done" />확인함</span>
+            </div>
+            <small className="muted cal-note">알림 때: 재사정 30일 전 · 중지 만료 7일 전 · 기한이 지나면 처리할 때까지 (기관 설정값, 가정) · 날짜는 더미데이터에서 계산 · 날짜를 누르면 그 날 일정이 보여요</small>
+            <div className="cal-g" role="grid" aria-label={`${cy}년 ${cm}월 사례 일정`} style={{ gridTemplateRows: `auto repeat(${cells.length / 7}, minmax(0, 1fr))` }}>
+              {["월", "화", "수", "목", "금", "토", "일"].map((d) => <div key={d} className="cal-wd">{d}</div>)}
+              {cells.map((iso, i) => {
+                if (!iso) return <div key={`x${i}`} className="cal-c empty" />;
+                const list = dayCases(iso), wk = i % 7;
+                return (
+                  <button key={iso} className={`cal-c ${iso === todayIso ? "today" : ""} ${casePop?.kind === "day" && casePop.key === iso ? "on" : ""} ${wk >= 5 ? "wkend" : ""}`} disabled={!list.length}
+                    onClick={(ev) => openPop("day", iso, ev.currentTarget)} aria-label={`${md(iso)} 일정 ${list.length}건`}>
+                    <span className="cal-d">{Number(iso.slice(8))}{iso === todayIso && <small>오늘</small>}</span>
+                    {list.slice(0, 3).map((c) => <span key={c.kind + c.elderId} className={`cal-ev ${c.overdue ? "late" : checkedOf(c) ? "done" : "soon"}`}>{nameOf(c.elderId)} · {c.kind.replace(" 도래", "")}</span>)}
+                    {list.length > 3 && <span className="cal-more">+{list.length - 3}건 더</span>}
+                  </button>
+                );
+              })}
+            </div>
+          </section>
 
-          {/* 맨 아래: 하반기 검사 안 한 분 · 이번 주 평소 정보가 바뀐 분 (0명이면 숨김) — 메인 화면에는 넣지 않아요 */}
-          <div className="case-foot">
-            <button className="link" onClick={() => setUnList(!unOpen)}>하반기 검사 안 한 분: 우울 {un.우울.length} · 기억력 {un.기억력.length} · 낙상 {un.낙상.length} {unOpen ? "▲" : "▼"}</button>
-            {chg.length > 0 && <button className="link" onClick={() => setChgOpen(!chgOpen)}>이번 주 평소 정보가 바뀐 분 {chg.length}명 {chgOpen ? "▲" : "▼"}</button>}
-          </div>
-          {unOpen && <div className="untested">{(["우울", "기억력", "낙상"] as const).map((k) => (
-            <div key={k}><b>{k} ({un[k].length}명)</b><div className="chips">{un[k].map((id) => <button key={id} className="chip sm" onClick={() => choose(id)}>{nameOf(id)}</button>)}</div></div>
-          ))}</div>}
-          {chgOpen && chg.length > 0 && <ul className="untested">{chg.map((x, i) => <li key={i}><button className="link" onClick={() => choose(x.elderId)}>{nameOf(x.elderId)}</button> · {x.before} → {x.after} · {x.date}</li>)}</ul>}
+          {/* 작은 창 (바깥을 누르거나 Esc면 닫혀요) */}
+          {casePop && <div className="cp-back" onClick={() => setCasePop(null)} />}
+          {casePop && (
+            <div className="case-pop" role="dialog" aria-label="자세히" style={casePop.up ? { left: casePop.x, bottom: casePop.y, width: W_POP } : { left: casePop.x, top: casePop.y, width: W_POP }}>
+              <button className="cp-x" onClick={() => setCasePop(null)} aria-label="닫기">✕</button>
+              {casePop.kind === "gc" && g && <>
+                <div className="cp-who"><Image className="pf" src={avatarOf(g.elderId)} alt="" width={40} height={40} unoptimized /><div><b>{nameOf(g.elderId)}</b><span className="muted">{g.item} 나빠짐</span></div></div>
+                <p className="cp-text">{g.date} &ldquo;{g.phrase}&rdquo; · 재사정을 검토해 보세요</p>
+                <div className="cp-acts">
+                  <button className="ghost" onClick={async () => { setDb(await api.checkAlert(g.elderId, "돌봄군 전환", "확인")); setCasePop(null); }}>확인함</button>
+                  <button className="ghost" onClick={async () => { setDb(await api.checkAlert(g.elderId, "돌봄군 전환", "무시")); setCasePop(null); }}>해당 없음</button>
+                  <button className="link" onClick={() => choose(g.elderId)}>어르신 상세 보기 →</button>
+                </div>
+              </>}
+              {casePop.kind === "day" && <>
+                <b className="cp-title">{md(casePop.key)} 일정 {dayCases(casePop.key).length}건</b>
+                <div className="cp-scroll">{dayCases(casePop.key).map(caseRow)}</div>
+              </>}
+              {casePop.kind === "un" && <>
+                <b className="cp-title">하반기 검사 안 한 분</b>
+                <div className="cp-scroll untested">{(["우울", "기억력", "낙상"] as const).map((k) => (
+                  <div key={k}><b>{k} ({un[k].length}명)</b><div className="chips">{un[k].map((id) => <button key={id} className="chip sm" onClick={() => choose(id)}>{nameOf(id)}</button>)}</div></div>
+                ))}</div>
+              </>}
+              {casePop.kind === "chg" && <>
+                <b className="cp-title">이번 주 평소 정보가 바뀐 분</b>
+                <ul className="cp-scroll untested">{chg.map((x, i) => <li key={i}><button className="link" onClick={() => choose(x.elderId)}>{nameOf(x.elderId)}</button> · {x.before} → {x.after} · {x.date}</li>)}</ul>
+              </>}
+            </div>
+          )}
         </div>
         );
       })()}
@@ -842,7 +966,7 @@ export default function SocialWorkerApp() {
               </ol>
               <p className="ea-law">시스템은 신고·보고를 대신하지 않습니다 · 현장 119·112 → 기관 유선 보고 → 보호자 연락</p>
               <div className="ea-acts"><button className="btn sm" onClick={() => setAlertEm(null)}>나중에</button>
-                <button className="btn sm pri" onClick={() => { setAlertEm(null); choose(x.elderId); scrollTo("em"); }}>지금 확인하기</button></div>
+                <button className="btn sm pri" onClick={() => { setAlertEm(null); choose(x.elderId); setTab("em"); }}>지금 확인하기</button></div>
             </div>
           </div>
         );
@@ -850,7 +974,7 @@ export default function SocialWorkerApp() {
 
       {reg && (
         <EmergencyRegister elders={db.elders} elderId={reg.elderId} from={reg.from} onClose={() => setReg(null)}
-          onSave={async (input) => { setDb(await api.registerEmergency(input)); setReg(null); choose(input.elderId); scrollTo("em"); }} />
+          onSave={async (input) => { setDb(await api.registerEmergency(input)); setReg(null); choose(input.elderId); setTab("em"); }} />
       )}
 
       {modalEm && (
