@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { buildFieldPrompt, buildFieldSchema, cleanFields, duration, fillFields, pickFields, type FieldConfig, type FieldDef } from "../lib/fields.ts";
-import { validate } from "../lib/validate.ts";
+import { buildPrompt, buildSchema } from "../lib/prompt.ts";
 
 const read = (p: string) => JSON.parse(readFileSync(new URL(p, import.meta.url), "utf8"));
 const config: FieldConfig = read("../config/fields.json");
@@ -18,21 +18,13 @@ const defs: FieldDef[] = [
   { 이름: "종료시간", 종류: "시각", AI: "방문을 마친 시각" },
   { 이름: "소요시간", 종류: "글", 자동: "소요시간" },
 ];
-const fill = (칸: unknown, text = memo) => fillFields(defs, { 칸 }, { memo: text });
+const fill = (칸: unknown, text = memo) => fillFields(defs, { 업무일지_칸: 칸 }, { memo: text });
 
 test("태그에 없는 칸은 AI가 쓴 글로 채우고, 말하지 않은 칸은 비워 둔다", () => {
   const { fields: f } = fill([{ 이름: "상담기록", 글: ["화장실에서 넘어짐.", " ", "손목 통증 호소."], 고른것: [], 근거: "오른쪽 손목이 부어 있고 아프다고 하십니다" }]);
   assert.deepEqual(f.상담기록, { 값: "화장실에서 넘어짐.\n손목 통증 호소.", 출처: "AI", 근거: "오른쪽 손목이 부어 있고 아프다고 하십니다" });
   assert.deepEqual(f.시작시간, { 값: "", 출처: "" });
   assert.deepEqual(f.고려사항, { 값: [], 출처: "" });
-});
-
-test("메모보다 세게 쓴 말은 '확인 필요'", () => {
-  const text = "아들이 전화를 한 번도 안 했다고 서운해하셨어요.";
-  const strong = { ...config, 센말: ["연락 두절", "고장"] };
-  const run = (글: string) => fillFields(defs, { 칸: [{ 이름: "상담기록", 글: [글], 고른것: [], 근거: "전화를 한 번도 안 했다고" }] }, { memo: text, strong: strong.센말 }).fields.상담기록.확인필요;
-  assert.equal(run("아들과 연락 두절."), true);
-  assert.equal(run("아들이 전화를 하지 않음."), undefined);
 });
 
 test("글의 근거가 메모에 없으면 '확인 필요'", () => {
@@ -123,43 +115,38 @@ test("AI가 맡지 않은 칸과 없는 칸에 쓴 답은 버리고 알린다", 
 });
 
 test("AI 답이 이상한 모양이어도 멈추지 않는다", () => {
-  for (const raw of [null, [], "x", { 칸: "x" }, { 칸: [null, 3, {}] }])
+  for (const raw of [null, [], "x", { 업무일지_칸: "x" }, { 업무일지_칸: [null, 3, {}] }])
     assert.equal(fillFields(defs, raw, { memo }).fields.상담기록.값, "");
 });
 
 test("답 형식에는 AI가 맡은 칸만 있다", () => {
-  const names = (buildFieldSchema(defs) as any).properties.칸.items.properties.이름.enum;
+  const names = (buildFieldSchema(defs) as any).items.properties.이름.enum;
   assert.deepEqual(names, ["상담기록", "고려사항", "시작시간", "종료시간"]);
 });
 
-test("지시문에 메모·확인한 태그·이미 아는 내용이 들어간다", () => {
-  const { result } = validate({ 상태: [{ 소분류: "거동·낙상", 값: "나쁨", 근거: "화장실에서 넘어지셨대요", 문항: [] }] }, memo, tags);
-  const { user } = buildFieldPrompt(config, defs, { memo, visitDate: "2026-12-18", result, none: tags.비어있을때, known: { 가족사항: "아들 1명" } });
-  assert.match(user, /화장실에서 넘어지셨대요/);
-  assert.match(user, /"거동·낙상"/);
-  assert.doesNotMatch(user, /언급 없음/);
-  assert.match(user, /아들 1명/);
+test("업무일지는 서식 제10호 칸만 채운다", () => {
+  assert.deepEqual([...new Set(config.묶음.map((g) => g.서식))], ["제10호"]);
+  assert.deepEqual(pickFields(config).map((d) => d.이름), ["서비스명", "시작시간", "종료시간", "소요시간"]);
+  assert.match(buildFieldPrompt(config, pickFields(config)), /서비스명[^]*시작시간[^]*종료시간/);
 });
 
-test("사고 칸은 긴급한 일이 있을 때만 채운다", () => {
-  const names = (urgent: boolean) => pickFields(config, urgent).map((d) => d.이름);
-  assert.equal(names(false).includes("사고유형"), false);
-  assert.equal(names(true).includes("사고유형"), true);
-  assert.equal(names(false).includes("서비스명"), true);
+test("태그를 물어볼 때 업무일지 칸도 한 번에 물어본다. 칸을 주지 않으면 태그만 물어본다", () => {
+  const input = { memo, usual: [], history: [], visitDate: "2026-12-18" };
+  assert.ok((buildSchema(tags, config) as any).properties.업무일지_칸);
+  assert.ok(!(buildSchema(tags) as any).properties.업무일지_칸);
+  assert.match(buildPrompt(tags, input, config).system, /# 업무일지_칸/);
+  assert.doesNotMatch(buildPrompt(tags, input).system, /# 업무일지_칸/);
 });
 
-test("칸 설정: 이름이 겹치지 않고, 고르는 칸에는 보기가, 낱말 검사에는 있는 보기만 있다", () => {
-  const all = pickFields(config, true);
-  assert.equal(new Set(all.map((d) => d.이름)).size, all.length);
-  for (const d of all) {
-    if (d.종류 === "여러개" || d.종류 === "고르기") assert.ok(d.보기?.length, d.이름);
-    for (const o of Object.keys(d.필요낱말 ?? {})) assert.ok(d.보기?.includes(o), `${d.이름} ${o}`);
-  }
+test("저장하는 칸: 제10호 칸과 다른 화면이 보내는 긴급 칸만 남기고, 상담 칸은 버린다", () => {
+  const v = (값: string) => ({ 값, 출처: "직접 씀" });
+  const kept = cleanFields({ 시작시간: v("10:00"), 발생일시: v("2026-12-18 09:00"), 가족사항: v("딸"), 종합의견: v("의견") }, config);
+  assert.deepEqual(Object.keys(kept), ["시작시간", "발생일시"]);
 });
 
 test("저장할 때는 아는 칸만, 알맞은 모양만 남긴다", () => {
   const value = { 값: "x", 출처: "AI" };
-  assert.deepEqual(cleanFields({ 가족사항: value, 사회참여: "글", 경제상태: { 값: 3 }, 이상한칸: value }, config), { 가족사항: value });
+  assert.deepEqual(cleanFields({ 시작시간: value, 종료시간: "글", 서비스명: { 값: 3 }, 이상한칸: value }, config), { 시작시간: value });
   for (const bad of [null, undefined, "x", []]) assert.deepEqual(cleanFields(bad, config), {});
 });
 

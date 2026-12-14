@@ -214,6 +214,33 @@ test("문을 안 열고 가라고 하셨는데 AI가 긴급을 안 붙이면 사
   assert.deepEqual(validate(empty, "병원에 가 보시라고 말씀드렸어요. 선생님이 큰 병원에 가라고 하셨대요.", tags).urgentHints, []);
 });
 
+test("큰소리: 처음이면 긴급 없이 나쁨과 전담복지사 보고", () => {
+  const memo = "아드님과 전화로 언성을 높이셨대요.";
+  const row = one({ 항목: "가족·사회관계", 긴급: ["학대 의심"], 근거: memo });
+  for (const answer of [{ 집안_큰소리: memo }, { 체크해야_할_점: [row] }, { 집안_큰소리: memo, 체크해야_할_점: [row] }]) {
+    const { result, urgentHints } = validate({ ...empty, ...answer }, memo, tags);
+    assert.equal(result.상태["가족·사회관계"].값, "나쁨");
+    assert.deepEqual(result.체크해야_할_점.flatMap((c) => c.긴급), []);
+    assert.ok(result.체크해야_할_점.some((c) => c.항목 === "가족·사회관계" && c.누가 === "전담복지사 보고"));
+    assert.deepEqual(urgentHints, []);
+    assert.equal(result.큰소리, memo);
+  }
+  assert.equal(validate({ ...empty, 집안_큰소리: "메모에 없는 말" }, memo, tags).result.큰소리, undefined);
+});
+
+test("큰소리와 함께 때리거나 성적 수치심을 준 이야기가 있으면 긴급을 그대로 둔다", () => {
+  for (const memo of ["아드님이 소리를 지르면서 어르신을 때렸대요.", "아드님이 욕설을 하고 듣기 민망한 말을 한대요."]) {
+    const { result } = validate({ ...empty, 집안_큰소리: memo, 체크해야_할_점: [one({ 항목: "가족·사회관계", 긴급: ["학대 의심"], 근거: memo })] }, memo, tags);
+    assert.deepEqual(result.체크해야_할_점.flatMap((c) => c.긴급), ["학대 의심"]);
+  }
+});
+
+test("직접_표시는 AI가 채워도 늘 빈 목록이다", () => {
+  const { result } = validate({ ...empty, 통화_상대: "연락 안 됨", 체크해야_할_점: [one({ 긴급: ["학대 의심"], 직접_표시: ["학대 의심"], 근거: "메모" })] }, "메모", tags);
+  assert.ok(result.체크해야_할_점.length > 1);
+  for (const c of result.체크해야_할_점) assert.deepEqual(c.직접_표시, []);
+});
+
 test("같은 항목의 변화는 한 줄로 모으고 더 걱정되는 방향을 남긴다", () => {
   const memo = "밥을 남기셨어요. 점심은 많이 드셨대요.";
   const row = { 항목: "식사량", 지난_방문과_비교: "처음", 이유: [], 이유_원문: "" };

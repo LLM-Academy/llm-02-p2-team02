@@ -1,19 +1,23 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { reasonToAsk } from "@/lib/compare.ts";
+import type { Ask } from "@/lib/compare.ts";
 import type { FieldConfig, Fields } from "@/lib/fields.ts";
 import type { Check, TagConfig, TagResult } from "@/lib/tags.ts";
 import { findUrgentWords } from "@/lib/validate.ts";
+import { MISSED, opening } from "@/lib/worklog.ts";
 import FieldEditor from "./FieldEditor.tsx";
 import Recorder from "./Recorder.tsx";
 import TagEditor from "./TagEditor.tsx";
 
 type Person = { id: string; name: string; samples: { week: number; date: string; memo: string }[] };
-// urgentHints: 아직 답하지 않은 긴급 확인, notUrgent: 사람이 "아니에요"라고 한 것, ask: 이유를 물어볼 항목
-type Tagged = { memo: string; result: TagResult; issues: string[]; urgentHints: string[]; notUrgent: string[]; ask: string | null; edited?: boolean };
-// from: 이 태그를 보고 채웠어요. 그 뒤에 태그를 고쳤는지 알아보려고 남겨 둬요. blank: AI가 비워 둔 칸
-type Filled = { fields: Fields; issues: string[]; from: TagResult; blank: string[] };
+// urgentHints: 아직 답하지 않은 긴급 확인, notUrgent: 사람이 "아니에요"라고 한 것, asks: 이유를 물어볼 항목들
+// fields: 업무일지 칸, blank: 그중 AI가 비워 둔 칸
+type Tagged = { memo: string; result: TagResult; issues: string[]; urgentHints: string[]; notUrgent: string[]; asks: Ask[]; fields: Fields; blank: string[]; edited?: boolean };
+type TagAnswer = Omit<Tagged, "memo" | "notUrgent" | "asks" | "blank"> & { 되묻기: Ask[] | null };
+// 업무내용: 서버가 저장한 글 (시작말 포함)
+type Saved = { where: "DB" | "파일"; unsaved: string[]; 업무내용: string };
+type Method = "방문" | "전화";
 
 // http 주소에서는 randomUUID가 없어서 직접 만들어요
 const newId = () => {
@@ -26,15 +30,17 @@ const today = () => new Date().toLocaleDateString("sv-SE"); // 2026-12-10 모양
 export default function VoiceRecord({ people, tags, fieldConfig }: { people: Person[]; tags: TagConfig; fieldConfig: FieldConfig }) {
   const [elderId, setElderId] = useState(people[0].id);
   const [visitDate, setVisitDate] = useState("");
-  const [method, setMethod] = useState("방문");
+  const [method, setMethod] = useState<Method>("방문");
+  // 첫 화면에서 먼저 골라요: 만났어요 → 메모 화면, 못 만났어요 → 메모 없이 안전확인 결과만 저장
+  const [met, setMet] = useState<"" | "만남" | "못 만남">("");
+  const [missed, setMissed] = useState("");
   const [memo, setMemo] = useState("");
   const [unsure, setUnsure] = useState<string[]>([]);
   const [tagged, setTagged] = useState<Tagged | null>(null);
-  const [filled, setFilled] = useState<Filled | null>(null);
-  const [busy, setBusy] = useState<"" | "tag" | "fields" | "save">("");
+  const [busy, setBusy] = useState<"" | "tag" | "save">("");
   const [recording, setRecording] = useState(false);
   const [error, setError] = useState("");
-  const [saved, setSaved] = useState<{ where: "DB" | "파일"; unsaved: string[] } | null>(null);
+  const [saved, setSaved] = useState<Saved | null>(null);
   const attempt = useRef({ body: "", id: "" });
   const [copied, setCopied] = useState(false);
 
@@ -60,44 +66,43 @@ export default function VoiceRecord({ people, tags, fieldConfig }: { people: Per
   }
 
   // 사람이 직접 고친 것을 버리기 전에 물어봐요
-  const okToDiscard = (tagsToo = true) =>
-    !((tagsToo && tagged?.edited) || Object.values(filled?.fields ?? {}).some((v) => v.출처 === "직접 씀")) || window.confirm("직접 고친 내용이 사라져요. 계속할까요?");
+  const okToDiscard = () =>
+    !(tagged?.edited || Object.values(tagged?.fields ?? {}).some((v) => v.출처 === "직접 씀")) || window.confirm("직접 고친 내용이 사라져요. 계속할까요?");
 
   // 어르신이나 방문일이 바뀌면 앞에서 만든 태그와 칸은 버려요
-  function clearTags() {
-    setTagged(null);
-    setFilled(null);
-  }
+  const clearTags = () => setTagged(null);
 
   async function makeTags() {
     if (!okToDiscard()) return;
     setBusy("tag");
     const text = memo.trim();
-    const data = await post<Omit<Tagged, "memo" | "notUrgent" | "ask">>("/api/tag", { elderId, visitDate, method, memo: text });
+    const data = await post<TagAnswer>("/api/tag", { elderId, visitDate, method, memo: text });
     if (data) {
-      setTagged({ ...data, memo: text, notUrgent: [], ask: reasonToAsk(data.result, tags) });
-      setFilled(null);
+      const { 되묻기, ...rest } = data;
+      setTagged({ ...rest, memo: text, notUrgent: [], asks: 되묻기 ?? [], blank: Object.keys(data.fields).filter((k) => !data.fields[k].출처) });
     }
-    setBusy("");
-  }
-
-  async function makeFields() {
-    if (!tagged || !okToDiscard(false)) return;
-    setBusy("fields");
-    const from = tagged.result;
-    const data = await post<Omit<Filled, "from" | "blank">>("/api/fields", { elderId, visitDate, memo: tagged.memo, result: from });
-    if (data) setFilled({ ...data, from, blank: Object.keys(data.fields).filter((k) => !data.fields[k].출처) });
     setBusy("");
   }
 
   async function save() {
     if (!tagged) return;
     setBusy("save");
-    const record = { elderId, visitDate, method, memo: tagged.memo, result: tagged.result, notUrgent: tagged.notUrgent, fields: filled?.fields };
+    const record = { elderId, visitDate, method, memo: tagged.memo, result: tagged.result, notUrgent: tagged.notUrgent, fields: tagged.fields };
     // 같은 내용을 다시 저장할 때는 같은 번호를 써서 두 번 들어가지 않게 해요
     const body = JSON.stringify(record);
     if (attempt.current.body !== body) attempt.current = { body, id: newId() };
-    const data = await post<{ where: "DB" | "파일"; unsaved: string[] }>("/api/records", { ...record, id: attempt.current.id });
+    const data = await post<Saved>("/api/records", { ...record, id: attempt.current.id });
+    if (data) setSaved(data);
+    setBusy("");
+  }
+
+  // [못 만났어요]: AI를 부르지 않고 고른 값만 저장해요. 다시 시도하면 '다음 기록 하기' 뒤에 새 기록으로 남아요
+  async function saveMissed() {
+    setBusy("save");
+    const record = { elderId, visitDate, method, missed };
+    const body = JSON.stringify(record);
+    if (attempt.current.body !== body) attempt.current = { body, id: newId() };
+    const data = await post<Saved>("/api/records", { ...record, id: attempt.current.id });
     if (data) setSaved(data);
     setBusy("");
   }
@@ -109,14 +114,14 @@ export default function VoiceRecord({ people, tags, fieldConfig }: { people: Per
     const urgentHints = tagged.urgentHints.filter((u) => u !== kind);
     if (!yes) return setTagged({ ...tagged, edited: true, urgentHints, notUrgent: [...tagged.notUrgent, kind] });
     const row: Check = {
-      항목: cfg.긴급.find((u) => u.값 === kind)!.항목, 할_일: `${kind} — 바로 전화로 보고`, 누가: cfg.긴급이면_누가, 긴급: [kind], 신호: "", 비교한_기록: "", 소식: "", 근거: tagged.memo,
+      항목: cfg.긴급.find((u) => u.값 === kind)!.항목, 할_일: `${kind} — 바로 전화로 보고`, 누가: cfg.긴급이면_누가, 긴급: [kind], 직접_표시: [], 신호: "", 비교한_기록: "", 소식: "", 근거: tagged.memo,
     };
     setTagged({ ...tagged, edited: true, urgentHints, result: { ...tagged.result, 체크해야_할_점: [row, ...tagged.result.체크해야_할_점] } });
   }
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(tagged!.result.업무내용);
+      await navigator.clipboard.writeText(saved!.업무내용);
       setCopied(true);
     } catch {
       setError("복사하지 못했어요. 글을 길게 눌러 복사해 주세요.");
@@ -124,17 +129,17 @@ export default function VoiceRecord({ people, tags, fieldConfig }: { people: Per
   }
 
   function reset() {
-    setMemo(""); setUnsure([]); clearTags(); setSaved(null); attempt.current = { body: "", id: "" }; setCopied(false); setError(""); setVisitDate(today()); setMethod("방문");
+    setMemo(""); setUnsure([]); clearTags(); setSaved(null); attempt.current = { body: "", id: "" }; setCopied(false); setError(""); setVisitDate(today()); setMethod("방문"); setMet(""); setMissed("");
   }
 
-  if (saved && tagged)
+  if (saved)
     return (
       <>
         <div className="saved" role="status">{saved.where === "DB" ? "DB에 저장했어요." : "내 컴퓨터에 저장했어요. 아직 팀 DB가 연결되지 않았어요."} {person.name} 어르신 · {visitDate}</div>
         {!!saved.unsaved.length && <div className="notice">DB에 넣을 칸이 없어서 저장하지 못한 것: <b>{saved.unsaved.join(", ")}</b></div>}
         <section className="card panel">
           <h2>업무내용</h2>
-          <div style={{ whiteSpace: "pre-wrap" }}>{tagged.result.업무내용}</div>
+          <div style={{ whiteSpace: "pre-wrap" }}>{saved.업무내용}</div>
           <button type="button" className="btn" onClick={copy}>{copied ? "복사했어요" : "업무내용 복사하기"}</button>
         </section>
         {error && <div className="error" role="alert">{error}</div>}
@@ -142,9 +147,7 @@ export default function VoiceRecord({ people, tags, fieldConfig }: { people: Per
       </>
     );
 
-  const ask = tagged ? tagged.ask : null;
   const urgent = [...new Set(tagged?.result.체크해야_할_점.flatMap((c) => c.긴급) ?? [])];
-  const accidentLeft = !urgent.length && fieldConfig.묶음.some((g) => g.긴급 && g.칸.some((d) => filled?.fields[d.이름]?.값.length));
 
   return (
     <>
@@ -160,7 +163,7 @@ export default function VoiceRecord({ people, tags, fieldConfig }: { people: Per
             </select>
           </label>
           <label className="field"><span>기록 종류</span>
-            <select value={method} disabled={locked} onChange={(e) => { if (!okToDiscard()) return; setMethod(e.target.value); clearTags(); }}>
+            <select value={method} disabled={locked} onChange={(e) => { if (!okToDiscard()) return; setMethod(e.target.value as Method); setMissed(""); clearTags(); }}>
               <option>방문</option><option>전화</option>
             </select>
           </label>
@@ -168,6 +171,29 @@ export default function VoiceRecord({ people, tags, fieldConfig }: { people: Per
             <input type="date" value={visitDate} disabled={locked} onChange={(e) => { if (!okToDiscard()) return; setVisitDate(e.target.value); clearTags(); }} />
           </label>
         </div>
+        <div className="field"><span>어르신과 연락이 됐나요?</span>
+          <div className="chips" role="group" aria-label="연락이 됐나요">
+            {(["만남", "못 만남"] as const).map((m) => (
+              <button type="button" key={m} className={`chip ${met === m ? "on" : ""}`} aria-pressed={met === m} disabled={locked}
+                onClick={() => setMet(m)}>{m === "만남" ? "만났어요" : "못 만났어요"}</button>
+            ))}
+          </div>
+        </div>
+        {met === "못 만남" && (
+          <>
+            <div className="field"><span>어떻게 됐나요?</span>
+              <div className="chips" role="group" aria-label="못 만난 까닭">
+                {MISSED[method].map((v) => (
+                  <button type="button" key={v} className={`chip ${missed === v ? "on" : ""}`} aria-pressed={missed === v} disabled={locked} onClick={() => setMissed(v)}>{v}</button>
+                ))}
+              </div>
+            </div>
+            <div className="muted">메모 없이 이것만 저장해요. 다시 연락해 보시고, 그때 한 번 더 남겨 주세요.</div>
+            {error && <div className="error" role="alert">{error}</div>}
+            <button type="button" className="btn pri" disabled={!missed || locked} onClick={saveMissed}>{busy === "save" ? "저장하는 중…" : "저장하기"}</button>
+          </>
+        )}
+        {met === "만남" && <>
         <Recorder disabled={busy !== ""} onActive={setRecording} onError={setError}
           onText={(text, words) => { setMemo((m) => (m.trim() ? `${m.trim()} ${text}` : text)); setUnsure(words); }} />
         <label className="field"><span>메모 (고칠 수 있어요)</span>
@@ -188,9 +214,10 @@ export default function VoiceRecord({ people, tags, fieldConfig }: { people: Per
         <button type="button" className={`btn ${tagged && !changed ? "" : "pri"}`} disabled={!memo.trim() || locked} onClick={makeTags}>
           {busy === "tag" ? "태그 나누는 중…" : tagged ? "태그 다시 나누기" : "태그 나누기"}
         </button>
+        </>}
       </section>
 
-      {tagged && (
+      {tagged && met === "만남" && (
         <>
           {!!urgent.length && (
             <div className="urgent" role="alert">
@@ -212,25 +239,16 @@ export default function VoiceRecord({ people, tags, fieldConfig }: { people: Per
             <details className="card panel"><summary>AI 답에서 뺀 것 {tagged.issues.length}개</summary><ul>{tagged.issues.map((i, n) => <li key={n}>{i}</li>)}</ul></details>
           )}
           <fieldset className="plain" disabled={locked}>
-            <TagEditor tags={tags} value={tagged.result} ask={ask}
+            <TagEditor tags={tags} value={tagged.result} asks={tagged.asks} opening={opening(method, tagged.result)}
               onSpoken={(said) => {
                 const more = findUrgentWords(said, tags, [...tagged.urgentHints, ...tagged.notUrgent, ...urgent]);
                 if (more.length) setTagged({ ...tagged, urgentHints: [...tagged.urgentHints, ...more] });
               }} onChange={(result) => setTagged({ ...tagged, edited: true, result })} />
           </fieldset>
-          {filled && <FieldEditor config={fieldConfig} value={filled.fields} blank={filled.blank} locked={locked} onChange={(fields) => setFilled({ ...filled, fields })} />}
-          {!!filled?.issues.length && (
-            <details className="card panel"><summary>나머지 칸에서 뺀 AI 답 {filled.issues.length}개</summary><ul>{filled.issues.map((i, n) => <li key={n}>{i}</li>)}</ul></details>
-          )}
-          {filled && filled.from !== tagged.result && <div className="notice">나머지 칸을 채운 뒤에 태그를 고쳤어요. 내용이 달라졌다면 다시 채워 주세요.</div>}
-          {accidentLeft && <div className="notice">긴급 표시는 없는데 사고·특이사항 칸이 채워져 있어요. 사고가 아니면 그 칸을 지워 주세요.</div>}
-          {!filled && <div className="notice">태그가 맞으면, 태그에 없는 칸을 AI가 메모에서 찾아 채워요.</div>}
-          <button type="button" className={`btn ${filled ? "" : "pri"}`} disabled={changed || locked || tagged.urgentHints.length > 0} onClick={makeFields}>
-            {busy === "fields" ? "칸 채우는 중…" : filled ? "나머지 칸 다시 채우기" : "나머지 칸 채우기"}
-          </button>
+          <FieldEditor config={fieldConfig} value={tagged.fields} blank={tagged.blank} locked={locked} onChange={(fields) => setTagged({ ...tagged, fields })} />
           {tagged.urgentHints.length > 0 && <div className="notice">위의 긴급 확인에 답하면 저장할 수 있어요.</div>}
           {error && <div className="error" role="alert">{error}</div>}
-          <button type="button" className={`btn ${filled ? "pri" : ""}`} disabled={changed || locked || tagged.urgentHints.length > 0} onClick={save}>{busy === "save" ? "저장하는 중…" : filled ? "확인했어요. 저장하기" : "나머지 칸 없이 저장하기"}</button>
+          <button type="button" className="btn pri" disabled={changed || locked || tagged.urgentHints.length > 0} onClick={save}>{busy === "save" ? "저장하는 중…" : "확인했어요. 저장하기"}</button>
         </>
       )}
     </>

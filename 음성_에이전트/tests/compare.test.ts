@@ -42,9 +42,24 @@ test("확인 안 됨: 방문에서만, 한 번만 남긴다", () => {
 });
 
 test("비교한 기록의 날짜가 지난 기록에 없으면 지우고 확인을 부탁한다", () => {
-  const check = (날: string) => ({ 항목: "복약·음주", 할_일: "확인", 누가: "전담복지사 보고", 긴급: [], 신호: "자기방임 의심", 비교한_기록: 날, 소식: "", 근거: "메모" });
+  const check = (날: string) => ({ 항목: "복약·음주", 할_일: "확인", 누가: "전담복지사 보고", 긴급: [], 직접_표시: [], 신호: "자기방임 의심", 비교한_기록: 날, 소식: "", 근거: "메모" });
   const r = compareWithPast({ ...blank, 체크해야_할_점: [check("2026-12-01"), check("2020-01-01")] }, [{ 방문일: "2026-12-01" }], "방문", tags).체크해야_할_점;
   assert.deepEqual(r.map((c) => [c.비교한_기록, c.확인필요]), [["2026-12-01", undefined], ["", true]]);
+});
+
+test("큰소리가 전에도 있었으면 학대 의심, 마지막으로 나온 날짜를 남긴다", () => {
+  const memo = "오늘도 아드님이랑 크게 싸우셨대요.";
+  const now = validate({ 집안_큰소리: memo }, memo, tags).result;
+  const run = (list: Past[], result = now) => compareWithPast(result, list, "방문", tags).체크해야_할_점.filter((c) => c.긴급.length).map((c) => [c.항목, c.누가, c.긴급, c.비교한_기록]);
+  const loud = { 방문일: "2026-12-01", 메모: "아드님과 언성을 높이셨대요." }, calm = { 방문일: "2026-12-05", 메모: "밥은 한 그릇 드셨어요. 족욕을 하신대요. 119에 신고함." };
+  const hit = [["가족·사회관계", "전담복지사 보고", ["학대 의심"], "2026-12-01"]];
+  assert.deepEqual(run([]), []);
+  assert.deepEqual(run([calm]), []);
+  assert.deepEqual(run([loud, calm]), hit);
+  assert.deepEqual(run([loud, calm], blank), []); // 이번에 큰소리가 없으면 아니에요
+  assert.deepEqual(run([{ 방문일: "2026-12-01", 메모: "경로당에서 화투를 치다 다투셨대요." }]), []);
+  assert.deepEqual(run([{ ...loud, 상태: { "가족·사회관계": { 값: "나쁨" } } }]), hit); // 태그가 있는 기록
+  assert.deepEqual(run([{ ...loud, 상태: { "가족·사회관계": { 값: "양호" } } }]), []);
 });
 
 test("원래 값을 바꾸지 않는다", () => {

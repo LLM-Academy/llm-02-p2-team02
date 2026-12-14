@@ -28,5 +28,5 @@ async function run(what, sql, params = []) {
 // 표와 칸 만들기
 await run("표 만들기", readFileSync(path.join(here, "db", "전체_표.sql"), "utf8").replace(/--.*$/gm, ""));
 const has = await run("칸 확인", `SELECT name FROM pragma_table_info('방문기록') WHERE name = '안전확인_결과'`);
-if (!has.length) await run("칸 더하기", 'ALTER TABLE "방문기록" ADD COLUMN "안전확인_결과" TEXT'); // 만남 / 전화 안 받음 / 방문했는데 안 계심 / 장기부재
+if (!has.length) await run("칸 더하기", 'ALTER TABLE "방문기록" ADD COLUMN "안전확인_결과" TEXT'); // 연결됨 / 전화 안 받음 / 방문했는데 안 계심 / 장기부재
 console.log("[됨] 나머지 표를 확인했어요");

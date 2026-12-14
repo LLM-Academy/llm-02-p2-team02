@@ -41,6 +41,8 @@ export type TagConfig = {
     소식: ValueDef[];
     규칙: string[];
   };
+  /** 집안 큰소리: 처음이면 긴급 없이 "나쁨", 지난 기록에도 있으면 긴급. 지난 기록은 낱말로 찾아요 */
+  큰소리: { 뜻: string; 항목: string; 긴급: string; 묻지_않을_긴급: string[]; 낱말: string[]; 집안_낱말: string[]; 다른_학대_낱말: string[] };
   업무내용: { 칸: string; 규칙: string[]; 예: string[] };
   음성인식_낱말: string[];
 };
@@ -65,9 +67,16 @@ export type Change = {
   항목: string; 방향: string; 지난_방문과_비교: string; 내용: string; 근거: string; 이유: string[]; 이유_원문: string; 확인필요?: boolean;
   /** 화면에서 보여 줄 지난 기록 (언제, 무슨 내용). "처음"이면 없어요 */
   지난?: string;
+  /** 화면에서만: 이유를 지난 기록에서 이어 썼어요. "이번에도 같나요?"로 확인해요 */
+  이유_이어씀?: boolean;
+  /** 화면에서만: "이번에도 같나요?"에 고른 답 */
+  이유_확인?: "같아요" | "달라요";
 };
 export type Check = {
-  항목: string; 할_일: string; 누가: string; 긴급: string[]; 신호: string; 비교한_기록: string; 소식: string; 근거: string; 확인필요?: boolean;
+  항목: string; 할_일: string; 누가: string; 긴급: string[];
+  /** 생활지원사가 직접 표시한 긴급. 버튼을 만들기 전까지 늘 비어 있어요 */
+  직접_표시: string[];
+  신호: string; 비교한_기록: string; 소식: string; 근거: string; 확인필요?: boolean;
 };
 export type TagResult = {
   통화_상대: string;
@@ -76,6 +85,8 @@ export type TagResult = {
   변화한_점: Change[];
   체크해야_할_점: Check[];
   업무내용: string;
+  /** 오늘 메모에 나온 집안 큰소리. 비교할 때만 쓰고 저장하지 않아요 */
+  큰소리?: string;
 };
 
 /** 화면에서 온 태그에 여섯 부분이 모두 있는지 봐요. */

@@ -6,7 +6,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { findElder, listElders } from "../lib/elders.ts";
-import { isDate, recentHistory, saveRecord, toRecord, toRow, unsavedKeys } from "../lib/records.ts";
+import { isDate, recentHistory, saveRecord, toMissedRecord, toRecord, toRow, triedToday, unsavedKeys } from "../lib/records.ts";
 import { validate } from "../lib/validate.ts";
 
 const tags = JSON.parse(readFileSync(new URL("../config/tags.json", import.meta.url), "utf8"));
@@ -73,7 +73,7 @@ test("DB 한 줄: 태그와 AI가 채운 칸이 방문기록 표의 칸으로 �
   assert.equal(row.소요분, 50);
   assert.equal(row.식사량, "소량");
   assert.equal(row.메모, memo);
-  assert.equal(row.업무내용_초안, "안부 확인.");
+  assert.equal(row.업무내용_초안, "안부 확인. 긴급."); // 시작말은 프로그램이 붙여요 (긴급이 있어서 "긴급.")
   assert.deepEqual(row.추가칸, { 발생장소: "댁내" });
   assert.deepEqual(row.확인필요, ["발생장소"]);
 });
@@ -198,7 +198,7 @@ test("달력에 없는 날짜는 받지 않는다", () => {
   assert.equal(isDate("2028-02-29"), true);
 });
 
-const one = (more: object) => ({ 항목: "기타", 할_일: "확인", 누가: "다음 방문 확인", 긴급: [], 신호: "", 비교한_기록: "", 소식: "", 근거: "", ...more });
+const one = (more: object) => ({ 항목: "기타", 할_일: "확인", 누가: "다음 방문 확인", 긴급: [], 직접_표시: [], 신호: "", 비교한_기록: "", 소식: "", 근거: "", ...more });
 const all = (table: string) => db.prepare(`SELECT * FROM "${table}" ORDER BY 1, 2`).all();
 
 test("나눈 표: 방문기록에 한 번 저장하면 나머지 표가 저절로 채워진다", async () => {
@@ -206,7 +206,7 @@ test("나눈 표: 방문기록에 한 번 저장하면 나머지 표가 저절�
   const r = toRecord({ ...base, 방식: "방문" }, memo, {
     ...result, 통화_상대: "보호자",
     변화한_점: [{ 항목: "식사량", 방향: "나빠짐", 지난_방문과_비교: "처음", 내용: "죽만 드심", 근거: "죽을 조금 드셨어요", 이유: ["아프대요", "입맛이 없대요"], 이유_원문: "", 지난: "화면에서만" }],
-    체크해야_할_점: [...result.체크해야_할_점, one({ 신호: "자기방임 의심", 비교한_기록: "2026-12-01" })],
+    체크해야_할_점: [...result.체크해야_할_점, one({ 긴급: ["학대 의심"], 직접_표시: ["학대 의심"], 신호: "자기방임 의심", 비교한_기록: "2026-12-01" })],
   }, [], { ...fields, 가족사항: { 값: "딸이 옴", 출처: "AI" }, 신체_고려사항: { 값: ["시력", "치아"], 출처: "AI" } });
   await saveRecord(r);
   const [row] = saved();
@@ -216,10 +216,10 @@ test("나눈 표: 방문기록에 한 번 저장하면 나머지 표가 저절�
   assert.deepEqual([fall.사례번호, fall.일자, fall.낙상], ["E-001", "2026-12-18", "언급 없음"]);
   const [c] = all("변화한점");
   assert.deepEqual([c.순서, c.항목, c.지난_방문과_비교, c.이유, c.이유_원문], [1, "식사량", "처음", "아프대요;입맛이 없대요", null]);
-  assert.deepEqual(all("체크할점").map((x: Record<string, unknown>) => [x.순서, x.긴급, x.신호, x.비교한_기록]), [[1, "사고(부상·입원)", null, null], [2, null, "자기방임 의심", "2026-12-01"]]);
+  assert.deepEqual(all("체크할점").map((x: Record<string, unknown>) => [x.순서, x.긴급, x.직접_표시, x.신호, x.비교한_기록]), [[1, "사고(부상·입원)", null, null, null], [2, "학대 의심", "학대 의심", "자기방임 의심", "2026-12-01"]]);
   assert.deepEqual([all("상담기록")[0].가족사항, all("상담기록")[0].신체_고려사항], ["딸이 옴", "시력;치아"]);
   assert.equal(all("사고기록")[0].발생장소, "댁내");
-  assert.deepEqual([all("긴급").length, all("긴급")[0].종류, all("긴급")[0].내용], [1, "사고(부상·입원)", memo]);
+  assert.deepEqual([all("긴급").length, all("긴급")[0].종류, all("긴급")[0].내용], [1, "사고(부상·입원);학대 의심", memo]);
   assert.equal(db.prepare('SELECT "가명", "변화한점" FROM "방문_한눈에"').all()[0].변화한점, "식사량 나빠짐(처음)");
 });
 
@@ -253,13 +253,61 @@ test("남은할일: 그 항목 이야기가 다음 기록에 나오면 빠지고
   assert.deepEqual(left(), ["기분"]);
 });
 
+test("못 만났어요: 메모와 태그 없이 저장하고, 시도할 때마다 따로 남는다", async () => {
+  connect();
+  const tries = ["전화 안 받음", "전화 안 받음", "방문했는데 안 계심"];
+  for (const [i, why] of tries.entries()) await saveRecord(toMissedRecord({ ...base, 기록번호: `못만남-${i}`, 방식: i < 2 ? "전화" : "방문" }, why));
+  assert.deepEqual(saved().map((r: Record<string, unknown>) => [r.안전확인_결과, r.통화_상대, r.메모, r.상태, r.체크해야할점, r.식사량_자세히, r.긴급]), tries.map((why) => [why, "연락 안 됨", "", null, null, null, null]));
+  assert.ok(saved().every((r: { 저장시각: string }) => r.저장시각));
+  for (const t of ["상태", "변화한점", "체크할점", "긴급"]) assert.equal(all(t).length, 0, t);
+  // 못 만난 기록은 다음 태그 나누기에서 지난 기록으로 쓰지 않아요
+  const e = (await findElder("E-001"))!;
+  assert.deepEqual(await recentHistory(e, "2026-12-31"), { history: [], past: [] });
+});
+
+test("메모를 남기면 안전확인 결과는 연결됨, 메모로 들어온 '연락 안 됨'은 방식을 보고 채운다", () => {
+  const row = (통화_상대: string, 방식: "방문" | "전화" = "방문") => toRow(toRecord({ ...base, 방식 }, "메모", validate({ 통화_상대 }, "메모", tags).result, [])).안전확인_결과;
+  assert.equal(row("본인"), "연결됨");
+  assert.equal(row("보호자", "전화"), "연결됨");
+  assert.equal(row("연락 안 됨", "전화"), "전화 안 받음");
+  assert.equal(row("연락 안 됨", "방문"), "방문했는데 안 계심");
+});
+
+test("못 만났어요 업무내용: 정해진 문장, 같은 날 두 번째 전화는 재시도", async () => {
+  connect();
+  const e = { ...base, 방식: "전화" as const };
+  assert.equal(await triedToday("E-001", base.방문일), false);
+  await saveRecord(toMissedRecord({ ...e, 기록번호: "시도-1" }, "전화 안 받음", await triedToday("E-001", base.방문일)));
+  assert.equal(await triedToday("E-001", base.방문일), true);
+  assert.equal(await triedToday("E-001", "2026-12-19"), false);
+  await saveRecord(toMissedRecord({ ...e, 기록번호: "시도-2" }, "전화 안 받음", await triedToday("E-001", base.방문일)));
+  assert.deepEqual(saved().map((r: Record<string, unknown>) => r.업무내용_초안), ["전화 안부 확인 시도. 받지 않음.", "전화 안부 확인 재시도. 받지 않음."]);
+  assert.equal(toMissedRecord(base, "방문했는데 안 계심").업무내용, "방문 안부 확인 시도. 부재.");
+  assert.equal(toMissedRecord(base, "장기부재").업무내용, "안부 확인 못 함. 장기부재.");
+});
+
+test("저장할 때 체크해야 할 점의 줄마다 직접_표시가 있다 (다른 화면이 빠뜨려도)", () => {
+  const checks = [one({}), one({ 긴급: ["학대 의심"], 직접_표시: ["학대 의심"] }), one({ 직접_표시: ["실종"] })].map((c, i) => (i ? c : Object.fromEntries(Object.entries(c).filter(([k]) => k !== "직접_표시"))));
+  const r = toRecord(base, memo, { ...result, 체크해야_할_점: checks as typeof result.체크해야_할_점 }, []);
+  // 긴급에서 빠진 것은 직접_표시에도 남기지 않아요
+  assert.deepEqual(r.체크해야_할_점.map((c) => c.직접_표시), [[], ["학대 의심"], []]);
+});
+
+test("평소를 고친 기록 표: 누가, 언제, 바꾸기 전과 뒤가 남는다", () => {
+  connect();
+  for (let i = 0; i < 2; i++) db.exec(sql("평소_고친기록_표"));
+  db.exec(`INSERT INTO "평소_고친기록" ("사례번호", "고친사람", "바꾸기_전", "바꾼_뒤") VALUES ('E-001', 'W-01', '하루 세 끼', '하루 두 끼')`);
+  const [r] = db.prepare('SELECT * FROM "평소_고친기록"').all();
+  assert.deepEqual([r.고친사람, r.바꾸기_전, r.바꾼_뒤], ["W-01", "하루 세 끼", "하루 두 끼"]);
+  assert.match(r.고친시각, /^\d{4}-\d{2}-\d{2}T/);
+});
+
 test("어르신은 DB에서 읽고, 종결된 분은 목록에서 뺀다", async () => {
   connect();
   db.exec(`UPDATE "어르신" SET "서비스상태" = '종결' WHERE "사례번호" = 'E-002'`);
   assert.deepEqual((await listElders()).map((e) => [e.사례번호, e.이름, e.생활지원사]), [["E-001", "김시험(가명)", "W-07"]]);
   const e = (await findElder("E-001"))!;
   assert.deepEqual(e.평소, ["하루 두 끼", "말수가 적음"]);
-  assert.deepEqual(e.상담지, { 가족사항: "딸 1명" });
   assert.equal(await findElder("E-999"), undefined);
   assert.equal(await findElder(null), undefined);
 });

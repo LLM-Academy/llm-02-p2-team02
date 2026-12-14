@@ -2,7 +2,7 @@
 //   npm run db:dummy                 오늘까지의 기록 중 DB에 없는 것만 더해요 (날마다 실행해도 돼요)
 //   npm run db:dummy -- --바꾸기      백업한 뒤, 있던 더미 기록을 지우고 새로 넣어요
 //   npm run db:dummy -- --백업만      백업 파일만 만들어요
-//   뒤에 --폴더 달서구_240_v2 처럼 붙이면 더미데이터 안의 그 폴더를 써요. 안 붙이면 달서구_240_v3예요
+//   뒤에 --폴더 달서구_240_v2 처럼 붙이면 더미데이터 안의 그 폴더를 써요. 안 붙이면 달서구_240_통합본이에요
 // 음성으로 남긴 기록은 지우지 않아요. 정답_, 근거_ 파일은 읽지 않아요 (답이 적혀 있어서요).
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -14,7 +14,7 @@ const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" })
 const replace = process.argv.includes("--바꾸기"), backupOnly = process.argv.includes("--백업만");
 
 const stop = (message) => { console.error(`\n[멈춤] ${message}`); process.exit(1); };
-const at = process.argv.indexOf("--폴더"), folderName = at < 0 ? "달서구_240_v3" : process.argv[at + 1] ?? "";
+const at = process.argv.indexOf("--폴더"), folderName = at < 0 ? "달서구_240_통합본" : process.argv[at + 1] ?? "";
 if (!/^[\w가-힣][\w가-힣-]*$/.test(folderName)) stop("--폴더 뒤에 폴더 이름을 써 주세요. 예: --폴더 달서구_240_v2");
 const folder = path.resolve(here, "../더미데이터", folderName);
 if (!existsSync(folder)) stop(`더미데이터 폴더가 없어요: ${folder}\n  이재훈 브랜치의 더미데이터 폴더를 받아 주세요. DB에 들어 있는 데이터는 그대로예요.`);

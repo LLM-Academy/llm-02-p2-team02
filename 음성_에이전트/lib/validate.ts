@@ -1,3 +1,4 @@
+import { stripOpening } from "./worklog.ts";
 import {
   checkItems, itemNames, reasonsFor,
   type Change, type Check, type FieldDef, type StateValue, type TagConfig, type TagResult, type TagValue, type ValueDef,
@@ -150,6 +151,8 @@ export function validate(raw: unknown, memo: string, tags: TagConfig): Validated
   // 체크해야 할 점
   const cfg = tags.체크해야_할_점;
   const checks: Check[] = [];
+  const shout = tags.큰소리;
+  let loud = appearsIn(text(answer.집안_큰소리), memo) ? text(answer.집안_큰소리) : "";
   const doubtful: string[] = []; // AI가 붙였지만 사람에게 물어볼 긴급
   for (const row of rows(answer.체크해야_할_점)) {
     const item = text(row.항목);
@@ -160,7 +163,10 @@ export function validate(raw: unknown, memo: string, tags: TagConfig): Validated
     const urgent: string[] = [];
     for (const u of strings(row.긴급)) {
       const def = cfg.긴급.find((d) => d.값 === u);
-      if (def?.아닌_낱말?.some((w) => memo.includes(w)) && !def.확실_낱말?.some((w) => memo.includes(w))) doubtful.push(u);
+      // 큰소리만으로는 긴급이 아니에요. 지난 기록에도 있었는지는 compare.ts 에서 봐요
+      const onlyLoud = u === shout.긴급 && (loud || shout.낱말.some((w) => text(row.근거).includes(w))) && !shout.다른_학대_낱말.some((w) => memo.includes(w));
+      if (onlyLoud) loud ||= appearsIn(text(row.근거), memo) ? text(row.근거) : "";
+      else if (def?.아닌_낱말?.some((w) => memo.includes(w)) && !def.확실_낱말?.some((w) => memo.includes(w))) doubtful.push(u);
       else if (cfg.긴급.some((d) => d.값 === u && d.AI가_붙임)) urgent.push(u);
       else issues.push(`긴급: AI가 붙이지 않는 종류 "${u}"을(를) 뺐어요.`);
     }
@@ -173,6 +179,7 @@ export function validate(raw: unknown, memo: string, tags: TagConfig): Validated
       할_일: text(row.할_일),
       누가: urgent.length || signal || news ? cfg.긴급이면_누가 : cfg.누가.some((w) => w.값 === who) ? who : cfg.누가[0].값,
       긴급: [...new Set(urgent)],
+      직접_표시: [],
       신호: signal,
       비교한_기록: signal ? text(row.비교한_기록) : "",
       소식: news,
@@ -184,9 +191,11 @@ export function validate(raw: unknown, memo: string, tags: TagConfig): Validated
   const { 연락_안됨: missed, 만난_낱말: metWords, 값: people } = tags.통화_상대;
   const said = people.find((d) => d.값 === text(answer.통화_상대))?.값 ?? people[0].값;
   const whom = said === missed && metWords.some((w) => memo.includes(w)) ? people[0].값 : said;
-  const own = { 긴급: [], 신호: "", 비교한_기록: "", 소식: "" };
+  const own = { 긴급: [], 직접_표시: [], 신호: "", 비교한_기록: "", 소식: "" };
   if (whom === missed && !checks.some((c) => c.할_일.includes("다시 연락")))
     checks.push({ ...own, 항목: cfg.그밖_항목, 할_일: tags.통화_상대.연락_안되면_할일, 누가: cfg.누가[0].값, 근거: "" });
+
+  if (loud) raise(shout.항목, tags.상태.보고할_값, loud);
 
   // 상태가 "나쁨"이면 전담복지사 보고가 꼭 있어야 해요
   for (const [name, v] of Object.entries(state))
@@ -194,10 +203,10 @@ export function validate(raw: unknown, memo: string, tags: TagConfig): Validated
       checks.push({ ...own, 항목: name, 할_일: `${name} 상태를 전담복지사에게 알리기`, 누가: cfg.긴급이면_누가, 근거: v.근거 ?? "", ...(v.확인필요 && { 확인필요: true }) });
 
   // AI가 놓쳤을 수 있는 긴급: 메모에 위험한 낱말이 있는지 한 번 더 봐요
-  const urgentHints = [...new Set([...doubtful, ...findUrgentWords(memo, tags, checks.flatMap((c) => c.긴급))])];
+  const urgentHints = [...new Set([...doubtful, ...findUrgentWords(memo, tags, checks.flatMap((c) => c.긴급)).filter((u) => !loud || !shout.묻지_않을_긴급.includes(u))])];
 
   return {
-    result: { 통화_상대: whom, 식사량: meal, 상태: state, 변화한_점: changes, 체크해야_할_점: checks, 업무내용: text(answer.업무내용) },
+    result: { 통화_상대: whom, 식사량: meal, 상태: state, 변화한_점: changes, 체크해야_할_점: checks, 업무내용: stripOpening(text(answer.업무내용)), ...(loud && { 큰소리: loud }) },
     issues,
     urgentHints,
   };

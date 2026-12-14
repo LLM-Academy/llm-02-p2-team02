@@ -34,6 +34,9 @@ const [{ n: before }] = await run("확인", 'SELECT count(*) AS n FROM "방문�
 const has = (await run("칸 확인", "SELECT name FROM pragma_table_info('방문기록')")).map((r) => r.name);
 for (const column of ["통화_상대", "끼니"]) if (!has.includes(column)) await run("칸 더하기", `ALTER TABLE "방문기록" ADD COLUMN "${column}" TEXT`);
 
+if (names.includes("체크할점") && !(await run("칸 확인", "SELECT name FROM pragma_table_info('체크할점')")).some((r) => r.name === "직접_표시"))
+  await run("칸 더하기", 'ALTER TABLE "체크할점" ADD COLUMN "직접_표시" TEXT');
+
 // 3. 표와 저절로 나누기. "-- @@" 줄에서 끊어서 따로 보내요
 for (const part of readFileSync(path.join(here, "db", "태그_표.sql"), "utf8").replace(/\r/g, "").split(/^-- @@$/m)) await run("표 나누기", part.replace(/--.*$/gm, "").trim());
 

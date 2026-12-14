@@ -1,5 +1,5 @@
 import { callService, UserError } from "./errors.ts";
-import { buildFieldPrompt, buildFieldSchema, type FieldConfig, type FieldDef, type FieldInput } from "./fields.ts";
+import type { FieldConfig } from "./fields.ts";
 import { buildPrompt, buildSchema, type PromptInput } from "./prompt.ts";
 import type { TagConfig } from "./tags.ts";
 import { countAi } from "./usage.ts";
@@ -7,13 +7,10 @@ import { countAi } from "./usage.ts";
 type Options = { key?: string; model?: string; baseUrl?: string; agent?: string }; // agent: "AI사용" 표에 적을 이름
 type Step = { type?: string; content?: { type?: string; text?: string }[] };
 
-/** 메모를 제미나이에게 보내 태그를 받아요. 답은 아직 검사 전이에요 (validate.ts에서 검사). */
-export const tagMemo = (tags: TagConfig, input: PromptInput, options: Options) =>
-  ask(buildPrompt(tags, input), buildSchema(tags), options);
-
-/** 태그에 없는 칸에 들어갈 글을 받아요. 답은 아직 검사 전이에요 (fields.ts의 fillFields에서 검사). */
-export const writeFields = (config: FieldConfig, defs: FieldDef[], input: FieldInput, options: Options) =>
-  ask(buildFieldPrompt(config, defs, input), buildFieldSchema(defs), options);
+/** 메모를 제미나이에게 보내 태그를 받아요. 답은 아직 검사 전이에요 (validate.ts에서 검사).
+ *  log를 주면 업무일지 칸도 한 번에 물어봐요 (fields.ts의 fillFields에서 검사). */
+export const tagMemo = (tags: TagConfig, input: PromptInput, options: Options, log?: FieldConfig) =>
+  ask(buildPrompt(tags, input, log), buildSchema(tags, log), options);
 
 async function ask({ system, user }: { system: string; user: string }, schema: object, { key, model, baseUrl, agent = "음성" }: Options): Promise<unknown> {
   if (!key) throw new UserError("제미나이 키가 없어요. .env.local에 GEMINI_API_KEY를 넣어 주세요.", 503);

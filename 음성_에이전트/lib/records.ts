@@ -9,6 +9,7 @@ import { asText, type Fields } from "./fields.ts";
 import type { Past } from "./compare.ts";
 import type { History } from "./prompt.ts";
 import type { TagResult } from "./tags.ts";
+import { MISSED, missedLine, safetyResult, workLog } from "./worklog.ts";
 
 // .env.local에 Cloudflare D1 설정이 있으면 DB에, 없으면 내 컴퓨터의 records/ 폴더에 저장해요.
 // DB 표와 칸 이름은 config/db.json에만 적어요.
@@ -17,6 +18,9 @@ export const isDate = (v: unknown): v is string =>
   typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().startsWith(v);
 
 export const isMethod = (v: unknown): v is "방문" | "전화" => v === "방문" || v === "전화";
+
+/** [못 만났어요]에서 고르는 값 (방식마다 다른 것은 worklog.ts). 메모를 남기면 "연결됨"이에요 */
+export const isMissed = (v: unknown): v is string => typeof v === "string" && Object.values(MISSED).flat().includes(v);
 
 const folder = () => process.env.RECORDS_DIR || path.join(/*turbopackIgnore: true*/ process.cwd(), "records");
 
@@ -54,12 +58,13 @@ type RowKey = keyof ReturnType<typeof toRow>;
 /** [앱이 만드는 값, DB 칸 이름]. DB에 없다고 적은(null) 칸은 빼요. */
 const columns = () => Object.entries(dbConfig.칸 as Record<string, string | null>).filter(([, column]) => column) as [RowKey, string][];
 
-type SavedRecord = ReturnType<typeof toRecord>;
+type SavedRecord = Omit<ReturnType<typeof toRecord>, "안전확인_결과"> & { 안전확인_결과: string | null };
 
 /** 기록 하나를 DB 표의 한 줄로 펼쳐요. 말하지 않은 것은 비워 둬요(null). */
 export function toRow(r: SavedRecord) {
   const { 서비스명, 시작시간, 종료시간, 소요시간, ...rest } = r.칸;
   const services = Array.isArray(서비스명?.값) ? 서비스명.값 : [];
+  const tagged = Object.keys(r.상태).length > 0; // [못 만났어요]로 저장한 기록에는 태그가 없어요
   const said = (v: string) => (v && v !== tagsConfig.비어있을때 ? v : null);
   return {
     기록번호: r.기록번호,
@@ -67,6 +72,7 @@ export function toRow(r: SavedRecord) {
     기록자: r.생활지원사,
     방식: r.방식 ?? (services.includes("방문 안부확인") ? "방문" : services.includes("전화 안부확인") ? "전화" : null),
     통화_상대: r.통화_상대,
+    안전확인_결과: r.안전확인_결과,
     긴급: r.체크해야_할_점.some((c) => c.긴급.length) ? "예" : null,
     일자: r.방문일,
     서비스명: services.join(";") || null,
@@ -74,13 +80,13 @@ export function toRow(r: SavedRecord) {
     종료시간: asText(종료시간) || null,
     소요분: parseInt(asText(소요시간)) || null,
     메모: r.메모,
-    업무내용_초안: r.업무내용,
+    업무내용_초안: r.업무내용 || null,
     식사량: said(r.식사량.양?.값 ?? ""),
     끼니: said(r.식사량.끼니?.값 ?? ""),
-    식사량_자세히: r.식사량,
-    상태: r.상태,
-    변화한점: r.변화한_점,
-    체크해야할점: r.체크해야_할_점,
+    식사량_자세히: tagged ? r.식사량 : null,
+    상태: tagged ? r.상태 : null,
+    변화한점: tagged ? r.변화한_점 : null,
+    체크해야할점: tagged ? r.체크해야_할_점 : null,
     추가칸: Object.fromEntries(Object.entries(rest).filter(([, v]) => asText(v)).map(([k, v]) => [k, v.값])),
     확인필요: Object.entries(r.칸).filter(([, v]) => v.확인필요).map(([k]) => k),
     긴급_아님_확인: r.긴급_아님_확인,
@@ -91,17 +97,47 @@ export function toRow(r: SavedRecord) {
 
 type Base = { 기록번호: string; 사례번호: string; 방문일: string; 생활지원사: string; 태그_버전: string; 방식?: "방문" | "전화" };
 
-/** 저장할 모양으로 바꿔요 (태그 구조 7절). 추가칸은 소분류 바로 아래로 펼쳐요. */
-export function toRecord(base: Base, memo: string, result: TagResult, notUrgent: string[], fields: Fields = {}) {
+/** 저장할 모양으로 바꿔요 (태그 구조 7절). 추가칸은 소분류 바로 아래로 펼쳐요.
+ *  업무내용 앞에는 시작말을 붙여요. retry: 같은 날 앞서 전화를 안 받으신 기록이 있음 */
+export function toRecord(base: Base, memo: string, result: TagResult, notUrgent: string[], fields: Fields = {}, retry = false) {
   const 상태 = Object.fromEntries(
     Object.entries(result.상태).map(([name, { 추가칸, ...value }]) => [name, { ...value, ...추가칸 }]),
   );
-  const { 통화_상대, 식사량, 체크해야_할_점, 업무내용 } = result;
-  const 변화한_점 = result.변화한_점.map(({ 지난: _, ...c }) => c); // 화면에서만 쓰는 칸은 저장하지 않아요
+  const { 통화_상대, 식사량 } = result;
+  const method = base.방식 ?? "방문";
+  // 직접_표시는 사람이 태그 화면에서 고른 긴급이에요. 긴급에서 빠진 것은 남기지 않아요
+  const 체크해야_할_점 = result.체크해야_할_점.map((c) => ({ ...c, 직접_표시: (c.직접_표시 ?? []).filter((u) => c.긴급.includes(u)) }));
+  const 안전확인_결과: string | null = safetyResult(method, 통화_상대);
+  const 업무내용 = memo ? workLog(method, { ...result, 체크해야_할_점 }, retry) : result.업무내용;
+  const 변화한_점 = result.변화한_점.map(({ 지난: _, 이유_이어씀: _x, 이유_확인: _y, ...c }) => c); // 화면에서만 쓰는 칸은 저장하지 않아요
   return {
-    ...base, 저장시각: new Date().toISOString(), 통화_상대, 메모: memo,
+    ...base, 저장시각: new Date().toISOString(), 통화_상대, 안전확인_결과, 메모: memo,
     식사량, 상태, 변화한_점, 체크해야_할_점, 업무내용, 긴급_아님_확인: notUrgent, 칸: fields,
   };
+}
+
+/** [못 만났어요]: 메모와 태그 없이 안전확인 결과와 정해진 업무내용만 남겨요. AI를 부르지 않아요 */
+export function toMissedRecord(base: Base, 안전확인_결과: string, retry = false): SavedRecord {
+  const none: TagResult = { 통화_상대: tagsConfig.통화_상대.연락_안됨, 식사량: {}, 상태: {}, 변화한_점: [], 체크해야_할_점: [], 업무내용: missedLine(안전확인_결과, retry) };
+  return { ...toRecord(base, "", none, []), 안전확인_결과 };
+}
+
+/** 같은 날 앞서 전화를 안 받으신 기록이 있나요? 있으면 업무내용이 "재시도"가 돼요. 못 읽으면 첫 시도로 봐요 */
+export async function triedToday(사례번호: string, 일자: string): Promise<boolean> {
+  try {
+    if (!hasDatabase()) {
+      const files = (await readdir(folder()).catch(() => [] as string[])).filter((f) => f.startsWith(`${사례번호}_${일자}_`));
+      for (const f of files) if (JSON.parse(await readFile(path.join(folder(), f), "utf8")).안전확인_결과 === MISSED.전화[0]) return true;
+      return false;
+    }
+    const name = Object.fromEntries(columns().map(([key, column]) => [key, quote(column)]));
+    if (!name.안전확인_결과) return false;
+    const rows = await runSql(`SELECT 1 FROM ${quote(dbConfig.표)} WHERE ${name.사례번호} = ?1 AND ${name.일자} = ?2 AND ${name.안전확인_결과} = ?3 LIMIT 1`, [사례번호, 일자, MISSED.전화[0]]);
+    return rows.length > 0;
+  } catch (e) {
+    console.error("같은 날 기록을 읽지 못했어요.", e);
+    return false;
+  }
 }
 
 type Stored = Past & { 메모: string };
@@ -110,12 +146,12 @@ const parse = <T,>(text: string | null | undefined, none: T): T => { try { retur
 /** 이 어르신의 앞 기록을 오래된 것부터 읽어요. 못 읽어도 태그 나누기는 멈추지 않아요. */
 async function savedRecords(elder: Elder, before: string): Promise<Stored[]> {
   try {
-    if (!hasDatabase()) return (await fileRecords(elder)).filter((r) => r.방문일 < before).sort((a, b) => a.방문일.localeCompare(b.방문일));
+    if (!hasDatabase()) return (await fileRecords(elder)).filter((r) => r.메모 && r.방문일 < before).sort((a, b) => a.방문일.localeCompare(b.방문일));
     const name = Object.fromEntries(columns().map(([key, column]) => [key, quote(column)]));
     const keys = (["일자", "방식", "메모", "식사량_자세히", "상태", "변화한점", "체크해야할점"] as const).filter((k) => name[k]);
     const rows = await runSql<Partial<Record<(typeof keys)[number], string | null>>>(
       `SELECT ${keys.map((k) => `${name[k]} AS ${quote(k)}`).join(", ")} FROM ${quote(dbConfig.표)}
-       WHERE ${name.사례번호} = ?1 AND ${name.일자} < ?2 ORDER BY ${name.일자} DESC, ${name.저장시각} DESC LIMIT 100`,
+       WHERE ${name.사례번호} = ?1 AND ${name.일자} < ?2 AND ${name.메모} <> '' ORDER BY ${name.일자} DESC, ${name.저장시각} DESC LIMIT 100`,
       [elder.사례번호, before],
     );
     return rows.reverse().map((r) => ({
@@ -153,6 +189,6 @@ export async function recentHistory(elder: Elder, before: string, count = 6): Pr
   const tagged: History[] = saved.map(({ 방문일, 방식, 메모, 식사량, 변화한_점 }) =>
     ({ 방문일, 방식, 메모, ...(Object.keys(식사량 ?? {}).length && { 태그: { 식사량, 변화한_점 } }) }));
   const history = [...samples, ...tagged].sort((a, b) => a.방문일.localeCompare(b.방문일)).slice(-count);
-  const past = [...samples, ...saved].sort((a, b) => a.방문일.localeCompare(b.방문일)).map(({ 메모: _, ...r }): Past => r);
+  const past = [...samples, ...saved].sort((a, b) => a.방문일.localeCompare(b.방문일)) as Past[];
   return { history, past };
 }

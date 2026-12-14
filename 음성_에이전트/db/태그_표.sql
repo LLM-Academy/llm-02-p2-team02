@@ -48,8 +48,9 @@ CREATE TABLE IF NOT EXISTS "체크할점" (
   "할_일" TEXT,
   "누가" TEXT, -- 다음 방문 확인 / 전담복지사 보고
   "긴급" TEXT, -- 긴급 종류. 여러 개면 쌍반점으로 나눠요. 급하지 않으면 빈칸
+  "직접_표시" TEXT, -- 긴급 중 생활지원사가 직접 표시한 것. 버튼을 만들기 전까지 늘 빈칸
   "신호" TEXT, -- 자기방임 의심. 아니면 빈칸
-  "비교한_기록" TEXT, -- 신호를 붙일 때 견준 지난 기록의 일자
+  "비교한_기록" TEXT, -- 신호나 학대 의심(큰소리 되풀이)을 붙일 때 견준 지난 기록의 일자
   "소식" TEXT, -- 퇴원 예정 / 퇴원함 / 기간 연장. 아니면 빈칸
   "근거" TEXT,
   PRIMARY KEY ("기록번호", "순서")
@@ -127,9 +128,9 @@ BEGIN
     (SELECT group_concat(q.value, ';') FROM json_each(a.value, '$.이유') q), nullif(a.value ->> '$.이유_원문', ''), a.value ->> '$.근거'
   FROM json_each(NEW."변화한점") a WHERE a.type = 'object';
 
-  INSERT INTO "체크할점" ("기록번호", "순서", "사례번호", "일자", "항목", "할_일", "누가", "긴급", "신호", "비교한_기록", "소식", "근거")
+  INSERT INTO "체크할점" ("기록번호", "순서", "사례번호", "일자", "항목", "할_일", "누가", "긴급", "직접_표시", "신호", "비교한_기록", "소식", "근거")
   SELECT NEW."기록번호", a.key + 1, NEW."사례번호", NEW."일자", a.value ->> '$.항목', a.value ->> '$.할_일', a.value ->> '$.누가',
-    (SELECT group_concat(q.value, ';') FROM json_each(a.value, '$.긴급') q),
+    (SELECT group_concat(q.value, ';') FROM json_each(a.value, '$.긴급') q), (SELECT group_concat(q.value, ';') FROM json_each(a.value, '$.직접_표시') q),
     nullif(a.value ->> '$.신호', ''), nullif(a.value ->> '$.비교한_기록', ''), nullif(a.value ->> '$.소식', ''), nullif(a.value ->> '$.근거', '')
   FROM json_each(NEW."체크해야할점") a WHERE a.type = 'object';
 
