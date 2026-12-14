@@ -2,16 +2,15 @@
 // 생활지원사 화면 (휴대폰)
 // 담당 어르신 목록 → (방문 전 알림) 방식(방문/전화) + [만났어요]/[못 만났어요] → 메모 → (되묻기가 있을 때) 이유 묻기 여러 개 한 화면 → (필요하면) 한마디 더 → 저장 전 확인(긴급 직접 고르기) → 기록 보기
 // 결과 모양: 신은혜 「API 결과 JSON 예시.md」 (12/14 받은 판: 되묻기 목록·같나요, 직접_표시, 제13호 칸 뺌) → lib/memoTypes.ts
-// 혜림 답 (12/11): 확인 후 저장 / 식사량·상태 값과 업무일지만 고침 / 제10호 서비스명·시간은 빈자리 · 제13호 4칸은 12/14 뺌 (전담복지사 화면에서 채워요)
+// 혜림 답 (12/11): 확인 후 저장 / 식사량·상태 값과 업무일지만 고침 / 제10호 서비스명·시간은 AI가 메모에서 채우고 화면에서 고침 (12/14 은혜 확정 · 부를 주소는 재훈 확인 중이라 아직 빈자리) · 제13호 4칸은 12/14 뺌 (전담복지사 화면에서 채워요)
 // 진짜 연결 (12/11): .env.local 에 NEXT_PUBLIC_CAREGIVER_LIVE=true → 재훈 음성 에이전트 (녹음→Deepgram, 태그→제미나이, 저장→D1/records). lib/memoApi.ts
 import Image from "next/image";
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import "../screens.css";
 import "./caregiver.css";
 import * as api from "@/lib/api";
 import * as memoApi from "@/lib/memoApi";
-import { DEMO_TODAY, avatarOf, lastRecord, lowStreak } from "@/lib/mock";
+import { DEMO_TODAY, avatarOf, lastRecord, lowStreak, usualMeal, usualMealText } from "@/lib/mock";
 import { 예시메모 } from "@/lib/mockMemo";
 import { 못만남_보기, 직접_고를_긴급 } from "@/lib/memoTypes";
 import type { CheckRequest, Elder } from "@/lib/types";
@@ -19,7 +18,7 @@ import type { 기록, 끼니값, 되묻기, 방식, 상태값, 상태항목, 양
 import { useRecorder } from "@/lib/useRecorder";
 import { useSpeech } from "@/lib/useSpeech";
 import { reasonButtons, urgentRow } from "@/lib/voiceLink";
-import { IconBack, IconCheck, IconGo, IconMic, IconStop, IconWarn, IconWhy } from "@/components/icons";
+import { IconBack, IconCheck, IconGo, IconMic, IconWarn, IconWhy } from "@/components/icons";
 
 type Screen = "home" | "list" | "elders" | "logs" | "record" | "loading" | "ask" | "more" | "confirm" | "log" | "history"; // home·elders·logs·log: 혜림 12/14
 // hints: 메모에 위험한 낱말이 있어 사람에게 물어볼 긴급 종류 / notUrgent: 사람이 "아니에요"라고 한 것 / issues: AI 답에서 뺀 것
@@ -141,8 +140,9 @@ export default function CaregiverApp() {
   // 한 줄이 답해졌나: "같나요"는 [네] 또는 [아니에요]+이유, "이유"는 버튼이나 직접 말한 내용
   const answered = (a: 되묻기) => { const x = ansOf(a.항목); return (a.종류 === "같나요" && x.same === true) || ((a.종류 === "이유" || x.same === false) && (x.picks.length > 0 || x.text.trim() !== "")); };
   const setRec = (f: (r: 기록) => 기록) => setRes((d) => d && { ...d, rec: f(d.rec) });
+  // 이유를 새로 정하면 원문도 이번 답으로 바꿔요 (없으면 비워요). [아니에요, 달라요]인데 지난번 말씀이 남아 있으면 안 돼서요
   const setReason = (항목: string, 이유: string[], 원문?: string) =>
-    setRec((r) => ({ ...r, 변화한점: r.변화한점.map((v) => v.항목 !== 항목 ? v : { ...v, 이유, ...(원문 ? { 이유_원문: 원문 } : {}) }) }));
+    setRec((r) => ({ ...r, 변화한점: r.변화한점.map((v) => { if (v.항목 !== 항목) return v; const { 이유_원문: _old, ...rest } = v; return 원문 ? { ...rest, 이유, 이유_원문: 원문 } : { ...rest, 이유 }; }) })); // eslint-disable-line @typescript-eslint/no-unused-vars
   const addOriginal = (항목: string, 말: string) =>
     setRec((r) => ({ ...r, 변화한점: r.변화한점.map((v) => v.항목 !== 항목 ? v : { ...v, 이유_원문: v.이유_원문 && v.이유_원문 !== 말 ? `${v.이유_원문} / ${말}` : 말 }) }));
 
@@ -153,7 +153,7 @@ export default function CaregiverApp() {
     const said: string[] = [], more: typeof moreQ = [];
     for (const a of asks) {
       const x = ansOf(a.항목);
-      if (a.종류 === "같나요" && x.same) { setReason(a.항목, a.지난_이유); continue; }
+      if (a.종류 === "같나요" && x.same) { setReason(a.항목, a.지난_이유, a.지난_이유_원문); continue; }
       const d = x.text.trim();
       const 이유 = [...x.picks.map((p) => (p === 모름 ? "모름" : p)), ...(d ? ["기타"] : [])];
       setReason(a.항목, 이유.length ? 이유 : ["모름"], d || undefined);
@@ -260,12 +260,21 @@ export default function CaregiverApp() {
       })}
     </ol>
   );
+  // 말하기 버튼 + "듣고 있어요" 애니메이션 (12/14 혜림 요청): 버튼 뒤로 파동 3겹이 퍼지고, 보라~분홍 빛이 숨 쉬듯 커졌다 작아져요.
+  // 목소리 크기에 맞추는 것은 하지 않았어요: 녹음 코드(useRecorder·useSpeech)를 고치거나 마이크를 한 번 더 열어야 해서, 안드로이드에서 음성 인식과 부딪힐 수 있어요
+  const clock = `${Math.floor(sp.seconds / 60)}:${String(sp.seconds % 60).padStart(2, "0")}`;
+  const micBtn = (base: string, onText: (t: string) => void, sm = false) => (
+    <span className={`mic-ring ${sm ? "sm" : ""} ${sp.listening ? "on" : ""}`}>
+      <span className="mic-fx" aria-hidden="true"><i /><i /><i /></span>
+      <button className={`mic ${sm ? "sm" : ""} ${sp.listening ? "recording" : ""}`} aria-label={sp.listening ? "말하기 멈추기" : "말하기 시작"}
+        disabled={sp.sending} onClick={() => (sp.listening ? sp.stop() : sp.start(base, onText))}><IconMic /></button>
+    </span>
+  );
   const micBig = (base: string, onText: (t: string) => void) => !sp.supported ? null : (
     <>
       <div className="micwrap">
-        <button className={`mic ${sp.listening ? "recording" : ""}`} aria-label={sp.listening ? "말하기 멈추기" : "말하기 시작"}
-          disabled={sp.sending} onClick={() => (sp.listening ? sp.stop() : sp.start(base, onText))}>{sp.listening ? <IconStop /> : <IconMic />}</button>
-        <div className="micl">{sp.sending ? "글로 바꾸는 중…" : sp.listening ? `듣고 있어요 · 눌러서 멈추기${LIVE ? " (멈추면 글로 바꿔요)" : ""}` : "눌러서 말하기"}</div>
+        {micBtn(base, onText)}
+        <div className="micl" aria-live="polite">{sp.sending ? "글로 바꾸는 중…" : sp.listening ? `듣고 있어요 · ${clock} / 0:30 · 다시 누르면 멈춰요${LIVE ? " (멈추면 글로 바꿔요)" : ""}` : "눌러서 말하기"}</div>
       </div>
       <div className="timer num"><span>{Math.floor(sp.seconds / 60)}:{String(sp.seconds % 60).padStart(2, "0")}</span> <span className="of">/ 0:30</span></div>
       <div className="bar"><i style={{ width: `${Math.min(100, (sp.seconds / 30) * 100)}%` }} /></div>
@@ -273,9 +282,8 @@ export default function CaregiverApp() {
   );
   const micSmall = (base: string, onText: (t: string) => void) => !sp.supported ? null : (
     <div className="microw">
-      <button className={`mic sm ${sp.listening ? "recording" : ""}`} aria-label={sp.listening ? "말하기 멈추기" : "말하기 시작"}
-        disabled={sp.sending} onClick={() => (sp.listening ? sp.stop() : sp.start(base, onText))}>{sp.listening ? <IconStop /> : <IconMic />}</button>
-      <div className="micl">{sp.sending ? "글로 바꾸는 중…" : sp.listening ? "듣고 있어요 · 눌러서 멈추기" : "눌러서 말하기"}</div>
+      {micBtn(base, onText, true)}
+      <div className="micl" aria-live="polite">{sp.sending ? "글로 바꾸는 중…" : sp.listening ? `듣고 있어요 · ${clock} / 0:30 · 다시 누르면 멈춰요` : "눌러서 말하기"}</div>
     </div>
   );
 
@@ -609,6 +617,8 @@ export default function CaregiverApp() {
   // 식사 통계 (혜림 12/14): 화면에는 최근 5번, 지난 기록은 옆으로 넘겨서 봐요 · 숫자는 최근 5번 기준
   const last = lastRecord(e), allMeals = e.records.filter((x) => x.meal), ms = allMeals.slice(-5);
   const cnt = (m: string) => ms.filter((x) => x.meal === m).length, H: Record<string, number> = { 많음: 3, 보통: 2, 소량: 1 };
+  // 평소 (혜림 12/14): 이 어르신 자신의 평소 식사량. 평소 칸에 "원래 식사량이 적어"면 소량, 아니면 지난 기록에서 가장 많은 값(소량 빼고)
+  const usualLv = /원래 식사량이 적/.test(e.usual ?? "") ? "소량" : usualMeal(e), usualTx = usualMealText(e);
   // 이번 주 (월요일부터 오늘까지) 기록 수
   const mon = new Date(tdy); mon.setDate(tdy.getDate() - ((tdy.getDay() + 6) % 7));
   const inWeek = e.records.filter((r) => { const [m, d] = r.date.split("/").map(Number); const t = new Date(yr, m - 1, d); return t >= mon && t <= tdy; }).length;
@@ -655,6 +665,7 @@ export default function CaregiverApp() {
         )}
         <section className="stat-card">
           <div className="sc-h"><b>식사 통계</b><span>식사량을 말한 기록 최근 {ms.length}번</span></div>
+          {usualLv && <div className="sc-usual"><i aria-hidden="true" /><span><b>평소: {usualLv}</b>{usualTx && <> · {usualTx}</>}</span></div>}
           {ms.length ? (
             <div className="sc-body">
               <div className="sc-nums">
@@ -663,12 +674,12 @@ export default function CaregiverApp() {
                 <div><small>많음</small><b className="hi">{cnt("많음")}<i>번</i></b></div>
               </div>
               <div key={e.id} className={`sc-bars ${allMeals.length > 5 ? "more" : ""}`} role="img" tabIndex={0}
-                aria-label={`식사량 기록: ${allMeals.map((x) => `${x.date} ${x.meal}`).join(", ")}`}
+                aria-label={`${usualLv ? `평소 ${usualLv}. ` : ""}식사량 기록: ${allMeals.map((x) => `${x.date} ${x.meal}`).join(", ")}`}
                 ref={(el) => { if (el && !el.dataset.end) { el.scrollLeft = el.scrollWidth; el.dataset.end = "1"; } }}>
                 {allMeals.map((x, i) => (
                   <div key={i} className={`sc-col ${x.meal === "소량" ? "lo" : x.meal === "많음" ? "hi" : ""} ${x.date === today.md ? "new" : ""}`}>
                     <span className="sc-v">{x.meal}</span>
-                    <div className="sc-track"><i style={{ height: `${(H[x.meal!] / 3) * 100}%` }} /></div>
+                    <div className="sc-tw"><div className="sc-track"><i style={{ height: `${(H[x.meal!] / 3) * 100}%` }} /></div>{usualLv && <b className="sc-us" style={{ bottom: `${(H[usualLv] / 3) * 100}%` }} />}</div>
                     <span className="sc-d">{x.date}</span>
                   </div>
                 ))}
@@ -713,7 +724,6 @@ export default function CaregiverApp() {
       </div>
       <div className="foot">
         <button className="btn" onClick={() => setScr(histBack)}>{histBack === "elders" ? "어르신 목록" : "방문 기록"}</button>
-        <Link className="btn pri" style={{ flex: 1.6, textDecoration: "none" }} href="/social-worker">전담복지사 화면 →</Link>
       </div>
     </div>
   );
@@ -765,14 +775,15 @@ export default function CaregiverApp() {
             return (
               <section key={a.항목} className={`ask-item ${answered(a) ? "done" : ""}`} aria-label={`${i + 1}. ${a.항목}`}>
                 <div className="askq"><span className="ai-av">{i + 1}</span><div><div className="bub">{a.질문}</div>
-                  <div className="muted" style={{ marginTop: 5 }}>{a.항목}{a.종류 === "이유" ? ` · ${a.여러_개_선택 ? "여러 개 골라도 돼요" : "하나만 골라요"}` : " · 지난 이유 확인"}</div></div></div>
+                  <div className="muted" style={{ marginTop: 5 }}>{a.항목}{a.종류 === "이유" ? ` · ${a.여러_개_선택 ? "여러 개 골라도 돼요" : "하나만 골라요"}` : " · 지난 이유 확인"}</div>
+                  {a.종류 === "같나요" && a.지난_이유_원문 && <div className="ev">지난번 말씀 · &ldquo;{a.지난_이유_원문}&rdquo;</div>}</div></div>
                 {a.종류 === "같나요" ? (
                   <>
                     <div className="seg sm same">
                       <button className={x.same === true ? "on" : ""} onClick={() => setAnsOf(a.항목, (y) => ({ ...y, same: true }))}>네, 같아요</button>
                       <button className={x.same === false ? "on" : ""} onClick={() => setAnsOf(a.항목, (y) => ({ ...y, same: false }))}>아니에요, 달라요</button>
                     </div>
-                    {x.same === false && (a.버튼?.length ? reasonBtns(a) : <div className="muted">이유 버튼은 API가 같이 내려 주기로 했어요 (은혜 · 구현하며 정함)</div>)}
+                    {x.same === false && (a.버튼?.length ? reasonBtns(a) : <div className="muted">이유 버튼이 오지 않았어요. 직접 말하기로 남겨 주세요</div>)}
                   </>
                 ) : reasonBtns(a)}
               </section>
@@ -780,7 +791,7 @@ export default function CaregiverApp() {
           })}
         </div>
         <div className="foot">
-          <button className="btn pri" disabled={left > 0} onClick={() => askDone(asks)}>{left ? `${left}개 더 골라 주세요` : "저장하기"}</button>
+          <button className="btn pri" disabled={left > 0} onClick={() => askDone(asks)}>{left ? `${left}개 더 골라 주세요` : "다 골랐어요 → 저장 전 확인"}</button>
         </div>
       </div>
     );
@@ -826,8 +837,8 @@ export default function CaregiverApp() {
           <table className="f"><tbody>
             <tr><td>대상자</td><td>{e.name ? `${e.name} · ${e.id}` : `가상 어르신 ${e.id}`}</td></tr>
             <tr><td>일자</td><td>{today.iso} · {res.rec.방식}</td></tr>
-            <tr><td>서비스명</td><td><span className="slot" style={{ display: "block" }}><small>화면에서 받을지 미정</small>—</span></td></tr>
-            <tr><td>시작·종료·소요</td><td><span className="slot" style={{ display: "block" }}><small>화면에서 받을지 미정</small>—</span></td></tr>
+            <tr><td>서비스명</td><td><span className="slot" style={{ display: "block" }}><small>AI가 메모에서 채우고 여기서 고쳐요 · 연결 전</small>—</span></td></tr>
+            <tr><td>시작·종료·소요</td><td><span className="slot" style={{ display: "block" }}><small>AI가 메모에서 채우고 여기서 고쳐요 · 연결 전</small>—</span></td></tr>
             <tr><td>업무내용 <span className="ai">AI 초안</span></td><td>
               <textarea aria-label="업무내용 초안" value={res.log} onChange={(ev) => setLog(ev.target.value)} /></td></tr>
           </tbody></table>

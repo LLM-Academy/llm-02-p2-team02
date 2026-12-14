@@ -90,14 +90,14 @@ export function buildAsk(r: TagResult): 되묻기[] | null {
 
 /** 재훈 /api/tag 가 내려 주는 되묻기 목록 (lib/compare.ts reasonsToAsk, 12/14) → 화면 모양.
  *  다른 점: 재훈 쪽 한마디_더는 버튼 이름 목록이라, 한 번 더 묻는 말을 여기서 붙여요. "모르겠어요"가 없으면 끝에 더해요 */
-type ServerAsk = { 항목: string; 종류: "이유" | "같나요"; 질문: string; 버튼: string[]; 여러_개_선택?: boolean; 한마디_더?: string[] | Record<string, string>; 직접_말하기?: boolean; 지난_이유?: string[] };
+type ServerAsk = { 항목: string; 종류: "이유" | "같나요"; 질문: string; 버튼: string[]; 여러_개_선택?: boolean; 한마디_더?: string[] | Record<string, string>; 직접_말하기?: boolean; 지난_이유?: string[]; 지난_이유_원문?: string };
 export function fromServerAsks(list: ServerAsk[] | null | undefined): 되묻기[] | null {
   if (!list?.length) return null;
   return list.map((a): 되묻기 => {
     const 버튼 = a.버튼.includes("모르겠어요") ? a.버튼 : [...a.버튼, "모르겠어요"];
     const 한마디_더 = Array.isArray(a.한마디_더) ? Object.fromEntries(a.한마디_더.map((b) => [b, 한마디_질문[b] ?? "한마디만 더 말씀해 주세요."])) : a.한마디_더 ?? {};
     const common = { 항목: a.항목, 질문: a.질문, 버튼, 여러_개_선택: a.여러_개_선택 ?? true, 한마디_더, 직접_말하기: a.직접_말하기 ?? true };
-    return a.종류 === "같나요" ? { ...common, 종류: "같나요", 지난_이유: a.지난_이유 ?? [] } : { ...common, 종류: "이유" };
+    return a.종류 === "같나요" ? { ...common, 종류: "같나요", 지난_이유: a.지난_이유 ?? [], ...(a.지난_이유_원문 ? { 지난_이유_원문: a.지난_이유_원문 } : {}) } : { ...common, 종류: "이유" };
   });
 }
 
