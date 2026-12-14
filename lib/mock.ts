@@ -77,7 +77,10 @@ export const guOf = (e: Elder) => e.gu ?? DEMO.meta.gu;
 export const FORM13_KINDS = ["사고(부상·입원)", "급격한 건강악화"];
 
 /* ---------- 가상 어르신 ---------- */
-export const SIM_ELDER = () => DEMO.today[0]?.elderId ?? DEMO.elders[0].id;
+export const SIM_ELDER = () => {
+  const db = loadDB();
+  return db.today[0]?.elderId ?? db.elders[0]?.id;
+};
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
 /** 방문 전 알림 예시 (더미): 실제로는 지난 기록의 "다음 방문 확인" 할 일을 은혜가 재훈 DB에서 꺼내 줘요.
  *  지금은 더미 기록에 할 일 칸이 없어서, 마지막 두 기록이 모두 "소량"인 분만 식사량 확인 한 줄을 붙여요 (직접 계산) */
@@ -459,7 +462,9 @@ export function mockRegister(input: RegisterInput) {
 }
 // 시연 장면: 생활지원사가 긴급 메모를 저장한 것처럼 (오늘의 목록 1위 어르신 · 메모는 시연용으로 지어낸 글이에요)
 export function mockSimulateUrgent() {
-  mockSaveRecord({ elderId: SIM_ELDER(), text: "거실에서 넘어지셔서 혼자 못 일어나셨어요. 119 불렀어요.", reason: null, tags: { meal: null, state: "거동·낙상 나쁨", change: "갑작스러운 사고", check: "입원 여부와 보호자 연락 확인" }, worklog: "", emergency: { type: "사고(부상·입원)" } });
+  const elderId = SIM_ELDER();
+  if (!elderId) return loadDB();
+  mockSaveRecord({ elderId, text: "거실에서 넘어지셔서 혼자 못 일어나셨어요. 119 불렀어요.", reason: null, tags: { meal: null, state: "거동·낙상 나쁨", change: "갑작스러운 사고", check: "입원 여부와 보호자 연락 확인" }, worklog: "", emergency: { type: "사고(부상·입원)" } });
   return loadDB();
 }
 export function mockReset() { const db = seedDashboard(); saveDB(db); return db; }

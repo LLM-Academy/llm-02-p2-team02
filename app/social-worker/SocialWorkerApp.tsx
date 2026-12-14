@@ -19,6 +19,7 @@ import { DEMO_ANSWERS, F7, INST, WIDE, planFor, usualPlace, type Inst, type Link
 import {
   IconCalendar, IconCheck, IconGrid, IconHome, IconList, IconPhone, IconPin, IconReset, IconSend, IconWarn, IconWhy,
 } from "@/components/icons";
+import CareAssistantPanel from "./CareAssistantPanel";
 import Form13Drawer from "./Form13Drawer";
 import EmergencyRegister from "./EmergencyRegister";
 
@@ -32,6 +33,14 @@ const REJECT_WHY = ["어르신이 원하지 않으심", "이미 받고 계심", 
 // 비서 이름 (쉬운 말 + 원래 이름)
 const WHO: Record<AgentLog["who"], [string, string]> = { "01": ["비서 1 · 기록 정리", "Agent 01"], "02": ["비서 2 · 우선순위", "Agent 02"], "03": ["비서 3 · 연계", "Agent 03"], 사람: ["전담복지사", "사람"] };
 const REVEAL_MS = 900; // 새 활동 줄이 하나씩 나타나는 간격
+function activityTarget(entry: AgentLog) {
+  if (entry.em || /긴급 칸|제13호 초안/.test(entry.text)) return "em";
+  if (entry.who === "03") return "link";
+  if (/연락 안 됨.*맨 위에 올렸어요/.test(entry.text)) return "contact";
+  if (/다시 계산 → \d+위/.test(entry.text)) return "rank";
+  if (entry.text.includes("소식 칸")) return "news";
+  return "record";
+}
 // 왼쪽 메뉴 = 예전 탭 3개 (레이아웃: 대시보드형, 12/11)
 // 주간 요약은 이번에 만들지 않아요 (다른 화면과 겹쳐서 · 채은 12/14)
 const NAV = [["today", "오늘", IconGrid], ["town", "지도로 보기", IconPin], ["cases", "사례 일정", IconCalendar]] as const;
@@ -59,6 +68,9 @@ export default function SocialWorkerApp() {
   // 2단계: 비서가 일하는 장면
   const [shown, setShown] = useState<string[]>([]); // 화면에 나타난 활동 줄 id (새 줄은 하나씩)
   const [logOpen, setLogOpen] = useState(false);
+  const [notices, setNotices] = useState<AgentLog[]>([]);
+  const [highlights, setHighlights] = useState<AgentLog[]>([]);
+  const [newLinks, setNewLinks] = useState<string[]>([]);
   const [alertEm, setAlertEm] = useState<string | null>(null); // 크게 알리는 긴급
   const [alarm, setAlarm] = useState(false); // 화면 테두리 빨갛게
   const [build, setBuild] = useState<{ phase: 1 | 2 | 3; found: number } | null>(null); // 아침 8시 목록 만들기 다시 보기
@@ -87,7 +99,18 @@ export default function SocialWorkerApp() {
     const seen = seenRef.current, fresh = db.log.filter((x) => !seen.has(x.id));
     if (!fresh.length) { setShown((sh) => sh.filter((id) => ids.includes(id))); return; }
     fresh.forEach((x) => seen.add(x.id));
-    fresh.forEach((x, i) => later(() => setShown((sh) => [...sh, x.id]), i * REVEAL_MS));
+    fresh.forEach((entry, i) => later(() => {
+      setShown((sh) => [...sh, entry.id]);
+      if (entry.who === "사람") return;
+      setNotices((items) => [...items, entry].slice(-3));
+      setHighlights((items) => [...items, entry]);
+      const elderId = entry.elderId;
+      if (entry.who === "03" && elderId) {
+        setNewLinks((ids) => ids.includes(elderId) ? ids : [...ids, elderId]);
+      }
+      later(() => setHighlights((items) => items.filter((x) => x.id !== entry.id)), 2000);
+      later(() => setNotices((items) => items.filter((x) => x.id !== entry.id)), 4000);
+    }, i * REVEAL_MS));
     const pop = fresh.find((x) => x.pop && x.em);
     if (pop) later(() => { setAlertEm(pop.em!); setAlarm(true); later(() => setAlarm(false), 3200); }, fresh.length * REVEAL_MS);
   }, [db]);
@@ -107,7 +130,13 @@ export default function SocialWorkerApp() {
     return () => { window.removeEventListener("storage", onStorage); window.removeEventListener("focus", load); };
   }, []);
 
-  const resetDemo = async () => { timers.current.forEach(clearTimeout); seenRef.current = null; setAlertEm(null); setBuild(null); setDb(await api.resetDemo()); setSel(null); setFbOpen(null); setActs({}); setDtab("rec"); setMade({}); setLtc({}); setMore(false); setAdopt(null); setReject(null); setNcOpen(null); setResumeOpen(null); setTab("today"); };
+  const resetDemo = async () => {
+    timers.current.forEach(clearTimeout);
+    timers.current = [];
+    seenRef.current = null;
+    setNotices([]); setHighlights([]); setNewLinks([]); setAlarm(false);
+    setAlertEm(null); setBuild(null); setDb(await api.resetDemo()); setSel(null); setFbOpen(null); setActs({}); setDtab("rec"); setMade({}); setLtc({}); setMore(false); setAdopt(null); setReject(null); setNcOpen(null); setResumeOpen(null); setTab("today");
+  };
   // 시연 장면: 생활지원사가 긴급 메모를 저장한 것처럼
   const DEMO = api.USE_MOCK; // 실제 DB 연결이면 시연용 버튼을 숨겨요 (누르면 예시 데이터로 바뀌어서 · 재훈 12/14 요청)
   // 사례 일정은 아직 더미데이터에서 계산한 것 (재훈 DB에 칸이 생기면 바꿔요) → 실제 연결이면 DB에 있는 어르신 것만
@@ -173,7 +202,7 @@ export default function SocialWorkerApp() {
             <div className="dt-row"><p className="muted dt-line"><b className="dt-date">{DEMO_TODAY.label}</b> {DEMO ? "가상 날짜" : "오늘"}{db ? ` · 오늘의 목록 ${db.builtAt} 기준` : ""}</p>
               {db && finder()}</div>
           </div>
-          {db && !loadError && aiTicker()}
+
           <div className="jlegend">
             <span className="badge brand">B 요구사항 버전 3 후보 (12/14) 기준</span>
             <span><i className="lg-todo" />미정</span><span><span className="badge asm">가정</span>A 확인 필요</span><span><span className="dm">더미</span>가짜 정보</span>
@@ -213,32 +242,6 @@ export default function SocialWorkerApp() {
     );
   }
 
-  /* ---------- AI 비서 한 줄 + 전체 기록 ---------- */
-  function aiTicker() {
-    if (!db) return null;
-    const vis = db.log.filter((x) => shown.includes(x.id));
-    const last = vis.at(-1), busy = vis.length < db.log.length;
-    return (
-      <div className="ai-bar">
-        <button className={`ai-tick ${busy ? "busy" : ""}`} onClick={() => setLogOpen(!logOpen)} aria-expanded={logOpen} title="비서들이 한 일 전체 보기">
-          <span className="ai-dot" aria-hidden="true" /><b>AI 비서 {busy ? "일하는 중" : "지금"}</b>
-          {last && <span key={last.id} className="ai-line"><span className={`who w${last.who}`}>{WHO[last.who][0]}</span><span className="tx">{last.at} · {last.text}</span></span>}
-          <span className="more">기록 {vis.length} ▾</span>
-        </button>
-        {logOpen && (
-          <div className="ai-log" role="dialog" aria-label="비서 활동 기록">
-            <div className="ai-log-h"><b>오늘 비서들이 한 일</b><span className="muted">새것이 위 · 시연은 예시 결과예요 · 결정은 전담복지사가 해요</span><button className="link" onClick={() => setLogOpen(false)}>닫기</button></div>
-            <div className="ai-legend">{(["01", "02", "03"] as const).map((k) => <span key={k}><span className={`who w${k}`}>{WHO[k][0]}</span>{WHO[k][1]}</span>)}</div>
-            <ol className="cscroll">{[...vis].reverse().map((x) => (
-              <li key={x.id}><span className="t">{x.at}</span><span className={`who w${x.who}`}>{WHO[x.who][0]}</span>
-                {x.elderId ? <button className="tx" onClick={() => { choose(x.elderId!); setLogOpen(false); }}>{x.text}</button> : <span className="tx">{x.text}</span>}</li>
-            ))}</ol>
-          </div>
-        )}
-      </div>
-    );
-  }
-
   if (loadError) return shell(
     <div className="panel"><b>화면을 불러오지 못했어요</b><span className="muted">인터넷 연결을 확인해 주세요. 새로 들어온 긴급이 안 보일 수 있어요.</span>
       <button className="btn sm pri" style={{ alignSelf: "flex-start" }} onClick={load}>다시 불러오기</button></div>
@@ -247,6 +250,28 @@ export default function SocialWorkerApp() {
 
   const byId = (id: string) => db.elders.find((x) => x.id === id)!;
   const choose = (id: string) => { setSel(id); setReqOpen(null); setReqError(""); setDtab("rec"); setTab("today"); setFromTown(null); };
+  function openActivity(entry: AgentLog) {
+    const id = entry.elderId;
+    const target = activityTarget(entry);
+    setNotices((items) => items.filter((x) => x.id !== entry.id));
+    if (!id) { setLogOpen(true); return; }
+    choose(id);
+    setLogOpen(false);
+    if (target === "link") {
+      setDtab("link");
+      setNewLinks((ids) => ids.filter((x) => x !== id));
+    }
+    if (target === "rank") setMore(true);
+    later(() => {
+      const node = document.getElementById(`activity-${target}-${id}`)
+        ?? document.getElementById(target === "em" ? "em" : target === "news" ? "activity-news" : "activity-detail");
+      node?.scrollIntoView({ block: "nearest", behavior: "instant" });
+    }, 50);
+  }
+  function highlightFor(id: string, target: string) {
+    const entry = highlights.findLast((x) => x.elderId === id && activityTarget(x) === target);
+    return entry ? ` activity-highlight w${entry.who}` : "";
+  }
   // 동네 한눈에 방에서 캐릭터를 누르면: 오늘 화면 상세로 가고, 상세 칸이 잠깐 깜빡이며, "방으로 돌아가기" 버튼이 생겨요
   const chooseFromTown = (id: string, dong: string) => { choose(id); setTownRoom(dong); setFromTown(dong); setFlashKey((k) => k + 1); };
   const emSet = async (em: Emergency, status: EmergencyStatus | null) => {
@@ -346,7 +371,7 @@ export default function SocialWorkerApp() {
       </div>
     );
     return (
-      <div key={x.elderId} className={`li ${sel === x.elderId ? "on" : ""} ${f && f.kind !== "수정" ? "dim" : ""}`}>
+      <div key={x.elderId} id={`activity-rank-${x.elderId}`} className={`li ${sel === x.elderId ? "on" : ""} ${f && f.kind !== "수정" ? "dim" : ""}${highlightFor(x.elderId, "rank") || highlightFor(x.elderId, "link")}`}>
         <button className="li-main" onClick={() => choose(x.elderId)}>
           <span className="li-side"><span className="rk">{no ?? "·"}</span><Image className="pf" src={avatarOf(x.elderId)} alt="" width={48} height={48} unoptimized /></span>
           <span className="li-c">
@@ -366,7 +391,7 @@ export default function SocialWorkerApp() {
   const shownRank: Record<string, number> = Object.fromEntries(active.map((x, i) => [x.elderId, i + 1]));
   // 맨 위 고정: 연락 안 됨 2회 (1시간 뒤 다시 시도도 실패). [간접 확인됨]을 누르거나 연락이 되면 내려가요
   const ncRow = (n: Dashboard["noContact"][number]) => (
-    <div key={`nc-${n.elderId}`} className={`li nc ${sel === n.elderId ? "on" : ""}`}>
+    <div key={`nc-${n.elderId}`} id={`activity-contact-${n.elderId}`} className={`li nc ${sel === n.elderId ? "on" : ""}${highlightFor(n.elderId, "contact")}`}>
       <button className="li-main" onClick={() => choose(n.elderId)}>
         <span className="li-side"><span className="rk nc-rk">!</span><Image className="pf" src={avatarOf(n.elderId)} alt="" width={48} height={48} unoptimized /></span>
         <span className="li-c">
@@ -474,7 +499,7 @@ export default function SocialWorkerApp() {
       ["다가오는 일정", myCases.map((c) => `${c.kind.replace(" 도래", "")} ${c.date}${c.overdue ? " (기한 지남)" : ""}`).join(" · ")],
     ];
     return (
-      <div key={`det-${flashKey}`} className={`panel det ${fromTown ? "det-flash" : ""}`}>
+      <div key={`det-${flashKey}`} id="activity-detail" className={`panel det ${fromTown ? "det-flash" : ""}${highlightFor(e.id, "record")}`}>
         {fromTown && <button className="det-back" onClick={() => setTab("town")}>← 지도로 돌아가기 ({fromTown})</button>}
         <div className="dhead"><Image className="av av-img" src={avatarOf(e.id)} alt="" width={48} height={48} unoptimized /><div><b>{nameOf(e.id)}</b><span className="muted">{e.id}{e.age ? ` · ${e.age}세 ${e.sex ?? ""}` : ""} · {e.group}돌봄군 · {guOf(e)} {e.dong} · 담당 생활지원사 {e.worker}</span></div>
           <div style={{ marginLeft: "auto", display: "flex", gap: 6, flexWrap: "wrap" }}><span className={`badge ${svcOf(e) === "서비스중" ? "gray" : "brand"}`}>{svcOf(e)}{e.svcNote ? ` · ${e.svcNote}` : ""}</span><button className="up-btn" onClick={() => setReg({ elderId: e.id, from: null })} title="기록을 읽다가 긴급이 보이면 눌러요. 긴급 직접 등록 창이 이 어르신으로 채워진 채 열려요">긴급으로 올리기</button>{em && <span className="badge attn">긴급 처리 중</span>}{mx && shownRank[e.id] && <span className="badge brand">오늘의 목록 {shownRank[e.id]}위</span>}</div></div>
@@ -482,7 +507,7 @@ export default function SocialWorkerApp() {
           {sheet.filter(([, v]) => v !== "" && v != null).map(([k, v]) => <div key={k} className={`sh-row ${k === "확인할 것" ? "chk" : ""}`}><span>{k}</span><div title={typeof v === "string" ? v : undefined}>{v}</div></div>)}</div>
         {isNewcomer(e) && <div className="newcomer"><span className="tag-new">새</span>새 대상자 — 개시 {e.start} ({daysSince(e.start!)}일째). 평소 기록이 적어 비교가 어려워요</div>}
         <div className="dtabs" role="tablist" aria-label="어르신 상세">
-          {TABS.map(([k, n]) => <button key={k} role="tab" aria-selected={dtab === k} className={dtab === k ? "on" : ""} onClick={() => setDtab(k)}>{n}</button>)}
+          {TABS.map(([k, n]) => <button key={k} role="tab" aria-selected={dtab === k} className={dtab === k ? "on" : ""} onClick={() => { setDtab(k); if (k === "link") setNewLinks((ids) => ids.filter((id) => id !== e.id)); }}>{n}{k === "link" && newLinks.includes(e.id) && <span className="activity-dot w03" aria-label="새 추천" />}</button>)}
         </div>
         <div className="dbody">
           {dtab === "rec" && (hasRecords ? (
@@ -672,11 +697,19 @@ export default function SocialWorkerApp() {
 
   return shell(
     <>
+      <div className="activity-notices" aria-live="polite" aria-relevant="additions">
+        {notices.map((entry) => <button key={entry.id} className={`activity-notice w${entry.who}`} title={entry.text} onClick={() => openActivity(entry)}>
+          <b>{WHO[entry.who][1]}</b><span>{entry.text}</span><span aria-hidden="true">›</span>
+        </button>)}
+      </div>
       {/* 요약 카드 3개 (기록 끊긴 분은 12/11 지움): 숫자는 모두 가상 데이터에서 센 값이에요 */}
       <div className="kpis">
+        <CareAssistantPanel entries={db.log.filter((entry) => shown.includes(entry.id))}
+          working={highlights.at(-1)} building={Boolean(build)} open={logOpen} setOpen={setLogOpen}
+          target={activityTarget} onSelect={openActivity} />
         {kpis.map((k) => (
           <button key={k.key} className={`kpi ${k.attn ? "attn" : ""}`} onClick={k.go} title={k.sub}>
-            <span className="k-ic">{k.icon}</span>
+            <span className="k-ic">{k.icon}{k.key === "today" && notices.some((x) => ["contact", "rank"].includes(activityTarget(x))) && <span className="activity-dot w02" aria-label="새 활동" />}</span>
             <span className="k-tx"><span className="k-lab">{k.lab}</span><span className="k-num">{k.num}<small>{k.unit}</small></span><span className="k-sub">{k.sub}</span></span>
           </button>
         ))}
@@ -711,7 +744,7 @@ export default function SocialWorkerApp() {
             </div>
 
             {/* C. 중지·사후관리 소식 (오늘의 목록 아래, 순위 없음) */}
-            <section className="panel news-card" aria-label="중지·사후관리 소식">
+            <section className="panel news-card" id="activity-news" aria-label="중지·사후관리 소식">
               <div className="ph"><h3>중지·사후관리 소식</h3><span className="muted">순위 없음 · 들어온 특이사항만</span></div>
               <div className="cscroll news-list">
                 {news.length ? news.map((n) => {
