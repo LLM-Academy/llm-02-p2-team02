@@ -2,7 +2,7 @@
 // lib/mock.ts 의 seedDashboard 가 돌려주는 것과 같은 모양이에요. 읽기는 한 번에 8번(나란히), 쓰기는 "오늘의목록"의 바뀐 줄만.
 import type { AgentLog, CheckRequest, Dashboard, Elder, Emergency, EmergencyStatus, Feedback, FeedbackKind, Form13, LinkRec, Meal, News, NoContact, ServiceStatus } from "@/lib/types";
 import { syncToday, toItem, type Rec, type Stored } from "./ranking.ts";
-import { scoreAll, SCORE, type ChangeEv, type Ev, type FallEv } from "./score.ts";
+import { scoreAll, SCORE, worseStreaks, type ChangeEv, type Ev, type FallEv, type ScoreElder, type Streak } from "./score.ts";
 import {
   addDaysIso, dayOf, EMERGENCY_TYPES, hmOf, md, MEALS, MISSED, mondayOf, NOTE_AFTER, NOTE_NO_CONTACT, NOTE_TOPICS, q, SW_ID, todayIso, TOP_N,
   type EmergencyRow,
@@ -27,6 +27,8 @@ type SigRow = { kind: "change" | "fall" | "neglect"; eid: string; day: string; r
   item: string | null; dir: string | null; cmp: string | null; injured: number };
 /** 지도로 보기 위치 (혜림 화면 Elder.lat · Elder.lng). 값이 없으면 null */
 type Geo = { lat: number | null; lng: number | null };
+/** 어르신 상세 "이어진 나빠짐" (채은 12/14): [{ 항목, 주, 시작 }] · 2주 이상인 항목 모두, 없으면 [] · 오늘의 목록에 없는 분도 넣어요 */
+type More = { worseStreaks: Streak[] };
 type RecRow = { id: string; eid: string; day: string; time: string | null; way: string | null; text: string; meal: string | null; log: string | null; safe: string | null; saved: string };
 type FbRow = { 피드백번호: string; 날짜: string; 사례번호: string; 종류: FeedbackKind; 순위: number | null; 이유: string | null; 메모: string | null; 제외기한: string | null; 저장시각: string; 최신: number };
 type ReqRow = { 요청번호: string; 사례번호: string; 주제: string; 메모: string | null; 요청시각: string; 상태: "열림" | "닫힘"; 답변: string | null; 답변시각: string | null };
@@ -120,7 +122,7 @@ export async function buildDashboard(): Promise<{ db: DashboardOut; writes: numb
   for (const c of causeRows) causeOf.set(c.사례번호, c.이유 === "모름" ? "모르겠어요" : c.이유 === "기타" ? c.이유_원문 || "기타" : c.이유!.split(";")[0]);
   for (const r of closedNotes) if (r.답변 && !NOTE_TOPICS.includes(r.주제) && r.주제 === "식사량") causeOf.set(r.사례번호, r.답변); // 확인 요청에 온 답이 더 최근이면 그것
 
-  const elders: (Elder & Geo)[] = elderRows.map((x) => {
+  const elders: (Elder & Geo & More)[] = elderRows.map((x) => {
     const recs = recsOf(x.사례번호), visits = recs.filter((r) => r.way === "방문" && r.log);
     const start = x.서비스_개시일 && daysBetween(x.서비스_개시일, today) <= 180 ? md(x.서비스_개시일) : undefined; // 반년보다 오래되면 날짜만으로 해를 헷갈려서 안 넣어요
     const svc = svcOf(x);
@@ -144,7 +146,7 @@ export async function buildDashboard(): Promise<{ db: DashboardOut; writes: numb
       lastNote: visits.length ? `지난번 ${short(visits.at(-1)!.log!, 40)}` : "지난 방문 기록이 없어요",
       cause: causeOf.get(x.사례번호) ?? null, yesterdayRank: null,
       lat: typeof x.위도 === "number" ? x.위도 : null, lng: typeof x.경도 === "number" ? x.경도 : null,
-      ...(svc ? { svc, svcNote: svcNoteOf(x, svc) } : {}), ...(start ? { start } : {}),
+      ...(svc ? { svc, svcNote: svcNoteOf(x, svc) } : {}), ...(start ? { start } : {}), worseStreaks: [],
     };
   });
   const byId = new Map(elders.map((e) => [e.id, e]));
@@ -162,10 +164,12 @@ export async function buildDashboard(): Promise<{ db: DashboardOut; writes: numb
   }
   // 입원 뒤 [재개]한 날: [재개] 때 남긴 "퇴원 후 상황" 줄 (확인요청 표, 닫힘)
   const resumedOf = (id: string) => { const n = lastNote(id, NOTE_AFTER); return n ? dayOf(n.요청시각) : null; };
-  const ranked = scoreAll(live.map((x) => ({
+  const scoreInput = (x: ElderRow): ScoreElder => ({
     id: x.사례번호, group: x.대상자군 === "중점돌봄군" ? "중점" as const : "일반" as const, start: x.서비스_개시일, resumed: resumedOf(x.사례번호), usual: x.평소,
     phq9: x.PHQ9_점수, mmse: x.MMSEDS_점수, age: x.나이, sex: x.성별, edu: x.교육연수, ...(sigOf.get(x.사례번호) ?? { changes: [], falls: [], neglect: [] }),
-  })), today);
+  });
+  const ranked = scoreAll(live.map(scoreInput), today);
+  for (const x of elderRows) byId.get(x.사례번호)!.worseStreaks = worseStreaks(scoreInput(x), today); // 서비스중이 아닌 분도 (어르신 상세용)
   const lastSignal = new Map(ranked.map((r) => [r.elderId, r.lastSaved]));
   const { rows: todayRows, writes } = await syncToday(today, ranked, stored);
   await fillAiLines(today, todayRows, recsOf);

@@ -19,6 +19,7 @@ export const SCORE = {
   itemOrder: ["거동·낙상", "식사량", "기분·정서", "기억·인지"], // 같은 점수일 때 항목 순서 (나머지는 그 뒤)
   worseCmp: ["더 나빠짐", "다시 나타남"], // 같은 점수일 때 이게 있는 분이 위
   neglect: "자기방임 의심",
+  streakMin: 2, // 어르신 상세 "이어진 나빠짐"에 넣는 최소 주 (채은 12/14)
 } as const;
 
 /** MMSE-DS 기준 점수 (이 점수 미만이면 인지저하 의심 · 사업안내 112쪽). [나이대][성별][교육 0~3, 4~6, 7~12, 13년 이상] */
@@ -72,27 +73,47 @@ export const usualMeal = (usual: string | null | undefined) =>
 const orderOf = (item: string) => { const i = (SCORE.itemOrder as readonly string[]).indexOf(item); return i < 0 ? SCORE.itemOrder.length : i; };
 const byTime = (a: Ev, b: Ev) => a.day.localeCompare(b.day) || a.saved.localeCompare(b.saved);
 
-/** 한 분의 점수. 신호가 없으면 null (목록에 안 들어가요) */
-export function scoreElder(e: ScoreElder, today: string): Scored | null {
-  const cw = weekNo(today);
-  // 최근 4주. 입원 뒤 재개했으면 재개한 날부터 새로 세요
-  const floor = [mondayOfWeek(cw - SCORE.weeks + 1), e.resumed ?? ""].sort().at(-1)!;
-  const inWin = (x: Ev) => x.day >= floor && x.day <= today;
-  const entries: Entry[] = [], active = new Set<string>();
+/** 최근 4주 창 (입원 뒤 재개했으면 재개한 날부터 새로 세요) */
+const windowOf = (e: ScoreElder, today: string) => {
+  const floor = [mondayOfWeek(weekNo(today) - SCORE.weeks + 1), e.resumed ?? ""].sort().at(-1)!;
+  return (x: Ev) => x.day >= floor && x.day <= today;
+};
 
-  // ⓐ 항목마다 나빠짐이 이어진 주 ("좋아짐"이 나오면 0으로 · 이야기가 없는 주는 세지도 끊지도 않아요)
-  const items = new Map<string, ChangeEv[]>();
+type Run = { item: string; n: number; since: string; last: ChangeEv; worse: boolean };
+/** ⓐ 항목마다 나빠짐이 이어진 주 ("좋아짐"이 나오면 0으로 · 이야기가 없는 주는 세지도 끊지도 않아요 · "달라짐"은 안 세요) */
+function worseRuns(e: ScoreElder, today: string): Run[] {
+  const inWin = windowOf(e, today), items = new Map<string, ChangeEv[]>(), out: Run[] = [];
   for (const c of e.changes.filter(inWin).sort(byTime)) items.set(c.item, [...(items.get(c.item) ?? []), c]);
   for (const [item, list] of items) {
     let weeks = new Set<number>(), since = "", last: ChangeEv | null = null, worse = false;
     for (const c of list) {
       if (c.dir === "좋아짐") { weeks = new Set(); since = ""; last = null; worse = false; continue; }
-      if (c.dir !== "나빠짐") continue; // "달라짐"은 더하지 않아요
+      if (c.dir !== "나빠짐") continue;
       weeks.add(weekNo(c.day)); since ||= c.day; last = c;
       if (c.cmp && (SCORE.worseCmp as readonly string[]).includes(c.cmp)) worse = true;
     }
     const n = Math.min(weeks.size, SCORE.weeks);
-    if (!n || !last) continue;
+    if (n && last) out.push({ item, n, since, last, worse });
+  }
+  return out;
+}
+
+/** 어르신 상세 "이어진 나빠짐" (채은 12/14): 점수와 같은 방법으로 센 주가 SCORE.streakMin 이상인 항목 모두. 주가 긴 것부터, 같으면 항목 순서 */
+export type Streak = { 항목: string; 주: number; 시작: string };
+export function worseStreaks(e: ScoreElder, today: string): Streak[] {
+  return worseRuns(e, today).filter((r) => r.n >= SCORE.streakMin)
+    .sort((a, b) => b.n - a.n || orderOf(a.item) - orderOf(b.item) || a.item.localeCompare(b.item, "ko"))
+    .map((r) => ({ 항목: r.item, 주: r.n, 시작: r.since }));
+}
+
+/** 한 분의 점수. 신호가 없으면 null (목록에 안 들어가요) */
+export function scoreElder(e: ScoreElder, today: string): Scored | null {
+  const cw = weekNo(today);
+  const inWin = windowOf(e, today);
+  const entries: Entry[] = [], active = new Set<string>();
+
+  // ⓐ 항목별 나빠짐
+  for (const { item, n, since, last, worse } of worseRuns(e, today)) {
     active.add(item);
     const meal = item === "식사량" ? usualMeal(e.usual) : null, usual = meal ? `, 평소: ${meal}` : "";
     entries.push({

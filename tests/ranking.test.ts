@@ -2,7 +2,7 @@
 // 실행: node --test tests/ranking.test.ts
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { scoreAll, scoreElder, mmseCut, type ChangeEv, type FallEv, type ScoreElder } from "../lib/server/score.ts";
+import { SCORE, scoreAll, scoreElder, worseStreaks, mmseCut, type ChangeEv, type FallEv, type ScoreElder } from "../lib/server/score.ts";
 
 const TODAY = "2026-12-10";
 const ev = (day: string, n: number) => ({ day, saved: `${day}T0${n}:00:00Z`, recId: `R-${day}-${n}`, way: "방문" as const, quote: `${day} 메모` });
@@ -95,4 +95,28 @@ test("식사량 이유에는 평소를 붙여요", () => {
   assert.match(u.evidence, /^근거: 12\/9 방문 "/);
   const long = scoreElder(elder("v", { usual: "경로당에 주 1~2회 나감, 하루 세 끼를 든든히 드심, 약을 거르지 않음", changes: [worse("식사량", "2026-12-09")] }), TODAY)!;
   assert.equal(long.reason, "식사량 평소보다 나빠짐 (12/9부터, 평소: 하루 세 끼를 든든히 드심)");
+});
+
+test("이어진 나빠짐: 점수와 같은 주 세기로 2주 이상인 항목 모두, 주가 긴 것부터 (채은 12/14)", () => {
+  const e = elder("s", { changes: [
+    worse("기억·인지", "2026-12-01"), worse("기억·인지", "2026-12-08"), // 2주
+    worse("거동·낙상", "2026-11-17"), worse("거동·낙상", "2026-11-24"), worse("거동·낙상", "2026-12-09"), // 3주
+    worse("식사량", "2026-12-09"), // 1주 → 빼요
+    worse("통증·질병", "2026-11-17"), better("통증·질병", "2026-11-25"), worse("통증·질병", "2026-12-02"), worse("통증·질병", "2026-12-09"), // 좋아짐 뒤 2주
+  ] });
+  assert.deepEqual(worseStreaks(e, TODAY), [
+    { 항목: "거동·낙상", 주: 3, 시작: "2026-11-17" },
+    { 항목: "기억·인지", 주: 2, 시작: "2026-12-01" },
+    { 항목: "통증·질병", 주: 2, 시작: "2026-12-02" },
+  ]);
+  assert.equal(SCORE.streakMin, 2);
+});
+
+test("이어진 나빠짐: 없으면 빈 목록, 점수가 비는 첫 주 분·목록에 없는 분도 셀 수 있어요", () => {
+  assert.deepEqual(worseStreaks(elder("x", { changes: [worse("식사량", "2026-12-09")] }), TODAY), []);
+  assert.deepEqual(worseStreaks(elder("y", {}), TODAY), []);
+  assert.deepEqual(worseStreaks(elder("z", { changes: [worse("식사량", "2026-11-03"), worse("식사량", "2026-11-10")] }), TODAY), []); // 4주보다 앞
+  const first = elder("a", { start: "2026-12-08", changes: [worse("식사량", "2026-12-01"), worse("식사량", "2026-12-09")] });
+  assert.equal(scoreElder(first, TODAY)!.score, null);
+  assert.deepEqual(worseStreaks(first, TODAY), [{ 항목: "식사량", 주: 2, 시작: "2026-12-01" }]);
 });
