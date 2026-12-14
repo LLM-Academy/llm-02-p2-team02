@@ -24,6 +24,7 @@ type RecRow = { id: string; eid: string; day: string; time: string | null; way: 
 type FbRow = { 피드백번호: string; 날짜: string; 사례번호: string; 종류: FeedbackKind; 순위: number | null; 이유: string | null; 메모: string | null; 제외기한: string | null; 저장시각: string; 최신: number };
 type ReqRow = { 요청번호: string; 사례번호: string; 주제: string; 메모: string | null; 요청시각: string; 상태: "열림" | "닫힘"; 답변: string | null; 답변시각: string | null };
 type LinkRow = { 사례번호: string; 연계종류: string; 기관명: string | null; 추천내용: string | null; 거절이유: string | null; 상태: string; 결정시각: string | null; 추천시각: string };
+type AlertRow = { 피드백번호: string; 날짜: string; 사례번호: string; 종류: FeedbackKind; 알림: string; 저장시각: string };
 type CauseRow = { 사례번호: string; 일자: string; 이유: string | null; 이유_원문: string | null };
 type ReportRow = { 사례번호: string; 일자: string; 할_일: string | null; 근거: string | null };
 type EmRow = EmergencyRow & { rd: string | null; rt: string | null; compared: string | null };
@@ -33,9 +34,11 @@ const short = (t: string, n: number) => (t.length <= n ? t : `${t.slice(0, n).tr
 const scope = `JOIN "어르신" e ON e."사례번호" = x."사례번호" AND e."담당_전담복지사" = ?1`;
 
 /** 대시보드 한 번 만들기. writes = 이번에 DB에 쓴 줄 수 (오늘의목록) */
-export async function buildDashboard(): Promise<{ db: Dashboard; writes: number }> {
+/** 화면 Dashboard + 혜림 최신 화면이 받는 칸 (alertChecks: "알림|어르신id" → 확인함·해당 없음) */
+type DashboardOut = Dashboard & { alertChecks: Record<string, { kind: "확인" | "무시"; date: string }> };
+export async function buildDashboard(): Promise<{ db: DashboardOut; writes: number }> {
   const today = todayIso(), since = addDaysIso(today, -READ_DAYS), weekAgo = new Date(Date.now() - 7 * 86_400_000).toISOString();
-  const [elderRows, recRows, emRows, stored, fbRows, reqRows, linkRows, causeRows, reportRows] = await Promise.all([
+  const [elderRows, recRows, emRows, stored, fbRows, reqRows, linkRows, causeRows, reportRows, alertRows] = await Promise.all([
     q<ElderRow>(`SELECT x."사례번호", x."가명", x."성별", x."나이", x."시군구", x."행정동", x."대상자군", x."담당_생활지원사", x."평소", x."사회참여",
         x."재사정_대체", x."특화지원", x."서비스_개시일", x."서비스상태", x."중지_시작일", x."중지_예정기간", x."중지_사유", x."상담일시", x."위도", x."경도",
         (SELECT s."응답" FROM "선정조사" s WHERE s."사례번호" = x."사례번호" AND s."문항" = 'M-5') AS m5
@@ -50,7 +53,7 @@ export async function buildDashboard(): Promise<{ db: Dashboard; writes: number 
       FROM "긴급" x ${scope} LEFT JOIN "방문기록" r ON r."기록번호" = x."기록번호"
       WHERE x."처리결과" IS NULL OR (x."처리결과" = '입원·사고 처리함' AND e."서비스상태" = '처리 중(입원)') OR x."등록시각" >= ?2 OR x."처리시각" >= ?2
       ORDER BY x."등록시각" DESC, x."긴급번호"`, [SW_ID, weekAgo]),
-    q<Stored>(`SELECT x."사례번호", x."순위", x."점수", x."이유", x."근거", x."기록번호", x."꼬리표", x."이전순위", x."만든시각"
+    q<Stored>(`SELECT x."사례번호", x."순위", x."점수", x."이유", x."근거", x."기록번호", x."꼬리표", x."이전순위", x."만든시각", x."AI한줄"
       FROM "오늘의목록" x ${scope} WHERE x."날짜" = ?2`, [SW_ID, today]),
     // 피드백: 오늘의 목록에서 누른 것만, 어르신마다 가장 최근 한 줄(최신 = 1) + 오늘 누른 줄 (활동 기록에 써요)
     q<FbRow>(`SELECT * FROM (SELECT x.*, row_number() OVER (PARTITION BY x."사례번호" ORDER BY x."저장시각" DESC, x."피드백번호" DESC) AS "최신"
@@ -65,6 +68,10 @@ export async function buildDashboard(): Promise<{ db: Dashboard; writes: number 
     // 체크해야 할 점 중 "전담복지사 보고" (긴급은 아닌 것) 최근 4주
     q<ReportRow>(`SELECT x."사례번호", x."일자", x."할_일", x."근거" FROM "체크할점" x ${scope}
       WHERE x."누가" = '전담복지사 보고' AND coalesce(x."긴급", '') = '' AND x."일자" >= ?2 ORDER BY x."일자"`, [SW_ID, addDaysIso(today, -28)]),
+    // 사례 일정 알림 [확인함]·[해당 없음]: 어르신·알림마다 가장 최근 한 줄
+    q<AlertRow>(`SELECT * FROM (SELECT x."피드백번호", x."날짜", x."사례번호", x."종류", x."알림", x."저장시각",
+        row_number() OVER (PARTITION BY x."사례번호", x."알림" ORDER BY x."저장시각" DESC, x."피드백번호" DESC) AS "최신"
+      FROM "피드백" x ${scope} WHERE x."알림" IS NOT NULL) WHERE "최신" = 1`, [SW_ID]),
   ]);
 
   /* ---------- 기록 ---------- */
@@ -142,6 +149,10 @@ export async function buildDashboard(): Promise<{ db: Dashboard; writes: number 
     };
   }
 
+  /* ---------- 사례 일정 알림: "알림|어르신id" → 확인함(확인) / 해당 없음(무시) ---------- */
+  const alertChecks: Record<string, { kind: "확인" | "무시"; date: string }> = {};
+  for (const a of alertRows) if (a.종류 === "확인" || a.종류 === "무시") alertChecks[`${a.알림}|${a.사례번호}`] = { kind: a.종류, date: md(a.날짜) };
+
   /* ---------- 확인 요청 · 답 ---------- */
   const requests: Record<string, CheckRequest> = {};
   const answers: Record<string, { date: string; text: string }> = {};
@@ -211,10 +222,12 @@ export async function buildDashboard(): Promise<{ db: Dashboard; writes: number 
     const lab = f.종류 === "확인" ? "확인함" : f.종류 === "무시" ? `이번 주 제외 (~${md(f.제외기한)})` : "순서 바꿈 (기록만, 순서는 다음 계산 때 점수대로)";
     log.push({ id: `lg-fb-${f.피드백번호}`, at: hmOf(f.저장시각), who: "사람", elderId: f.사례번호, text: `${nameOf(f.사례번호)} · ${lab}${f.순위 ? ` · 그때 ${f.순위}위` : ""}` });
   }
+  for (const a of alertRows.filter((r) => r.날짜 === today))
+    log.push({ id: `lg-al-${a.피드백번호}`, at: hmOf(a.저장시각), who: "사람", elderId: a.사례번호, text: `${nameOf(a.사례번호)} · ${a.알림} 알림 ${a.종류 === "무시" ? "해당 없음" : "확인함"}` });
   log.sort((a, b) => a.at.localeCompare(b.at));
 
   const builtAt = `${md(today)} ${todayRows.length ? hmOf(todayRows.map((r) => r.만든시각).sort().at(-1)) : hmOf(new Date().toISOString())}`;
-  return { db: { builtAt, elders, emergencies, today: today_, feedback, requests, answers, news, noContact, log }, writes };
+  return { db: { builtAt, elders, emergencies, today: today_, feedback, requests, answers, news, noContact, log, alertChecks }, writes };
 }
 
 /** DB "서비스상태" → 화면 ServiceStatus (서비스중이면 비워 둬요, 화면이 서비스중으로 봐요) */

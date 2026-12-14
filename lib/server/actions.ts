@@ -11,21 +11,26 @@ const KINDS = ["확인", "수정", "무시"];
  * 날짜는 서버의 오늘(한국)로 넣어요. 화면이 보내는 date 는 예시 모드 가상 날짜라 쓰지 않아요.
  * feedback.alert: 사례 일정 알림에서 눌렀으면 그 알림 이름 (예: "돌봄군 전환") → "알림" 칸. 오늘의 목록에서 누르면 보내지 않아요 (NULL)
  * feedback = null (되돌리기): 그 어르신의 가장 최근 한 줄을 지워요. 더 앞의 줄은 이미 효력이 끝난 것이라 다시 살아나지 않아요
+ *   알림 되돌리기는 { feedback: null, alert: "돌봄군 전환" } 로 와요 → 그 알림의 가장 최근 줄만, 아니면 오늘의 목록 줄(알림 NULL)만 지워요
+ * 혜림 화면 checkAlert: { elderId, feedback: { kind: "확인"|"무시", date, alert }, alert }
  */
 export async function saveFeedback(body: Record<string, unknown>) {
   const { 사례번호 } = await ownElder(body.elderId);
   const fb = body.feedback as Record<string, unknown> | null | undefined;
+  const alert = text((fb && typeof fb === "object" ? fb.alert : undefined) ?? body.alert, 40) || null;
   if (fb === null) {
-    await q(`DELETE FROM "피드백" WHERE "피드백번호" = (SELECT "피드백번호" FROM "피드백" WHERE "사례번호" = ?1 ORDER BY "저장시각" DESC, "피드백번호" DESC LIMIT 1)`, [사례번호]);
+    await q(`DELETE FROM "피드백" WHERE "피드백번호" = (SELECT "피드백번호" FROM "피드백" WHERE "사례번호" = ?1 AND "알림" IS ?2
+      ORDER BY "저장시각" DESC, "피드백번호" DESC LIMIT 1)`, [사례번호, alert]);
     return;
   }
   if (typeof fb !== "object" || fb === undefined || !KINDS.includes(fb.kind as string)) throw new UserError("피드백 종류가 맞지 않아요.", 400);
   const today = todayIso();
-  // 누른 순간의 순위: 오늘 목록에 저장된 순위 (DB 한 줄만 읽어요)
-  const [row] = await q<{ 순위: number }>(`SELECT "순위" FROM "오늘의목록" WHERE "날짜" = ?1 AND "사례번호" = ?2`, [today, 사례번호]);
+  if (alert && fb.kind === "수정") throw new UserError("피드백 종류가 맞지 않아요.", 400); // 알림은 확인함·해당 없음만
+  // 누른 순간의 순위: 오늘 목록에 저장된 순위 (DB 한 줄만 읽어요) · 알림에서 누른 것은 순위·제외기한이 없어요
+  const [row] = alert ? [] : await q<{ 순위: number }>(`SELECT "순위" FROM "오늘의목록" WHERE "날짜" = ?1 AND "사례번호" = ?2`, [today, 사례번호]);
   await q(`INSERT INTO "피드백" ("날짜", "사례번호", "종류", "순위", "이유", "메모", "제외기한", "알림") VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)`, [
-    today, 사례번호, fb.kind as string, row?.순위 ?? null, text(fb.why, 60) || null, text(fb.note, 200) || null, fb.kind === "무시" ? sundayOf(today) : null,
-    text(fb.alert, 40) || null,
+    today, 사례번호, fb.kind as string, row?.순위 ?? null, text(fb.why, 60) || null, text(fb.note, 200) || null, fb.kind === "무시" && !alert ? sundayOf(today) : null,
+    alert,
   ]);
 }
 

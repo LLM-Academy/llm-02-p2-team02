@@ -56,7 +56,7 @@ export function rankToday(elders: ElderLite[], recsOf: (id: string) => Rec[], to
 }
 
 /** DB "오늘의목록" 한 줄 */
-export type Stored = { 사례번호: string; 순위: number; 점수: number | null; 이유: string; 근거: string | null; 기록번호: string | null; 꼬리표: string | null; 이전순위: number | null; 만든시각: string };
+export type Stored = { 사례번호: string; 순위: number; 점수: number | null; 이유: string; 근거: string | null; 기록번호: string | null; 꼬리표: string | null; 이전순위: number | null; 만든시각: string; AI한줄?: string | null };
 
 const hm = (iso: string) => new Date(Date.parse(iso) + 9 * 3_600_000).toISOString().slice(11, 16);
 
@@ -75,6 +75,7 @@ export async function syncToday(today: string, ranked: Ranked[], stored: Stored[
     const s = old.get(r.elderId);
     const row: Stored = { 사례번호: r.elderId, 순위: r.rank, 점수: r.score, 이유: r.reason, 근거: r.evidence, 기록번호: r.recordId, 꼬리표: r.tags || null, 이전순위: null, 만든시각: now };
     if (!s) { row.이전순위 = first ? r.rank : null; writes.push(row); return row; }
+    row.AI한줄 = s.AI한줄 ?? null; // AI 한 줄은 이 계산이 쓰지 않아요 (비서 2가 따로 써요). 읽은 값만 넘겨요
     const moved = s.순위 !== r.rank;
     const same = !moved && s.점수 === r.score && s.이유 === r.reason && s.근거 === r.evidence && s.기록번호 === r.recordId && (s.꼬리표 ?? null) === row.꼬리표;
     if (same) return s;
@@ -97,12 +98,24 @@ export async function syncToday(today: string, ranked: Ranked[], stored: Stored[
   return { rows: merged, writes: writes.length + gone.length, first };
 }
 
-/** DB 줄 → 화면 TodayItem. ↑ 방금 올라옴 / ● 새로 들어옴은 이전순위로 정해요 (● 다시 들어옴은 피드백을 보고 대시보드에서 붙여요) */
-export function toItem(s: Stored): TodayItem {
+/** DB "AI한줄"(JSON: 문장 + 읽은 기록번호 + 만든 시각)에서 문장만. 없거나 모양이 다르면 null
+ *  문장 칸 이름이 아직 정해지지 않아서 "문장"·"한줄"·"text" 중 있는 것을 써요 (채은님 확인 필요) */
+export function aiText(v: string | null | undefined): string | null {
+  if (!v) return null;
+  try {
+    const j: unknown = JSON.parse(v);
+    const t = typeof j === "string" ? j : j && typeof j === "object" ? ["문장", "한줄", "text"].map((k) => (j as Record<string, unknown>)[k]).find((x) => typeof x === "string") : null;
+    return typeof t === "string" && t.trim() ? t.trim() : null;
+  } catch { return null; }
+}
+
+/** DB 줄 → 화면 TodayItem. ↑ 방금 올라옴 / ● 새로 들어옴은 이전순위로 정해요 (● 다시 들어옴은 피드백을 보고 대시보드에서 붙여요)
+ *  ai: AI 한 줄 문장 (혜림 화면 TodayItem.ai) · 없으면 null */
+export function toItem(s: Stored): TodayItem & { ai: string | null } {
   const prev = s.이전순위, rank = s.순위;
   const up = prev != null && (prev - rank >= UP_STEPS || (prev > TOP_N && rank <= TOP_N));
   return {
-    elderId: s.사례번호, rank, score: s.점수, reason: s.이유, evidence: s.근거 ?? "", yesterdayRank: null, prevRank: prev,
+    elderId: s.사례번호, rank, score: s.점수, reason: s.이유, evidence: s.근거 ?? "", yesterdayRank: null, prevRank: prev, ai: aiText(s.AI한줄),
     ...(prev == null ? { fresh: hm(s.만든시각) } : {}), ...(up ? { up: hm(s.만든시각) } : {}),
   };
 }
