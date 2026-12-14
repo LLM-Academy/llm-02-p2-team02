@@ -4,7 +4,7 @@
 // - 주소와 데이터 모양은 docs/API_계약_초안.md (제안)를 따라요. 에이전트 팀과 합의하면 같이 고쳐요.
 // - API 키 같은 비밀 값은 여기에 넣지 않아요 (공개 저장소). 서버 쪽 app/api/... 에서만 써요.
 import * as mock from "./mock";
-import type { CheckRequest, LinkRec, RegisterInput, Dashboard, Elder, EmergencyStatus, Feedback, Form13, MemoResult, SaveRecordInput } from "./types";
+import type { CheckRequest, VisitQuestion, LinkRec, RegisterInput, Dashboard, Elder, EmergencyStatus, Feedback, Form13, MemoResult, SaveRecordInput } from "./types";
 
 export const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK !== "false";
 
@@ -96,10 +96,23 @@ export async function registerEmergency(input: RegisterInput): Promise<Dashboard
   await post("/api/emergencies", input);
   return getDashboard();
 }
-/** 시연용: 확인 요청에 생활지원사 답이 온 것처럼 (예시 모드에서만 · 실제는 생활지원사 화면에서 답해요) */
-export async function answerRequest(elderId: string, topic: string, text: string): Promise<Dashboard> {
+/** 확인 요청에 답하기 (예시 모드에서만). fromCaregiver: 생활지원사 화면에서 답함 / 없으면 전담복지사 화면의 시연 버튼
+ *  진짜 연결의 주소는 아직 없어요 (은혜·재훈과 정할 일) */
+export async function answerRequest(elderId: string, topic: string, text: string, fromCaregiver = false): Promise<Dashboard> {
   await wait(200);
-  return mock.mockAnswer(elderId, topic, text);
+  return mock.mockAnswer(elderId, topic, text, fromCaregiver);
+}
+/** 알림 줄 [확인함]·[해당 없음] → 피드백 표 (종류: 확인/무시, 알림 칸: "돌봄군 전환"·사례 일정 종류 · 채은 12/14). kind null = 되돌리기 */
+export async function checkAlert(elderId: string, alert: string, kind: "확인" | "무시" | null): Promise<Dashboard> {
+  if (USE_MOCK) { await wait(150); return mock.mockCheckAlert(elderId, alert, kind); }
+  await post("/api/feedback", { elderId, feedback: kind ? { kind, date: mock.DEMO_TODAY.md, alert } : null, alert });
+  return getDashboard();
+}
+/** [상담 준비]: 만나서 여쭤볼 질문 (저장하지 않아요). 진짜 연결 주소는 아직 없어요 (채은·재훈과 정할 일) → 실제 연결이면 실패로 보여요 */
+export async function visitQuestions(e: Elder): Promise<VisitQuestion[]> {
+  if (!USE_MOCK) throw new Error("상담 준비 주소가 아직 없어요");
+  await wait(900);
+  return mock.visitQuestions(e);
 }
 /** 연계 추천 [채택]·[거절]·[연계 끝남] (에이전트 B 연결 전 · 예시 모드) */
 export async function saveLinks(elderId: string, links: LinkRec[], rejected: string[], note: string): Promise<Dashboard> {

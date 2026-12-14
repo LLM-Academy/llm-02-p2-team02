@@ -1,8 +1,8 @@
 "use client";
 // 생활지원사 화면 (휴대폰)
-// 담당 어르신 목록 → 방식(방문/전화) + 메모 (또는 [못 만났어요]) → (되묻기가 있을 때) 이유 묻기 → (필요하면) 한마디 더 → 저장 전 확인 → 기록 보기
-// 결과 모양: 신은혜 「API 결과 JSON 예시.md」 임시본 (12/11) → lib/memoTypes.ts
-// 혜림 답 (12/11): 확인 후 저장 / 식사량·상태 값과 업무일지만 고침 / 긴급일 때만 제13호 4칸 / 제10호 서비스명·시간은 빈자리
+// 담당 어르신 목록 → (방문 전 알림) 방식(방문/전화) + [만났어요]/[못 만났어요] → 메모 → (되묻기가 있을 때) 이유 묻기 여러 개 한 화면 → (필요하면) 한마디 더 → 저장 전 확인(긴급 직접 고르기) → 기록 보기
+// 결과 모양: 신은혜 「API 결과 JSON 예시.md」 (12/14 받은 판: 되묻기 목록·같나요, 직접_표시, 제13호 칸 뺌) → lib/memoTypes.ts
+// 혜림 답 (12/11): 확인 후 저장 / 식사량·상태 값과 업무일지만 고침 / 제10호 서비스명·시간은 빈자리 · 제13호 4칸은 12/14 뺌 (전담복지사 화면에서 채워요)
 // 진짜 연결 (12/11): .env.local 에 NEXT_PUBLIC_CAREGIVER_LIVE=true → 재훈 음성 에이전트 (녹음→Deepgram, 태그→제미나이, 저장→D1/records). lib/memoApi.ts
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -12,21 +12,23 @@ import * as api from "@/lib/api";
 import * as memoApi from "@/lib/memoApi";
 import { DEMO_TODAY, lastRecord, lowStreak, memos } from "@/lib/mock";
 import { 예시메모 } from "@/lib/mockMemo";
-import { 못만남_보기 } from "@/lib/memoTypes";
-import type { Elder } from "@/lib/types";
-import type { 기록, 끼니값, 되묻기, 방식, 상태값, 상태항목, 양값, 체크, 긴급추가 } from "@/lib/memoTypes";
+import { 못만남_보기, 직접_고를_긴급 } from "@/lib/memoTypes";
+import type { CheckRequest, Elder } from "@/lib/types";
+import type { 기록, 끼니값, 되묻기, 방식, 상태값, 상태항목, 양값, 체크, 긴급종류 } from "@/lib/memoTypes";
 import { useRecorder } from "@/lib/useRecorder";
 import { useSpeech } from "@/lib/useSpeech";
-import { urgentRow, urgentWords } from "@/lib/voiceLink";
+import { reasonButtons, urgentRow } from "@/lib/voiceLink";
 import { IconBack, IconCheck, IconGo, IconMic, IconStop, IconWarn, IconWhy } from "@/components/icons";
 
 type Screen = "list" | "record" | "loading" | "ask" | "more" | "confirm" | "history";
 // hints: 메모에 위험한 낱말이 있어 사람에게 물어볼 긴급 종류 / notUrgent: 사람이 "아니에요"라고 한 것 / issues: AI 답에서 뺀 것
-type Draft = { rec: 기록; ask: 되묻기 | null; log: string; hints: string[]; notUrgent: string[]; issues: string[]; hintFrom: Record<string, string> }; // hintFrom: 그 낱말이 나온 말 (없으면 메모)
+type Draft = { rec: 기록; ask: 되묻기[] | null; log: string; hints: string[]; notUrgent: string[]; issues: string[]; hintFrom: Record<string, string> }; // hintFrom: 그 낱말이 나온 말 (없으면 메모)
 type Saved = { em: boolean; where?: "DB" | "파일" | "데모"; unsaved?: string[]; missed?: string; again?: string; memoOnly?: boolean };
 const PROG = ["방식·메모", "이유 묻기", "확인·저장"];
 const 모름 = "모르겠어요";
-const 빈긴급: 긴급추가 = { 발생_시각: "", 발견_시각: "", 최초_발견자: "", 장소: "" };
+/** 이유 묻기 한 줄의 답: same = "같나요" 줄에서 [네]/[아니에요], picks = 고른 버튼, direct·text = 직접 말하기 */
+type Ans = { same?: boolean; picks: string[]; direct: boolean; text: string };
+const 빈답: Ans = { picks: [], direct: false, text: "" };
 const plus1h = () => { const d = new Date(Date.now() + 3600_000); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`; };
 const LIVE = memoApi.LIVE;
 /** 시연에서 로그인한 생활지원사 (가상). 해나 달서구 더미데이터는 생활지원사 1명이 어르신 15명을 맡아요 */
@@ -47,19 +49,24 @@ export default function CaregiverApp() {
   const [who, setWho] = useState<string | null>(null);
   const [way, setWay] = useState<방식 | null>(null);
   const [memo, setMemo] = useState("");
-  const [missedOpen, setMissedOpen] = useState(false);
+  const [met, setMet] = useState<boolean | null>(null); // 첫 화면: [만났어요] true / [못 만났어요] false (12/11 은혜 결정)
   const [missedPick, setMissedPick] = useState("");
   const [fail, setFail] = useState<{ 종류: string; 안내: string } | null>(null);
   const [res, setRes] = useState<Draft | null>(null);
-  const [picks, setPicks] = useState<string[]>([]);
-  const [direct, setDirect] = useState(false);
-  const [directText, setDirectText] = useState("");
-  const [moreQ, setMoreQ] = useState<string[]>([]);
+  const [ans, setAns] = useState<Record<string, Ans>>({}); // 이유 묻기: 항목마다 답
+  const [moreQ, setMoreQ] = useState<{ 항목: string; b: string; q: string }[]>([]);
   const [moreText, setMoreText] = useState("");
-  const [emx, setEmx] = useState<긴급추가>(빈긴급);
+  const [spoken, setSpoken] = useState<string[]>([]); // 직접 말한 내용 (긴급 낱말 확인용)
   const [saved, setSaved] = useState<Saved | null>(null);
   const [againAt, setAgainAt] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  // 전담복지사 확인 요청 (12/14 혜림 결정: 생활지원사 화면에서 받고 답해요 · 지금은 예시 모드만, 진짜 연결 주소는 아직 없어요)
+  const [reqs, setReqs] = useState<CheckRequest[]>([]);
+  const [reqPick, setReqPick] = useState<Record<string, string[]>>({});
+  const [reqText, setReqText] = useState<Record<string, string>>({});
+  const [reqDirect, setReqDirect] = useState<Record<string, boolean>>({});
+  const [reqDone, setReqDone] = useState<string[]>([]); // 방금 답한 요청 "어르신|주제"
+  const loadReqs = () => { if (!LIVE) api.getDashboard().then((d) => setReqs(Object.values(d.requests))).catch(() => {}); };
   const [saveErr, setSaveErr] = useState("");
   // 말하기: 시연은 크롬 음성 인식, 진짜 연결은 녹음 → 재훈 /api/transcribe (Deepgram)
   const speech = useSpeech();
@@ -72,7 +79,7 @@ export default function CaregiverApp() {
   const load = () => (LIVE ? memoApi.listElders() : api.getElders().then((all) => all.filter((x) => x.worker === DEMO_WORKER)))
     .then((x) => { if (LIVE) setToday(getToday()); setElders(x); setLoadError(""); })
     .catch((err) => setLoadError(LIVE && err instanceof Error ? err.message : "어르신 목록을 불러오지 못했어요. 인터넷 연결을 확인해 주세요."));
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(); loadReqs(); }, []);
   useEffect(() => { sp.stop(); window.scrollTo(0, 0); }, [scr]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const e = elders?.find((x) => x.id === who) ?? null;
@@ -80,64 +87,75 @@ export default function CaregiverApp() {
   /* ---------- 동작 ---------- */
   const pick = (id: string) => {
     const el = elders!.find((x) => x.id === id)!;
-    setWho(id); setSaved(null); setMemo(""); setWay(null); setRes(null); setFail(null); setMissedOpen(false); setMissedPick(""); setSaveErr(""); sp.setError("");
-    setScr(done(el) && !againAt[id] ? "history" : "record");
+    setWho(id); setSaved(null); setMemo(""); setWay(null); setRes(null); setFail(null); setMet(null); setMissedPick(""); setSaveErr(""); sp.setError("");
+    setScr(done(el) && !againAt[id] && !reqs.some((r) => r.elderId === id) ? "history" : "record");
   };
   const applyElder = (out: { elder: Elder }) => setElders((list) => list!.map((x) => (x.id === who ? out.elder : x)));
 
   const analyze = async () => {
     if (!way || !e) return;
-    setScr("loading"); setFail(null); setPicks([]); setDirect(false); setDirectText(""); setMoreQ([]); setMoreText(""); setEmx(빈긴급); setSaveErr("");
+    setScr("loading"); setFail(null); setAns({}); setMoreQ([]); setMoreText(""); setSpoken([]); setSaveErr("");
     try {
       const r = await memoApi.analyze({ 사례번호: e.id, 일자: today.iso, 방식: way, 메모: memo.trim() }, e.worker);
       if (!r.성공) { setFail(r.오류); setScr("record"); return; }
       setRes({ rec: r.기록, ask: r.되묻기, log: r.업무일지_초안.업무내용, hints: r.긴급_확인, notUrgent: [], issues: r.뺀것, hintFrom: {} });
-      setScr(r.되묻기 ? "ask" : "confirm");
+      setScr(r.되묻기?.length ? "ask" : "confirm");
     } catch {
       setFail({ 종류: "AI 응답 오류", 안내: "메모를 정리하지 못했어요. 메모는 그대로 있어요." }); setScr("record");
     }
   };
 
-  // 이유 버튼: 여러 개 가능, "모르겠어요"는 다른 버튼과 같이 못 눌러요
-  const toggle = (b: string, ask: 되묻기) => setPicks((p) => {
-    if (b === 모름) return p.includes(모름) ? [] : [모름];
-    const rest = p.filter((x) => x !== 모름);
-    if (!ask.여러_개_선택) return rest.includes(b) ? [] : [b];
-    return rest.includes(b) ? rest.filter((x) => x !== b) : [...rest, b];
+  // 이유 버튼: 여러 개 가능, "모르겠어요"는 다른 버튼과 같이 못 눌러요 (항목마다 따로)
+  const ansOf = (항목: string) => ans[항목] ?? 빈답;
+  const setAnsOf = (항목: string, f: (a: Ans) => Ans) => setAns((m) => ({ ...m, [항목]: f(m[항목] ?? 빈답) }));
+  const toggle = (b: string, a: 되묻기) => setAnsOf(a.항목, (x) => {
+    const p = x.picks;
+    if (b === 모름) return { ...x, picks: p.includes(모름) ? [] : [모름] };
+    const rest = p.filter((y) => y !== 모름);
+    if (!a.여러_개_선택) return { ...x, picks: rest.includes(b) ? [] : [b] };
+    return { ...x, picks: rest.includes(b) ? rest.filter((y) => y !== b) : [...rest, b] };
   });
+  // 한 줄이 답해졌나: "같나요"는 [네] 또는 [아니에요]+이유, "이유"는 버튼이나 직접 말한 내용
+  const answered = (a: 되묻기) => { const x = ansOf(a.항목); return (a.종류 === "같나요" && x.same === true) || ((a.종류 === "이유" || x.same === false) && (x.picks.length > 0 || x.text.trim() !== "")); };
   const setRec = (f: (r: 기록) => 기록) => setRes((d) => d && { ...d, rec: f(d.rec) });
   const setReason = (항목: string, 이유: string[], 원문?: string) =>
     setRec((r) => ({ ...r, 변화한점: r.변화한점.map((v) => v.항목 !== 항목 ? v : { ...v, 이유, ...(원문 ? { 이유_원문: 원문 } : {}) }) }));
   const addOriginal = (항목: string, 말: string) =>
     setRec((r) => ({ ...r, 변화한점: r.변화한점.map((v) => v.항목 !== 항목 ? v : { ...v, 이유_원문: v.이유_원문 && v.이유_원문 !== 말 ? `${v.이유_원문} / ${말}` : 말 }) }));
 
-  // 직접 말한 내용에 위험한 낱말이 있으면 저장 전 확인에서 "긴급한 일인가요?"를 물어요 (재훈 findUrgentWords · 판단은 사람이)
-  const finishAsk = (spoken: string[]) => {
-    const said = spoken.filter(Boolean).join(" ");
-    if (said) setRes((d) => {
-      if (!d) return d;
-      const more = urgentWords(said, [...d.hints, ...d.notUrgent, ...d.rec.체크해야할점.flatMap((c) => c.긴급)]);
-      return more.length ? { ...d, hints: [...d.hints, ...more], hintFrom: { ...d.hintFrom, ...Object.fromEntries(more.map((k) => [k, said])) } } : d;
-    });
-    setScr("confirm");
+  // 직접 말한 내용은 저장만 해요. AI가 다시 읽는 두 번째 호출은 이번 마감에서 보류 (12/14 은혜 결정)
+  // → 급한 일이면 생활지원사가 저장 전 확인의 "긴급 직접 고르기"에서 골라요
+  const finishAsk = (_spoken: string[]) => setScr("confirm"); // eslint-disable-line @typescript-eslint/no-unused-vars
+  const askDone = (asks: 되묻기[]) => {
+    const said: string[] = [], more: typeof moreQ = [];
+    for (const a of asks) {
+      const x = ansOf(a.항목);
+      if (a.종류 === "같나요" && x.same) { setReason(a.항목, a.지난_이유); continue; }
+      const d = x.text.trim();
+      const 이유 = [...x.picks.map((p) => (p === 모름 ? "모름" : p)), ...(d ? ["기타"] : [])];
+      setReason(a.항목, 이유.length ? 이유 : ["모름"], d || undefined);
+      if (d) said.push(d);
+      for (const p of x.picks) if (a.한마디_더?.[p]) more.push({ 항목: a.항목, b: p, q: a.한마디_더[p] });
+    }
+    setSpoken(said);
+    if (more.length) { setMoreQ(more); setMoreText(""); setScr("more"); return; }
+    finishAsk(said);
   };
-  const askDone = (ask: 되묻기) => {
-    const d = directText.trim();
-    const 이유 = [...picks.map((p) => (p === 모름 ? "모름" : p)), ...(d ? ["기타"] : [])];
-    setReason(ask.항목, 이유.length ? 이유 : ["모름"], d || undefined);
-    const q = picks.filter((p) => ask.한마디_더[p]);
-    if (q.length) { setMoreQ(q); setMoreText(""); setScr("more"); return; }
-    finishAsk([d]);
-  };
-  const moreNext = (ask: 되묻기, skip: boolean) => {
-    const t = moreText.trim();
-    if (!skip && t) addOriginal(ask.항목, t);
-    const rest = moreQ.slice(1);
-    const spokenSoFar = [directText.trim(), ...(skip ? [] : [t])];
-    setMoreText("");
+  const moreNext = (skip: boolean) => {
+    const t = moreText.trim(), cur = moreQ[0];
+    if (!skip && t) addOriginal(cur.항목, t);
+    const rest = moreQ.slice(1), soFar = [...spoken, ...(skip ? [] : [t])];
+    setSpoken(soFar); setMoreText("");
     if (rest.length) { setMoreQ(rest); return; }
-    finishAsk(spokenSoFar);
+    finishAsk(soFar);
   };
+  // 긴급 직접 고르기 (따로 버튼 없이 태그 확인 화면에서): 고르면 체크해야 할 점에 직접_표시 줄을 더하고, 다시 누르면 빼요
+  const toggleDirect = (kind: 긴급종류) => setRec((r) => {
+    const has = r.체크해야할점.some((c) => c.직접_표시?.includes(kind));
+    if (has) return { ...r, 체크해야할점: r.체크해야할점.filter((c) => !c.직접_표시?.includes(kind)) };
+    const row = urgentRow(kind, "");
+    return { ...r, 체크해야할점: [{ ...row, 할_일: `${kind} — 생활지원사가 직접 고름 · 바로 전화로 보고`, 직접_표시: [kind] }, ...r.체크해야할점] };
+  });
   // 긴급 확인 답하기: 네 → 체크해야 할 점에 긴급 줄을 더해요 / 아니에요 → 저장할 때 "긴급 아님 확인"으로 남겨요
   const answerHint = (kind: string, yes: boolean) => setRes((d) => d && {
     ...d,
@@ -150,7 +168,7 @@ export default function CaregiverApp() {
     setBusy(true); setSaveErr("");
     try {
       const em = res.rec.체크해야할점.some((c) => c.긴급.length);
-      const out = await memoApi.save(e, res.rec, res.log, res.ask?.항목 ?? null, em ? emx : null, res.notUrgent);
+      const out = await memoApi.save(e, res.rec, res.log, (res.ask ?? []).map((a) => a.항목), res.notUrgent);
       applyElder(out);
       setAgainAt((a) => { const n = { ...a }; delete n[e.id]; return n; });
       setSaved({ em, where: out.where, unsaved: out.unsaved }); setScr("history");
@@ -174,6 +192,14 @@ export default function CaregiverApp() {
     setBusy(true);
     try { const out = await memoApi.saveMemoOnly(e, today.iso, way, memo); applyElder(out); setSaved({ em: false, where: out.where, memoOnly: true }); setScr("history"); }
     catch (err) { setSaveErr(`저장하지 못했어요. ${LIVE && err instanceof Error ? err.message + " " : ""}메모는 그대로 있어요.`); } finally { setBusy(false); }
+  };
+  const answerReq = async (r: CheckRequest) => {
+    const k = `${r.elderId}|${r.topic}`, picks = reqPick[k] ?? [], t = (reqText[k] ?? "").trim();
+    const text = [...picks, ...(t ? [t] : [])].join(", ");
+    if (!text) return;
+    setBusy(true);
+    try { const d = await api.answerRequest(r.elderId, r.topic, text, true); setReqs(Object.values(d.requests)); setReqDone((x) => [...x, k]); }
+    catch { setSaveErr("답을 보내지 못했어요. 다시 눌러 주세요."); } finally { setBusy(false); }
   };
   const copy = async (t: string, btn: HTMLButtonElement) => {
     try { await navigator.clipboard.writeText(t); btn.textContent = "복사했어요"; } catch { btn.textContent = "복사 안 됨"; }
@@ -243,6 +269,7 @@ export default function CaregiverApp() {
               <button key={x.id} className={`row ${d && !again ? "done" : ""}`} onClick={() => pick(x.id)}>
                 <span className="av">{x.id.slice(-3)}</span>
                 <span className="tx"><span className="nm">{x.name ? `${x.name} · ${x.id}` : `가상 어르신 ${x.id}`}</span><span className="muted">{last ? `${last.date} 기록 · 식사 ${last.meal ?? "—"}` : "아직 기록이 없어요"}</span></span>
+                {reqs.some((r) => r.elderId === x.id) && <span className="badge req">확인 요청</span>}
                 {again ? <span className="badge again">다시 연락 {again}</span> : d ? <span className="badge ok">✓ 오늘</span> : <span className="go">기록 <IconGo /></span>}
               </button>
             );
@@ -254,18 +281,49 @@ export default function CaregiverApp() {
   }
   if (!e) return null;
 
-  /* ---------- 2. 방식 + 메모 (또는 못 만났어요) ---------- */
+  /* ---------- 2. 첫 화면: 방식 + [만났어요]/[못 만났어요] → 메모 또는 안전확인 결과 (12/11 은혜 결정) ---------- */
+  const todos = e.visitTodos ?? [];
   if (scr === "record") return (
     <div className="cg-shell">
-      {appbar(label(e), () => setScr("list"))}
+      {appbar(label(e), () => (met === null ? setScr("list") : (setMet(null), setMissedPick(""), setSaveErr(""))))}
       {prog(0)}
       <div className="body">
         {againAt[e.id] && <div className="again-box"><b>{againAt[e.id]}쯤 다시 연락해 주세요</b><span>지난번에 못 만났어요. 이번 결과도 따로 기록돼요.</span></div>}
-        {e.records.length ? e.lastNote && (
-          <div className="alert"><small>방문 전 알림 · 예시 · 넣을지·어디에 둘지 미정 (5-4, 채은)</small><b>{e.lastNote}</b></div>
-        ) : (
-          <div className="box record-state first-visit"><b>첫 방문 기록이에요</b><span>오늘 기록부터 차곡차곡 남아요.</span></div>
+        {/* 방문 전 알림 (B 요구사항 버전 3 UI-8-2, 은혜): 지난번에 "다음 방문 확인"으로 남긴 할 일. 없으면 칸을 숨겨요 */}
+        {todos.length > 0 && (
+          <div className="visit-todo"><b>지난번에 확인하기로 한 것</b>
+            <ul>{todos.map((t, i) => <li key={i}><span>{t.text}</span><small>{t.date} 기록</small></li>)}</ul></div>
         )}
+        {/* 전담복지사 확인 요청: 어르신께 여쭤보고 답해요. 버튼은 이유 묻기와 같아요 (항목별 이유 + 모르겠어요 + 직접 말하기 · 12/14 은혜)
+            주제가 "기타"면 이유 버튼 없이 직접 말하기만. 답은 전담복지사 화면에 글 그대로 보여요. 어디에 띄울지·답을 어디에 저장할지는 은혜·채은이 정하는 중 */}
+        {reqs.filter((r) => r.elderId === e.id).map((r) => {
+          const k = `${r.elderId}|${r.topic}`, picks = reqPick[k] ?? [], btns = r.topic === "기타" ? [] : reasonButtons(r.topic).버튼;
+          const direct = !btns.length || !!reqDirect[k]; // "기타"는 직접 말하기만
+          const tog = (b: string) => setReqPick((m) => ({ ...m, [k]: b === 모름 ? (picks.includes(모름) ? [] : [모름]) : picks.includes(b) ? picks.filter((y) => y !== b) : [...picks.filter((y) => y !== 모름), b] }));
+          return (
+            <div key={k} className="req-box">
+              <b>전담복지사가 물어봤어요 · {r.topic}</b>
+              <span>{r.date} 요청 · 어르신께 이유를 여쭤보고 {btns.length ? "골라" : "말해"} 주세요{r.note && <> · 덧붙인 말 &ldquo;{r.note}&rdquo;</>}</span>
+              {btns.length > 0 && (
+                <div className="opts multi" role="group" aria-label={`${r.topic} 이유 고르기`}>
+                  {btns.map((b) => { const on = picks.includes(b); return <button key={b} aria-pressed={on} className={`${b === 모름 ? "alt" : ""} ${on ? "on" : ""}`} onClick={() => tog(b)}><span className="ck" aria-hidden="true">{on ? "✓" : ""}</span>{b}</button>; })}
+                  <button className={`direct ${direct ? "on" : ""}`} onClick={() => setReqDirect((m) => ({ ...m, [k]: !direct }))}>{sp.supported ? "직접 말하기 🎤" : "직접 쓰기 ✏️"}</button>
+                </div>
+              )}
+              {direct && (
+                <div className="field direct-box">
+                  <label className="lab" htmlFor={`rq-${k}`}>어르신이 하신 말씀</label>
+                  {micSmall(reqText[k] ?? "", (t) => setReqText((m) => ({ ...m, [k]: t })))}
+                  <textarea id={`rq-${k}`} value={reqText[k] ?? ""} onChange={(ev) => setReqText((m) => ({ ...m, [k]: ev.target.value }))} placeholder="예: 반찬이 떨어졌대요" />
+                  <div className="muted">말한 그대로 전담복지사 화면에 보여요</div>
+                </div>
+              )}
+              <button className="btn sm pri" disabled={busy || (!picks.length && !(reqText[k] ?? "").trim())} onClick={() => answerReq(r)}>답 보내기</button>
+            </div>
+          );
+        })}
+        {reqDone.some((k) => k.startsWith(`${e.id}|`)) && <div className="ok"><IconCheck /><span>답을 보냈어요 · 전담복지사 화면에 글 그대로 바로 보여요</span></div>}
+        {!e.records.length && <div className="box record-state first-visit"><b>첫 방문 기록이에요</b><span>오늘 기록부터 차곡차곡 남아요.</span></div>}
 
         <div>
           <div className="lab">어떻게 만나셨어요?</div>
@@ -274,21 +332,31 @@ export default function CaregiverApp() {
               <button key={w} role="radio" aria-checked={way === w} className={way === w ? "on" : ""} onClick={() => { setWay(w); setMissedPick(""); }}>{w === "방문" ? "🏠 방문" : "📞 전화"}</button>
             ))}
           </div>
-          {!way && <div className="muted" style={{ marginTop: 4 }}>먼저 방문인지 전화인지 골라 주세요</div>}
         </div>
 
-        {missedOpen ? (
+        {met === null && (
+          <div>
+            <div className="lab">어르신과 연락이 됐나요?</div>
+            {!way && <div className="muted" style={{ marginBottom: 6 }}>먼저 방문인지 전화인지 골라 주세요</div>}
+            <div className="met-pick">
+              <button className="met yes" disabled={!way} onClick={() => setMet(true)}><b>만났어요</b><span>메모 남기기</span></button>
+              <button className="met no" disabled={!way} onClick={() => { setMet(false); setFail(null); }}><b>못 만났어요</b><span>메모 없이 저장</span></button>
+            </div>
+          </div>
+        )}
+
+        {met === false && (
           <div className="missed" id="missed">
             <div className="lab">못 만났어요 · 어떤 경우인가요?</div>
-            {!way ? <div className="muted">위에서 방문인지 전화인지 먼저 골라 주세요</div> : (
-              <div className="opts one">
-                {못만남_보기[way].map((m) => <button key={m} className={missedPick === m ? "on" : ""} onClick={() => setMissedPick(m)}>{m}</button>)}
-              </div>
-            )}
+            <div className="opts one">
+              {못만남_보기[way!].map((m) => <button key={m} className={missedPick === m ? "on" : ""} onClick={() => setMissedPick(m)}>{m}</button>)}
+            </div>
             <div className="muted">메모 없이 저장해요. AI는 부르지 않아요. 1시간 뒤 다시 연락하라고 목록에 표시돼요.</div>
             {saveErr && <div className="srmsg" role="alert">{saveErr}</div>}
           </div>
-        ) : (
+        )}
+
+        {met === true && (
           <>
             <div className="prompt">{way === "전화" ? "전화를 마쳤으면" : "방문을 마쳤으면"} 오늘 들은 것·본 것을 {sp.supported ? "말하거나 " : ""}적어 주세요</div>
             {micBig(memo, setMemo)}
@@ -328,19 +396,14 @@ export default function CaregiverApp() {
           </>
         )}
       </div>
-      <div className="foot">
-        {missedOpen ? (
-          <>
-            <button className="btn" onClick={() => { setMissedOpen(false); setMissedPick(""); setSaveErr(""); }}>메모 남기기로</button>
-            <button className="btn pri" style={{ flex: 1.4 }} disabled={!way || !missedPick || busy} onClick={saveMissed}>{busy ? "저장하는 중…" : "메모 없이 저장"}</button>
-          </>
-        ) : (
-          <>
-            <button className="btn" onClick={() => { setMissedOpen(true); setFail(null); }}>못 만났어요</button>
-            <button className="btn pri" style={{ flex: 1.4 }} disabled={!memo.trim() || !way} onClick={analyze}>메모 끝내기 → 정리</button>
-          </>
-        )}
-      </div>
+      {met !== null && (
+        <div className="foot">
+          <button className="btn" onClick={() => { setMet(null); setMissedPick(""); setSaveErr(""); }}>다시 고르기</button>
+          {met === false
+            ? <button className="btn pri" style={{ flex: 1.4 }} disabled={!way || !missedPick || busy} onClick={saveMissed}>{busy ? "저장하는 중…" : "메모 없이 저장"}</button>
+            : <button className="btn pri" style={{ flex: 1.4 }} disabled={!memo.trim() || !way} onClick={analyze}>메모 끝내기 → 정리</button>}
+        </div>
+      )}
     </div>
   );
 
@@ -377,7 +440,7 @@ export default function CaregiverApp() {
           {st >= 2 && <div style={{ marginTop: 8 }}><span className="badge attn">&ldquo;소량&rdquo; {st}번 연속</span></div>}</div>
         <div className="field"><div className="lab">메모 기록</div>
           <div className="tl">{memos(e).slice().reverse().map((m, i) => <div key={i} className={m.date === today.md ? "new" : ""}><b>{m.date}</b>{m.text}</div>)}</div></div>
-        <div className="muted">전담복지사의 &ldquo;오늘의 목록&rdquo;은 매일 아침 한 번 만들어져요. 오늘 기록은 내일 목록에 반영돼요.</div>
+        <div className="muted">기록을 저장하면 전담복지사의 &ldquo;오늘의 목록&rdquo;이 이 어르신만 바로 다시 계산돼요.</div>
       </div>
       <div className="foot">
         <button className="btn" onClick={() => setScr("list")}>목록으로</button>
@@ -388,56 +451,82 @@ export default function CaregiverApp() {
   }
 
   if (!res) return null;
-  const ask = res.ask;
+  const asks = res.ask ?? [];
+  const askedItems = asks.map((a) => a.항목);
 
-  /* ---------- 3. 이유 묻기 (여러 개 선택 + 완료) ---------- */
-  if (scr === "ask" && ask) return (
-    <div className="cg-shell">
-      {appbar(`이유 묻기 · ${label(e)}`, () => setScr("record"))}
-      {prog(1)}
-      <div className="body tint">
-        <div className="askq"><span className="ai-av">AI</span><div><div className="bub">{ask.질문}</div>
-          <div className="muted" style={{ marginTop: 5 }}>{ask.항목} · {ask.여러_개_선택 ? "여러 개 골라도 돼요" : "하나만 골라요"}</div></div></div>
-        <div className="quote">메모: &ldquo;{res.rec.메모}&rdquo;</div>
-        <div className="opts multi" role="group" aria-label="이유 고르기">
-          {ask.버튼.map((b) => {
-            const on = picks.includes(b);
+  /* ---------- 3. 이유 묻기 — 질문 여러 개를 한 화면에, 맨 아래 버튼 하나 (12/11 은혜 결정) ---------- */
+  const reasonBtns = (a: 되묻기) => {
+    const x = ansOf(a.항목);
+    return (
+      <>
+        <div className="opts multi" role="group" aria-label={`${a.항목} 이유 고르기`}>
+          {(a.버튼 ?? []).map((b) => {
+            const on = x.picks.includes(b);
             return (
-              <button key={b} aria-pressed={on} className={`${b === 모름 ? "alt" : ""} ${on ? "on" : ""}`} onClick={() => toggle(b, ask)}>
-                <span className="ck" aria-hidden="true">{on ? "✓" : ""}</span>{b}{ask.한마디_더[b] && <small className="more-tag">한마디 더</small>}
+              <button key={b} aria-pressed={on} className={`${b === 모름 ? "alt" : ""} ${on ? "on" : ""}`} onClick={() => toggle(b, a)}>
+                <span className="ck" aria-hidden="true">{on ? "✓" : ""}</span>{b}{a.한마디_더?.[b] && <small className="more-tag">한마디 더</small>}
               </button>
             );
           })}
-          {ask.직접_말하기 && <button className={`direct ${direct ? "on" : ""}`} onClick={() => setDirect(!direct)}>{sp.supported ? "직접 말하기 🎤" : "직접 쓰기 ✏️"}</button>}
+          {a.직접_말하기 && <button className={`direct ${x.direct ? "on" : ""}`} onClick={() => setAnsOf(a.항목, (y) => ({ ...y, direct: !y.direct }))}>{sp.supported ? "직접 말하기 🎤" : "직접 쓰기 ✏️"}</button>}
         </div>
-        {direct && (
+        {x.direct && (
           <div className="field direct-box">
-            <label className="lab" htmlFor="reasonTxt">어르신이 하신 말씀</label>
-            {micSmall(directText, setDirectText)}
-            <div className="srmsg" role="status">{sp.error}</div>
-            <textarea id="reasonTxt" value={directText} onChange={(ev) => setDirectText(ev.target.value)} placeholder="예: 요즘 잠이 안 온다고 하세요" />
-            <div className="muted">직접 말한 내용은 AI가 한 번 더 읽어서 급한 일인지 확인해요</div>
+            <label className="lab" htmlFor={`rs-${a.항목}`}>어르신이 하신 말씀</label>
+            {micSmall(x.text, (t) => setAnsOf(a.항목, (y) => ({ ...y, text: t })))}
+            <textarea id={`rs-${a.항목}`} value={x.text} onChange={(ev) => setAnsOf(a.항목, (y) => ({ ...y, text: ev.target.value }))} placeholder="예: 요즘 잠이 안 온다고 하세요" />
+            <div className="muted">직접 말한 내용은 그대로 저장돼요. 급한 일이면 다음 화면에서 긴급을 직접 골라 주세요</div>
           </div>
         )}
+      </>
+    );
+  };
+  if (scr === "ask" && asks.length) {
+    const left = asks.filter((a) => !answered(a)).length;
+    return (
+      <div className="cg-shell">
+        {appbar(`이유 묻기 · ${label(e)}`, () => setScr("record"))}
+        {prog(1)}
+        <div className="body tint">
+          <div className="quote">메모: &ldquo;{res.rec.메모}&rdquo;</div>
+          <div className="muted">{asks.length}가지를 여쭤봐요 · 다 고른 뒤 맨 아래 버튼을 눌러요</div>
+          {sp.error && <div className="srmsg" role="status">{sp.error}</div>}
+          {asks.map((a, i) => {
+            const x = ansOf(a.항목);
+            return (
+              <section key={a.항목} className={`ask-item ${answered(a) ? "done" : ""}`} aria-label={`${i + 1}. ${a.항목}`}>
+                <div className="askq"><span className="ai-av">{i + 1}</span><div><div className="bub">{a.질문}</div>
+                  <div className="muted" style={{ marginTop: 5 }}>{a.항목}{a.종류 === "이유" ? ` · ${a.여러_개_선택 ? "여러 개 골라도 돼요" : "하나만 골라요"}` : " · 지난 이유 확인"}</div></div></div>
+                {a.종류 === "같나요" ? (
+                  <>
+                    <div className="seg sm same">
+                      <button className={x.same === true ? "on" : ""} onClick={() => setAnsOf(a.항목, (y) => ({ ...y, same: true }))}>네, 같아요</button>
+                      <button className={x.same === false ? "on" : ""} onClick={() => setAnsOf(a.항목, (y) => ({ ...y, same: false }))}>아니에요, 달라요</button>
+                    </div>
+                    {x.same === false && (a.버튼?.length ? reasonBtns(a) : <div className="muted">이유 버튼은 API가 같이 내려 주기로 했어요 (은혜 · 구현하며 정함)</div>)}
+                  </>
+                ) : reasonBtns(a)}
+              </section>
+            );
+          })}
+        </div>
+        <div className="foot">
+          <button className="btn pri" disabled={left > 0} onClick={() => askDone(asks)}>{left ? `${left}개 더 골라 주세요` : "저장하기"}</button>
+        </div>
       </div>
-      <div className="foot">
-        <button className="btn pri" disabled={!picks.length && !directText.trim()} onClick={() => askDone(ask)}>
-          {picks.length || directText.trim() ? `완료${picks.length > 1 ? ` (${picks.length}개)` : ""}` : "이유를 골라 주세요"}
-        </button>
-      </div>
-    </div>
-  );
+    );
+  }
 
   /* ---------- 3-1. 한마디 더 ([아프대요] [돈이 부족해 보여요]) ---------- */
-  if (scr === "more" && ask && moreQ.length) {
-    const b = moreQ[0];
+  if (scr === "more" && moreQ.length) {
+    const { 항목, b, q } = moreQ[0];
     return (
       <div className="cg-shell">
         {appbar(`한마디 더 · ${label(e)}`, () => setScr("ask"))}
         {prog(1)}
         <div className="body tint">
-          <div className="askq"><span className="ai-av">AI</span><div><div className="bub">{ask.한마디_더[b]}</div>
-            <div className="muted" style={{ marginTop: 5 }}>[{b}]를 골라서 한 번 더 여쭤요 · 급한 일일 수 있어서요</div></div></div>
+          <div className="askq"><span className="ai-av">AI</span><div><div className="bub">{q}</div>
+            <div className="muted" style={{ marginTop: 5 }}>{항목} · [{b}]를 골라서 한 번 더 여쭤요 · 급한 일일 수 있어서요</div></div></div>
           {micBig(moreText, setMoreText)}
           <div className="srmsg" role="status">{sp.error}</div>
           <div className="field">
@@ -447,8 +536,8 @@ export default function CaregiverApp() {
           <div className="muted">건너뛰면 [{b}]만 저장하고 긴급으로는 올리지 않아요.</div>
         </div>
         <div className="foot">
-          <button className="btn" onClick={() => moreNext(ask, true)}>건너뛰기</button>
-          <button className="btn pri" style={{ flex: 1.4 }} disabled={!moreText.trim()} onClick={() => moreNext(ask, false)}>다음</button>
+          <button className="btn" onClick={() => moreNext(true)}>건너뛰기</button>
+          <button className="btn pri" style={{ flex: 1.4 }} disabled={!moreText.trim()} onClick={() => moreNext(false)}>다음</button>
         </div>
       </div>
     );
@@ -470,6 +559,7 @@ export default function CaregiverApp() {
         <div key={i} className={`chk ${cls}`}>
           <div className="chk-top">
             {c.긴급.map((t) => <span key={t} className="tag-em"><IconWarn />긴급 · {t}</span>)}
+            {!!c.직접_표시?.length && <span className="tag-direct">직접 고름</span>}
             {c.신호 && <span className="tag-sig">신호 · {c.신호}</span>}
             {c.소식 && <span className="tag-news">소식 · {c.소식}</span>}
             <span className="chk-item">{c.항목}</span>
@@ -484,8 +574,8 @@ export default function CaregiverApp() {
     };
     return (
       <div className="cg-shell">
-        {appbar(`저장 전 확인 · ${label(e)}`, () => setScr(ask ? "ask" : "record"))}
-        {prog(2, !ask)}
+        {appbar(`저장 전 확인 · ${label(e)}`, () => setScr(asks.length ? "ask" : "record"))}
+        {prog(2, !asks.length)}
         <div className="body tint">
           {res.hints.map((u) => (
             <div key={u} className="hint-q" role="alert">
@@ -502,18 +592,6 @@ export default function CaregiverApp() {
               <b><IconWarn /> 긴급으로 분류됐어요 · {[...new Set(ems.flatMap((c) => c.긴급))].join(", ")}</b>
               <span>119·112 신고와 기관 유선 보고는 직접 해 주세요. 저장하면 전담복지사 화면 맨 위에 바로 떠요.</span>
               <span className="muted-w">AI는 표시만 해요. 실제로 급한지는 사람이 판단해요.</span>
-            </div>
-          )}
-          {ems.length > 0 && (
-            <div className="field em-extra">
-              <div className="lab">알고 있으면 적어 주세요 <span className="muted">· 전담복지사의 제13호 보고에 들어가요 · 비워도 저장돼요</span></div>
-              <div className="em-grid">
-                <label>발생 시각<input type="time" value={emx.발생_시각} onChange={(ev) => setEmx({ ...emx, 발생_시각: ev.target.value })} /></label>
-                <label>발견 시각<input type="time" value={emx.발견_시각} onChange={(ev) => setEmx({ ...emx, 발견_시각: ev.target.value })} /></label>
-                <label className="wide">최초 발견자<input value={emx.최초_발견자} maxLength={30} placeholder="예: 생활지원사, 이웃, 보호자" onChange={(ev) => setEmx({ ...emx, 최초_발견자: ev.target.value })} /></label>
-              </div>
-              <div className="lab" style={{ marginTop: 8 }}>장소</div>
-              <div className="seg sm">{(["집 안", "집 밖"] as const).map((p) => <button key={p} className={emx.장소 === p ? "on" : ""} onClick={() => setEmx({ ...emx, 장소: emx.장소 === p ? "" : p })}>{p}</button>)}</div>
             </div>
           )}
           <div className="hint"><IconWhy /><span>AI가 정리한 결과예요. 식사량·상태 값과 업무일지는 고칠 수 있어요.{LIVE && " “확인 필요”는 AI가 댄 근거가 메모에 없다는 뜻이에요. 먼저 봐 주세요."}</span></div>
@@ -554,10 +632,22 @@ export default function CaregiverApp() {
                   <span className="badge gray">{v.지난_방문과_비교}</span>{cf(v.확인필요)}</div>
                 <div>{v.내용}</div>
                 {v.지난 && <div className="ev">지난 기록 · {v.지난}</div>}
-                <div className="reasons">이유 {v.이유.map((x) => <span key={x} className={`rs ${x === "모름" ? "unk" : ""} ${ask?.항목 === v.항목 ? "new" : ""}`}>{x}</span>)}</div>
+                <div className="reasons">이유 {v.이유.map((x) => <span key={x} className={`rs ${x === "모름" ? "unk" : ""} ${askedItems.includes(v.항목) ? "new" : ""}`}>{x}</span>)}</div>
                 {v.이유_원문 && <div className="ev">말씀 · &ldquo;{v.이유_원문}&rdquo;</div>}
               </div>
             )) : <div className="muted">평소와 달라진 점이 없어요.</div>}
+          </div>
+
+          <div className="sec-h">긴급 직접 고르기 <span>AI가 놓친 긴급이 있으면 골라요 · 따로 버튼은 없어요</span></div>
+          <div className="field">
+            <div className="chips direct-em" role="group" aria-label="긴급 직접 고르기">
+              {직접_고를_긴급.map((k) => {
+                const mine = r.체크해야할점.some((c) => c.직접_표시?.includes(k));
+                const ai = !mine && r.체크해야할점.some((c) => c.긴급.includes(k));
+                return <button key={k} className={`chip sm ${mine || ai ? "on" : ""} ${mine ? "mine" : ""}`} disabled={ai} title={ai ? "AI가 이미 붙였어요" : mine ? "다시 누르면 빼요" : "긴급으로 표시해요"} onClick={() => toggleDirect(k)}>{k}{ai ? " · AI" : ""}</button>;
+              })}
+            </div>
+            <div className="muted" style={{ marginTop: 6 }}>고르면 전담복지사 화면에 &ldquo;생활지원사 직접 표시&rdquo;로 떠요. 119·112 신고와 유선 보고는 직접 해 주세요.</div>
           </div>
 
           <div className="sec-h">체크해야 할 점 <span>보기만</span></div>

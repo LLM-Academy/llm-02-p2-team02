@@ -64,12 +64,13 @@ export function aiText(v: string | null | undefined): string | null {
 }
 
 /** DB 줄 → 화면 TodayItem. ↑ 방금 올라옴 / ● 새로 들어옴은 이전순위로 정해요 (● 다시 들어옴은 피드백을 보고 대시보드에서 붙여요)
- *  ai: AI 한 줄 문장 (혜림 화면 TodayItem.ai) · 없으면 null */
-export function toItem(s: Stored): TodayItem & { ai: string | null } {
+ *  ai: AI 한 줄 문장 (혜림 화면 TodayItem.ai?: string) · 없으면 칸을 빼요 (화면이 숨겨요) */
+export function toItem(s: Stored): TodayItem {
+  const ai = aiText(s.AI한줄);
   const prev = s.이전순위, rank = s.순위;
   const up = prev != null && (prev - rank >= UP_STEPS || (prev > TOP_N && rank <= TOP_N));
   return {
-    elderId: s.사례번호, rank, score: s.점수, reason: s.이유, evidence: s.근거 ?? "", yesterdayRank: null, prevRank: prev, ai: aiText(s.AI한줄),
+    elderId: s.사례번호, rank, score: s.점수, reason: s.이유, evidence: s.근거 ?? "", yesterdayRank: null, prevRank: prev, ...(ai ? { ai } : {}),
     ...(prev == null ? { fresh: hm(s.만든시각) } : {}), ...(up ? { up: hm(s.만든시각) } : {}),
   };
 }

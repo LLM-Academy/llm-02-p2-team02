@@ -107,3 +107,33 @@
   .phone .cg-shell{flex:1;min-height:0;max-width:none;width:100%;border:0}
   .phone .cg-shell .foot{padding-bottom:26px} /* 아래 둥근 모서리·홈 막대 자리 */
 }
+
+/* ---------- 12/14 은혜 요청 반영 ---------- */
+/* 방문 전 알림: 지난번에 "다음 방문 확인"으로 남긴 할 일 (B 요구사항 버전 3 UI-8-2) */
+.visit-todo{border:1px solid var(--brand-500);border-left-width:5px;border-radius:var(--r-md);padding:10px 12px;background:var(--surface);display:flex;flex-direction:column;gap:6px}
+.visit-todo b{font-size:14px}
+.visit-todo ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
+.visit-todo li span{display:block;font-size:15px;line-height:1.45}
+.visit-todo li small{color:var(--sub);font-size:12px}
+/* 첫 화면: [만났어요] [못 만났어요] */
+.met-pick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.met{min-height:76px;border:1px solid var(--line-strong);border-radius:var(--r-lg);background:var(--surface);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--ink)}
+.met b{font-size:17px}
+.met span{font-size:12.5px;color:var(--sub)}
+.met.yes:not(:disabled){border-color:var(--brand-500)}
+.met:disabled{opacity:.45}
+/* 이유 묻기 여러 개 한 화면 */
+.ask-item{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface)}
+.ask-item.done{border-color:var(--brand-500)}
+.ask-item .seg.same{max-width:none;margin-top:0}
+/* 긴급 직접 고르기 */
+.direct-em{display:flex;flex-wrap:wrap;gap:6px}
+.direct-em .chip.mine{background:var(--attn-600);border-color:var(--attn-600);color:#fff}
+.tag-direct{display:inline-flex;align-items:center;font-weight:800;border-radius:6px;padding:2px 8px;border:1px solid var(--attn-600);color:var(--attn-600);font-size:12px}
+/* 전담복지사 확인 요청 (12/14 혜림 결정) */
+.req-box{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line-strong);border-left:5px solid var(--attn-600);border-radius:var(--r-md);padding:10px 12px;background:var(--surface)}
+.req-box > span{font-size:12.5px;color:var(--sub)}
+.req-box .chips{display:flex;flex-wrap:wrap;gap:6px}
+.req-box input{min-height:40px;border:1px solid var(--line-strong);border-radius:var(--r-md);padding:0 10px;font-size:14px}
+.req-box .btn{align-self:flex-end}
+.badge.req{background:var(--attn-600);color:#fff;margin-right:4px}
