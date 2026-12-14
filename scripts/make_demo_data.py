@@ -1,7 +1,7 @@
 """해나 님 달서구 240명 더미데이터(zip)를 화면 시연용 lib/demoData.json 으로 바꿔요.
 
 실행: python scripts/make_demo_data.py  (저장소 맨 위 폴더에서)
-- 읽는 것: data/달서구_더미데이터_240명_통합본_2026-12-11.zip 의 어르신·방문기록·선정조사 표
+- 읽는 것: data/달서구_최종본_2026-12-14.zip (해나 최종본, 241명) 의 어르신·방문기록·선정조사 표
   (정답_·근거_ 표는 읽지 않아요. 답이 적혀 있어서 화면 계산에 쓰면 안 돼요)
 - 기준일: 2026-12-15 (화). 데이터의 방문기록이 이 날까지 있어요. 그 뒤 기록(기준일이후 표)은 쓰지 않아요.
 - 오늘의 목록은 화면(lib/mock.ts)이 기록으로 직접 계산해요 (B 요구사항 버전 2: 기록이 들어올 때마다 다시 계산)
@@ -12,7 +12,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-ZIP = ROOT / "data" / "달서구_더미데이터_240명_통합본_2026-12-11.zip"
+ZIP = ROOT / "data" / "달서구_최종본_2026-12-14.zip"  # 해나 최종본 (241명 · 12/14). 예전: 달서구_더미데이터_240명_통합본_2026-12-11.zip
 OUT = ROOT / "lib" / "demoData.json"
 TODAY = date(2026, 12, 15)
 KEEP = 16  # 어르신마다 화면에 넣는 최근 기록 수 (4주 비교가 되게 · 브라우저 저장 공간 때문에)
@@ -21,7 +21,7 @@ WD = "월화수목금토일"
 def read_zip_csv(z, name):
     for i in z.infolist():
         n = i.filename if i.flag_bits & 0x800 else i.filename.encode("cp437").decode("utf-8")
-        if n == f"달서구_240_통합본/{name}":
+        if n.split("/")[-1] == name:  # 최종본은 폴더 없이, 통합본은 "달서구_240_통합본/" 안에 있어요
             return list(csv.DictReader(io.StringIO(z.read(i).decode("utf-8-sig"))))
     raise SystemExit(f"zip 안에 {name} 이 없어요")
 
@@ -42,6 +42,13 @@ z = zipfile.ZipFile(ZIP)
 E = read_zip_csv(z, "어르신_001-240.csv")
 V = read_zip_csv(z, "방문기록_001-240.csv")
 S = read_zip_csv(z, "선정조사_001-240.csv")
+P = read_zip_csv(z, "제공계획_001-240.csv")
+# 주마다 안부확인 횟수 (제공계획 "안부확인 서비스", 주기=주): 생활지원사 첫 화면 "이번 주" 세기 (혜림 12/14)
+# 사업안내 40~41쪽 제공빈도 예시 "안부확인 주 3회" · 더미는 일반 방문1+전화2 / 중점 방문2+전화1
+week_plan = collections.defaultdict(dict)
+for p in P:
+    if p["중분류"] == "안부확인 서비스" and p["주기"] == "주":
+        week_plan[p["사례번호"]]["방문" if p["소분류"].startswith("방문") else "전화"] = int(p["횟수"] or 0)
 
 recs = collections.defaultdict(list)
 for r in V:
@@ -82,6 +89,7 @@ for e in E:
         # 사례 일정 맨 아래 "하반기 검사 안 한 분" (채은 12/14): 마지막 검사일 (우울 PHQ-9 / 기억력 MMSE-DS / 낙상 진단)
         "tests": {"우울": e["PHQ9_검사일"], "기억력": e["MMSEDS_검사일"], "낙상": e["낙상진단_검사일"]},
         # 지도로 보기 (12/14): 더미데이터의 가짜 위치 (위도·경도). 실제 주소가 아니에요
+        "weekPlan": week_plan.get(eid) or None,
         "lat": float(e["위도"]) if e["위도"] else None, "lng": float(e["경도"]) if e["경도"] else None,
     }
     if e["재사정_대체"] == "예":

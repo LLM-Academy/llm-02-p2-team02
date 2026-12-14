@@ -137,3 +137,52 @@
 .req-box input{min-height:40px;border:1px solid var(--line-strong);border-radius:var(--r-md);padding:0 10px;font-size:14px}
 .req-box .btn{align-self:flex-end}
 .badge.req{background:var(--attn-600);color:#fff;margin-right:4px}
+
+/* 첫 화면 주간 날짜 줄 + 방문 일정 (혜림 12/14) */
+.wk-card { background: var(--surface); border-radius: 20px; padding: 16px; box-shadow: 0 4px 16px rgba(60,40,120,.08); display: flex; flex-direction: column; gap: 12px; }
+.wk-h { display: flex; align-items: center; gap: 8px; }
+.wk-h > div { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.wk-h b { font-size: 18px; letter-spacing: -.02em; }
+.wk-h small { font-size: 12px; color: var(--sub); }
+.wk-nav { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: #fff; color: var(--ink); font-size: 15px; cursor: pointer; }
+.wk-nav:disabled { opacity: .35; cursor: default; }
+.wk-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.wk-days button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 0 6px; border: 0; border-radius: 16px; background: transparent; font: inherit; color: var(--ink); cursor: pointer; }
+.wk-days button span { font-size: 12px; color: var(--sub); }
+.wk-days button b { font-size: 16px; }
+.wk-days button i { width: 5px; height: 5px; border-radius: 50%; background: transparent; }
+.wk-days button i.has { background: var(--brand-300, #b9a2ee); }
+.wk-days button.today:not(.on) b { color: var(--brand-600); }
+.wk-days button.on { background: var(--brand-500); color: #fff; box-shadow: 0 6px 14px rgba(107,63,196,.3); }
+.wk-days button.on span { color: rgba(255,255,255,.85); }
+.wk-days button.on i.has { background: #fff; }
+.wk-days button:disabled { opacity: .3; cursor: default; }
+.wk-p { display: flex; justify-content: space-between; font-size: 13px; color: var(--sub); }
+.wk-p b { color: var(--ink); }
+.wk-pb { height: 6px; border-radius: 3px; background: var(--brand-50); overflow: hidden; margin-top: -6px; }
+.wk-pb i { display: block; height: 100%; background: var(--brand-500); border-radius: 3px; }
+.wk-title { display: flex; align-items: center; justify-content: space-between; margin: 6px 2px -2px; }
+.wk-title b { font-size: 16px; }
+.wk-title .link { font-size: 13px; }
+/* 줄: 1 번호 · 2 사진 · 3 이름 */
+.row .no { flex: none; width: 22px; text-align: center; font-size: 14px; font-weight: 800; color: var(--sub); }
+.row .row-pf { flex: none; width: 44px; height: 44px; border-radius: 50%; object-fit: cover; background: var(--brand-50); }
+.row.done .no { color: var(--ok-600); }
+.wk-p small { font-size: 11px; color: var(--sub); }
+.wk-p.sub { margin-top: -4px; font-size: 12px; }
+
+/* 최근 식사량 막대 그래프 (혜림 12/14) */
+.meal-chart { display: grid; grid-template-columns: 34px 1fr; gap: 6px; margin-top: 10px; }
+.mc-y { display: grid; grid-template-rows: repeat(3, 1fr); height: 120px; font-size: 11px; color: var(--sub); text-align: right; }
+.mc-y span { display: flex; align-items: flex-start; justify-content: flex-end; transform: translateY(-6px); }
+.mc-plot { display: flex; gap: 8px; height: 120px; align-items: flex-end; padding-bottom: 0;
+  background: repeating-linear-gradient(to bottom, var(--line) 0 1px, transparent 1px 40px); border-bottom: 1px solid var(--line-strong); position: relative; }
+.mc-col { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; position: relative; }
+.mc-bar { width: 100%; max-width: 34px; border-radius: 8px 8px 0 0; background: var(--brand-300, #b9a2ee); display: flex; justify-content: center; align-items: flex-start; padding-top: 5px; transition: height .4s; }
+.mc-bar b { font-size: 11px; color: #fff; writing-mode: horizontal-tb; }
+.mc-col.hi .mc-bar { background: var(--ok-500); }
+.mc-col.lo .mc-bar { background: var(--attn-500); }
+.mc-col.new .mc-bar { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--brand-500); }
+.mc-d { position: absolute; bottom: -20px; font-size: 11px; color: var(--sub); white-space: nowrap; }
+.mc-col.new .mc-d { color: var(--brand-600); font-weight: 700; }
+.meal-chart { padding-bottom: 20px; }

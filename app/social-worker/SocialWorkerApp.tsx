@@ -64,6 +64,7 @@ export default function SocialWorkerApp() {
   const [acts, setActs] = useState<Record<string, boolean>>({});
   // [상담 준비] 질문 (저장하지 않아요 · 채은 12/14)
   const emOpen = db ? db.emergencies.filter((x) => !x.status).length : 0; // 처리 전 긴급 (왼쪽 메뉴 표시)
+  const [emSel, setEmSel] = useState<string | null>(null); // 긴급 페이지: 고른 긴급 (없으면 처리 전 첫 번째)
   const [calMonth, setCalMonth] = useState<string | null>(null); // 사례 일정 달력: 보고 있는 달 "2026-12" (처음엔 오늘이 있는 달)
   const [casePop, setCasePop] = useState<CasePop | null>(null); // 사례 일정: 이름·날짜를 누르면 뜨는 작은 창
   const [candQ, setCandQ] = useState(""); // 사례 일정: 전환 후보 이름 찾기
@@ -265,6 +266,7 @@ export default function SocialWorkerApp() {
     if (!id) { setLogOpen(true); return; }
     choose(id);
     setTab(target === "em" ? "em" : "today"); // 긴급은 긴급 페이지에서 보여요
+    if (target === "em") setEmSel(entry.em ?? null);
     setLogOpen(false);
     if (target === "link") {
       setDtab("link");
@@ -810,23 +812,37 @@ export default function SocialWorkerApp() {
       )}
 
       {/* 긴급 페이지 (혜림 12/14): 왼쪽 긴급 카드 + 오른쪽 어르신 상세 */}
-      {tab === "em" && (
+      {tab === "em" && (() => {
+        // 긴급 페이지 (혜림 12/14): 왼쪽 = 사진·이름·긴급 사유 목록 · 오른쪽 = 고른 긴급 카드 + 어르신 상세
+        const list = db.emergencies;
+        const cur = list.find((x) => x.id === emSel) ?? list.find((x) => x.elderId === sel && x.status !== "오분류")
+          ?? list.find((x) => !x.status) ?? list.find((x) => x.status !== "오분류") ?? list[0];
+        const curE = cur ? byId(cur.elderId) : selected;
+        return (
         <div className="board em-page">
-          <div className="bcol">
-            <section aria-label="긴급" id="em" className="panel em-sec">
-              <div className="em-head"><h2><IconWarn />긴급 {live > 0 && <span className="badge attn">{live}건</span>}</h2><span className="muted">들어오는 즉시 떠요</span>
-                <details><summary>종류 11가지</summary><p>{EMERGENCY_KINDS}</p></details>
-                <button className="reg-btn" onClick={() => setReg({ elderId: null, from: null })} title="전화로 먼저 보고받은 긴급을 직접 카드로 만들어요">+ 긴급 직접 등록</button></div>
-              {/* B 요구사항 "가장 중요" 문구 — 12/11 지웠다가 다시 넣음 (오해를 막는 칸) */}
-              <p className="em-law"><IconWarn />시스템은 신고·보고를 대신하지 않습니다 · 신고와 보고는 사람이 직접 해요</p>
-              {db.emergencies.length
-                ? <div className="em-list cscroll">{db.emergencies.map(emCard)}</div>
-                : <div className="em-empty">지금 올라온 긴급 알림이 없어요</div>}
-            </section>
+          <section aria-label="긴급 목록" id="em" className="panel em-sec em-side">
+            <div className="em-head"><h2><IconWarn />긴급 {live > 0 && <span className="badge attn">{live}건</span>}</h2>
+              <button className="reg-btn" onClick={() => setReg({ elderId: null, from: null })} title="전화로 먼저 보고받은 긴급을 직접 카드로 만들어요">+ 직접 등록</button></div>
+            <details className="em-kinds"><summary>들어오는 즉시 떠요 · 종류 11가지</summary><p>{EMERGENCY_KINDS}</p></details>
+            {list.length ? (
+              <ul className="em-pick cscroll">{list.map((x) => (
+                <li key={x.id}><button className={`${cur?.id === x.id ? "on" : ""} ${x.status === "오분류" ? "mis" : ""}`} aria-current={cur?.id === x.id ? "true" : undefined} onClick={() => { setEmSel(x.id); choose(x.elderId); }}>
+                  <Image className="pf" src={avatarOf(x.elderId)} alt="" width={44} height={44} unoptimized />
+                  <span className="ep-tx"><b>{nameOf(x.elderId)}</b><span className="ep-type">{x.status === "오분류" ? `오분류 · ${x.type}` : x.type}</span></span>
+                  {!x.status && <i className="ep-dot" aria-label="처리 전" />}
+                </button></li>
+              ))}</ul>
+            ) : <div className="em-empty">지금 올라온 긴급 알림이 없어요</div>}
+          </section>
+          <div className="em-right">
+            {/* B 요구사항 "가장 중요" 문구 — 12/11 지웠다가 다시 넣음 (오해를 막는 칸) */}
+            <p className="em-law"><IconWarn />시스템은 신고·보고를 대신하지 않습니다 · 신고와 보고는 사람이 직접 해요</p>
+            {cur && <div className="em-list">{emCard(cur)}</div>}
+            {curE ? detail(curE) : <div className="panel det muted">왼쪽에서 긴급 어르신을 골라 주세요</div>}
           </div>
-          {selected ? detail(selected) : <div className="panel det muted">왼쪽 긴급 카드에서 어르신을 골라 주세요</div>}
         </div>
-      )}
+        );
+      })()}
 
       {tab === "town" && (
         <TownMap elders={db.elders} emergencies={db.emergencies} today={active} dong={townRoom} onDong={setTownRoom} onChoose={chooseFromTown} />
@@ -966,7 +982,7 @@ export default function SocialWorkerApp() {
               </ol>
               <p className="ea-law">시스템은 신고·보고를 대신하지 않습니다 · 현장 119·112 → 기관 유선 보고 → 보호자 연락</p>
               <div className="ea-acts"><button className="btn sm" onClick={() => setAlertEm(null)}>나중에</button>
-                <button className="btn sm pri" onClick={() => { setAlertEm(null); choose(x.elderId); setTab("em"); }}>지금 확인하기</button></div>
+                <button className="btn sm pri" onClick={() => { setAlertEm(null); setEmSel(x.id); choose(x.elderId); setTab("em"); }}>지금 확인하기</button></div>
             </div>
           </div>
         );
@@ -974,7 +990,7 @@ export default function SocialWorkerApp() {
 
       {reg && (
         <EmergencyRegister elders={db.elders} elderId={reg.elderId} from={reg.from} onClose={() => setReg(null)}
-          onSave={async (input) => { setDb(await api.registerEmergency(input)); setReg(null); choose(input.elderId); setTab("em"); }} />
+          onSave={async (input) => { setDb(await api.registerEmergency(input)); setReg(null); setEmSel(null); choose(input.elderId); setTab("em"); }} />
       )}
 
       {modalEm && (

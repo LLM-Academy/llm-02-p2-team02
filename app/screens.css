@@ -1218,3 +1218,26 @@ table.f td:first-child .ai{margin:4px 0 0;display:inline-block}
 .neglect > b small { font-weight: 500; color: var(--sub); }
 .ng-row { display: flex; gap: 8px; line-height: 1.45; }
 .ng-d { flex: none; font-weight: 700; color: #8a4b08; }
+
+/* 긴급 페이지 다시 나눔 (혜림 12/14): 왼쪽 좁은 목록(사진·이름·긴급 사유) + 오른쪽 넓게(긴급 카드 + 어르신 상세) */
+.board.em-page { grid-template-columns: 300px minmax(0, 1fr); }
+.em-side { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.em-side .em-head { display: flex; align-items: center; gap: 8px; margin: 0; }
+.em-side .em-head .reg-btn { margin-left: auto; }
+.em-kinds summary { font-size: 12px; color: var(--sub); cursor: pointer; }
+.em-kinds p { font-size: 12px; margin: 4px 0 0; }
+.em-pick { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; min-height: 0; flex: 1 1 auto; }
+.em-pick button { width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid #f3c6cf; border-radius: 12px; background: #fff; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.em-pick button:hover { background: #fff6f8; }
+.em-pick button.on { background: #fdecef; border-color: #c8344d; box-shadow: inset 3px 0 0 #c8344d; }
+.em-pick button.mis { opacity: .55; border-color: var(--line); }
+.em-pick .pf { width: 44px; height: 44px; border-radius: 50%; flex: none; }
+.ep-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.ep-tx b { font-size: 14.5px; }
+.ep-type { align-self: flex-start; font-size: 12px; font-weight: 700; color: #fff; background: #c8344d; border-radius: 6px; padding: 2px 7px; }
+.em-pick .mis .ep-type { background: #9aa0aa; }
+.ep-dot { width: 9px; height: 9px; border-radius: 50%; background: #c8344d; flex: none; }
+.em-right { display: flex; flex-direction: column; gap: 10px; min-height: 0; min-width: 0; overflow-y: auto; }
+.em-right .em-law { margin: 0; }
+.em-right > .em-list { flex: none; }
+.em-right > .det { flex: 1 0 auto; min-height: 0; overflow: visible; }

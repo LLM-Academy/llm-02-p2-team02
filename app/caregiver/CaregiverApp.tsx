@@ -4,13 +4,14 @@
 // 결과 모양: 신은혜 「API 결과 JSON 예시.md」 (12/14 받은 판: 되묻기 목록·같나요, 직접_표시, 제13호 칸 뺌) → lib/memoTypes.ts
 // 혜림 답 (12/11): 확인 후 저장 / 식사량·상태 값과 업무일지만 고침 / 제10호 서비스명·시간은 빈자리 · 제13호 4칸은 12/14 뺌 (전담복지사 화면에서 채워요)
 // 진짜 연결 (12/11): .env.local 에 NEXT_PUBLIC_CAREGIVER_LIVE=true → 재훈 음성 에이전트 (녹음→Deepgram, 태그→제미나이, 저장→D1/records). lib/memoApi.ts
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import "../screens.css";
 import "./caregiver.css";
 import * as api from "@/lib/api";
 import * as memoApi from "@/lib/memoApi";
-import { DEMO_TODAY, lastRecord, lowStreak, memos } from "@/lib/mock";
+import { DEMO_TODAY, avatarOf, lastRecord, lowStreak, memos } from "@/lib/mock";
 import { 예시메모 } from "@/lib/mockMemo";
 import { 못만남_보기, 직접_고를_긴급 } from "@/lib/memoTypes";
 import type { CheckRequest, Elder } from "@/lib/types";
@@ -78,6 +79,7 @@ export default function CaregiverApp() {
   // 실제 날짜는 어르신 목록을 받은 뒤에 읽어요 (미리 만들어 둔 화면에 날짜가 굳지 않게)
   const [today, setToday] = useState(DEMO_TODAY);
   const done = (x: Elder) => lastRecord(x)?.date === today.md;
+  const [day, setDay] = useState<string | null>(null); // 첫 화면 주간 줄에서 고른 날 "2026-12-12" (없으면 오늘)
 
   const load = () => (LIVE ? memoApi.listElders() : api.getElders().then((all) => all.filter((x) => x.worker === DEMO_WORKER)))
     .then((x) => { if (LIVE) setToday(getToday()); setElders(x); setLoadError(""); })
@@ -88,10 +90,10 @@ export default function CaregiverApp() {
   const e = elders?.find((x) => x.id === who) ?? null;
 
   /* ---------- 동작 ---------- */
-  const pick = (id: string) => {
+  const pick = (id: string, viewOnly = false) => { // viewOnly: 지난 날짜를 보고 있을 때는 기록 보기로
     const el = elders!.find((x) => x.id === id)!;
     setWho(id); setSaved(null); setMemo(""); setWay(null); setRes(null); setFail(null); setMet(null); setMissedPick(""); setSaveErr(""); sp.setError("");
-    setScr(done(el) && !againAt[id] && !reqs.some((r) => r.elderId === id) ? "history" : "record");
+    setScr(viewOnly || (done(el) && !againAt[id] && !reqs.some((r) => r.elderId === id)) ? "history" : "record");
   };
   const applyElder = (out: { elder: Elder }) => setElders((list) => list!.map((x) => (x.id === who ? out.elder : x)));
 
@@ -261,29 +263,88 @@ export default function CaregiverApp() {
   /* ---------- 1. 목록 ---------- */
   if (scr === "list") {
     const n = elders.filter((x) => done(x) && !againAt[x.id]).length;
+    // 주간 날짜 줄 (혜림 12/14): 월~일 · 오늘까지만 고를 수 있어요 · 지난 날을 고르면 그 날 기록만 보여요
+    const base = new Date(`${today.iso}T00:00:00`), pickIso = day ?? today.iso, picked = new Date(`${pickIso}T00:00:00`);
+    const iso = (t: Date) => t.toLocaleDateString("sv-SE"), mdOf = (t: Date) => `${t.getMonth() + 1}/${t.getDate()}`;
+    const mon = new Date(picked); mon.setDate(picked.getDate() - ((picked.getDay() + 6) % 7));
+    const week = Array.from({ length: 7 }, (_, i) => { const t = new Date(mon); t.setDate(mon.getDate() + i); return t; });
+    const shift = (k: number) => { const t = new Date(picked); t.setDate(picked.getDate() + 7 * k); setDay(iso(t > base ? base : t)); };
+    const isToday = pickIso === today.iso, pmd = mdOf(picked);
+    const recOn = (x: Elder, md: string) => [...x.records].reverse().find((r) => r.date === md);
+    const nDay = elders.filter((x) => recOn(x, pmd)).length;
+    // 이번 주 안부확인 (혜림 12/14): 매일 모두가 아니라 제공계획대로 주마다 (사업안내 40~41쪽 예시 "안부확인 주 3회")
+    // 더미 제공계획: 일반 방문 1 + 전화 2 / 중점 방문 2 + 전화 1. 못 만난 기록은 세지 않아요
+    const thisMon = new Date(base); thisMon.setDate(base.getDate() - ((base.getDay() + 6) % 7));
+    const weekMd = new Set(Array.from({ length: ((base.getDay() + 6) % 7) + 1 }, (_, i) => { const t = new Date(thisMon); t.setDate(thisMon.getDate() + i); return mdOf(t); }));
+    const NO_REACH = /못 만남|전화 안 받음|방문했는데 안 계심|장기부재|받지 않/;
+    const weekOf = (x: Elder) => {
+      const rs = x.records.filter((r) => weekMd.has(r.date) && !NO_REACH.test(r.text));
+      const got = { 방문: rs.filter((r) => r.way !== "전화").length, 전화: rs.filter((r) => r.way === "전화").length };
+      const plan = x.weekPlan ? { 방문: x.weekPlan.방문 ?? 0, 전화: x.weekPlan.전화 ?? 0 } : null;
+      const left = plan ? Math.max(0, plan.방문 - got.방문) + Math.max(0, plan.전화 - got.전화) : done(x) ? 0 : 1;
+      const did = plan ? Math.min(got.방문, plan.방문) + Math.min(got.전화, plan.전화) : 0;
+      return { got, plan, left, did };
+    };
+    const hasPlan = elders.some((x) => x.weekPlan);
+    const wk = Object.fromEntries(elders.map((x) => [x.id, weekOf(x)]));
+    const wkDid = elders.reduce((a, x) => a + wk[x.id].did, 0), wkAll = elders.reduce((a, x) => a + (wk[x.id].plan ? wk[x.id].plan!.방문 + wk[x.id].plan!.전화 : 0), 0);
+    const order = elders.map((x, i) => ({ x, no: i + 1 }));
+    const todo = order.filter(({ x }) => wk[x.id].left > 0 || againAt[x.id]), fin = order.filter(({ x }) => !(wk[x.id].left > 0 || againAt[x.id]));
+    const oldest = new Date(base); oldest.setDate(base.getDate() - 28); // 4주 전까지 (화면에 넣은 기록 범위)
     return (
       <div className="cg-shell">
         <div className="body tint">
-          <div className="hello">
-            <div className="d">{today.label}{LIVE ? " · 음성 에이전트 연결됨" : " · 가상 날짜"}</div>
-            <div className="h">어르신을 골라<br />오늘 기록을 남겨요</div>
-            <div className="p"><span>오늘 기록</span><span>{n} / {elders.length}명</span></div>
-            <div className="pb"><i style={{ width: `${(n / elders.length) * 100}%` }} /></div>
-            <div className="src">{LIVE ? "가상 어르신 · 재훈 음성 에이전트 DB/견본" : `가상 생활지원사 ${DEMO_WORKER} 담당 ${elders.length}명 (해나 달서구 더미데이터)`} · 실제는 평균 약 15명 (사업안내 76·78쪽)</div>
-          </div>
-          <div className="lab" style={{ margin: "4px 2px -4px" }}>담당 어르신</div>
+          <section className="wk-card" aria-label="날짜 고르기">
+            <div className="wk-h">
+              <div><b>{picked.getMonth() + 1}월 {picked.getDate()}일 ({"일월화수목금토"[picked.getDay()]})</b><small>{isToday ? (LIVE ? "오늘" : "오늘 · 가상 날짜") : "지난 날짜"}</small></div>
+              <button className="wk-nav" onClick={() => shift(-1)} disabled={week[0] <= oldest} aria-label="지난주">←</button>
+              <button className="wk-nav" onClick={() => shift(1)} disabled={week[6] >= base} aria-label="다음 주">→</button>
+            </div>
+            <div className="wk-days" role="tablist">
+              {week.map((t) => {
+                const k = iso(t), future = t > base, has = elders.some((x) => recOn(x, mdOf(t)));
+                return (
+                  <button key={k} role="tab" aria-selected={k === pickIso} className={`${k === pickIso ? "on" : ""} ${k === today.iso ? "today" : ""}`} disabled={future || t < oldest} onClick={() => setDay(k === today.iso ? null : k)}>
+                    <span>{"월화수목금토일"[(t.getDay() + 6) % 7]}</span><b>{String(t.getDate()).padStart(2, "0")}</b><i className={has ? "has" : ""} aria-hidden="true" />
+                  </button>
+                );
+              })}
+            </div>
+            {isToday && hasPlan
+              ? <><div className="wk-p"><span>이번 주 안부확인 <small>(방문·전화 · 제공계획 기준)</small></span><b>{wkDid} / {wkAll}회</b></div>
+                <div className="wk-pb"><i style={{ width: `${(wkDid / Math.max(1, wkAll)) * 100}%` }} /></div>
+                <div className="wk-p sub"><span>오늘 기록</span><b>{n}명</b></div></>
+              : <><div className="wk-p"><span>{isToday ? "오늘 기록" : `${pmd} 기록`}</span><b>{nDay} / {elders.length}명</b></div>
+                <div className="wk-pb"><i style={{ width: `${(nDay / Math.max(1, elders.length)) * 100}%` }} /></div></>}
+          </section>
+          <div className="wk-title"><b>{isToday ? (hasPlan ? `이번 주 남은 분 ${todo.length}명` : "오늘 방문 일정") : `${pmd} 방문 기록`}</b>{!isToday && <button className="link" onClick={() => setDay(null)}>오늘로</button>}</div>
           {elders.length === 0 && <div className="field"><b>아직 담당 어르신이 없어요</b><div className="muted">배정이 끝나면 이 목록에 보여요.</div></div>}
-          {elders.map((x) => {
-            const d = done(x), last = lastRecord(x), again = againAt[x.id];
-            return (
-              <button key={x.id} className={`row ${d && !again ? "done" : ""}`} onClick={() => pick(x.id)}>
-                <span className="av">{x.id.slice(-3)}</span>
-                <span className="tx"><span className="nm">{x.name ?? `가상 어르신 ${x.id}`}</span><span className="muted">{last ? `${last.date} 기록 · 식사 ${last.meal ?? "—"}` : "아직 기록이 없어요"}</span></span>
-                {reqs.some((r) => r.elderId === x.id) && <span className="badge req">확인 요청</span>}
-                {again ? <span className="badge again">다시 연락 {again}</span> : d ? <span className="badge ok">✓ 오늘</span> : <span className="go">기록 <IconGo /></span>}
-              </button>
-            );
-          })}
+          {(() => {
+            const row = ({ x, no }: { x: Elder; no: number }) => {
+              const last = lastRecord(x), again = againAt[x.id], w = wk[x.id];
+              const d = isToday ? done(x) : Boolean(recOn(x, pmd)), r = isToday ? last : recOn(x, pmd);
+              const weekLine = w.plan ? `이번 주 방문 ${w.got.방문}/${w.plan.방문} · 전화 ${w.got.전화}/${w.plan.전화}` : null;
+              return (
+                <button key={x.id} className={`row ${isToday ? (w.left === 0 && !again ? "done" : "") : d ? "done" : ""}`} onClick={() => pick(x.id, !isToday)}>
+                  <span className="no">{no}</span>
+                  <Image className="row-pf" src={avatarOf(x.id)} alt="" width={44} height={44} unoptimized />
+                  <span className="tx"><span className="nm">{x.name ?? `가상 어르신 ${x.id}`}</span>
+                    <span className="muted">{isToday && weekLine ? weekLine : r ? `${r.date} ${r.way ?? ""} · 식사 ${r.meal ?? "—"}` : isToday ? "아직 기록이 없어요" : "이 날 기록 없음"}</span></span>
+                  {isToday && reqs.some((q) => q.elderId === x.id) && <span className="badge req">확인 요청</span>}
+                  {isToday
+                    ? (again ? <span className="badge again">다시 연락 {again}</span> : d ? <span className="badge ok">✓ 오늘</span> : w.left === 0 ? <span className="badge gray">이번 주 끝</span> : <span className="go">기록 <IconGo /></span>)
+                    : (d ? <span className="badge ok">✓ 기록</span> : <span className="badge gray">없음</span>)}
+                </button>
+              );
+            };
+            if (!isToday || !hasPlan) return order.map(row);
+            return (<>
+              {todo.length ? todo.map(row) : <div className="field"><b>이번 주 안부확인을 다 했어요</b></div>}
+              {fin.length > 0 && <div className="wk-title"><b>이번 주 다 했어요 {fin.length}명</b></div>}
+              {fin.map(row)}
+            </>);
+          })()}
+          <p className="muted">{LIVE ? "가상 어르신 · 재훈 음성 에이전트 DB/견본" : `가상 생활지원사 ${DEMO_WORKER} 담당 ${elders.length}명 (해나 달서구 더미데이터)`} · 실제는 평균 약 15명 (사업안내 76·78쪽)</p>
           <p className="muted">{LIVE ? "어르신은 모두 가상이에요. 말하기는 Deepgram, 정리는 제미나이가 해요. 저장 전에 꼭 확인해 주세요." : "시연용이에요. 어르신과 기록은 모두 가상이고, AI 결과는 미리 정한 예시예요."}</p>
         </div>
       </div>
@@ -431,7 +492,7 @@ export default function CaregiverApp() {
 
   /* ---------- 5. 기록 보기 ---------- */
   if (scr === "history") {
-  const rs = e.records.slice(-4), st = lowStreak(e);
+  const st = lowStreak(e);
   return (
     <div className="cg-shell">
       {appbar(`${label(e)} · 기록`, () => setScr("list"))}
@@ -446,7 +507,24 @@ export default function CaregiverApp() {
         )}
         {!!saved?.unsaved?.length && <div className="srmsg">DB에 넣을 칸이 없어서 저장하지 못한 것: <b>{saved.unsaved.join(", ")}</b></div>}
         <div className="field"><div className="cat meal"><i />최근 식사량</div>
-          <div className="week">{rs.map((x, i) => <div key={i} className={`${x.meal === "소량" ? "lo" : ""} ${x.date === today.md ? "new" : ""}`}>{x.date}<b>{x.meal ?? "—"}</b></div>)}</div>
+          {/* 식사량 막대 그래프 (혜림 12/14): 식사량을 말한 기록 최근 6번 · 높이 많음 3 / 보통 2 / 소량 1 · 색과 함께 글자도 보여요 */}
+          {(() => {
+            const ms = e.records.filter((x) => x.meal).slice(-6), H = { 많음: 3, 보통: 2, 소량: 1 } as Record<string, number>;
+            if (!ms.length) return <div className="muted">식사량을 말한 기록이 아직 없어요</div>;
+            return (
+              <div className="meal-chart" role="img" aria-label={`최근 식사량: ${ms.map((x) => `${x.date} ${x.meal}`).join(", ")}`}>
+                <div className="mc-y" aria-hidden="true"><span>많음</span><span>보통</span><span>소량</span></div>
+                <div className="mc-plot">
+                  {ms.map((x, i) => (
+                    <div key={i} className={`mc-col ${x.meal === "소량" ? "lo" : x.meal === "많음" ? "hi" : ""} ${x.date === today.md ? "new" : ""}`}>
+                      <div className="mc-bar" style={{ height: `${(H[x.meal!] / 3) * 100}%` }}><b>{x.meal}</b></div>
+                      <span className="mc-d">{x.date}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          })()}
           {st >= 2 && <div style={{ marginTop: 8 }}><span className="badge attn">&ldquo;소량&rdquo; {st}번 연속</span></div>}</div>
         <div className="field"><div className="lab">메모 기록</div>
           <div className="tl">{memos(e).slice().reverse().map((m, i) => <div key={i} className={m.date === today.md ? "new" : ""}><b>{m.date}</b>{m.text}</div>)}</div></div>

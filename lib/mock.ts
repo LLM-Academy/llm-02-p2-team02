@@ -303,7 +303,7 @@ export function draftForm13(em: Emergency, elder: Elder): Form13 {
 }
 
 /* ---------- 브라우저 저장소 ---------- */
-const KEY = "ax-demo-v10"; // v7: B 요구사항 버전 2 (실시간 목록·연계 카드)
+const KEY = "ax-demo-v12"; // v7: B 요구사항 버전 2 (실시간 목록·연계 카드)
 // 오늘 아침부터 지금까지 비서들이 한 일 (예시). 숫자는 가상 데이터에서 센 값이에요
 let logSeq = 0;
 const L = (at: string, who: AgentLog["who"], text: string, more: Partial<AgentLog> = {}): AgentLog => ({ id: `lg-${Date.now()}-${logSeq++}`, at, who, text, ...more });
@@ -344,7 +344,7 @@ export function mockSaveRecord(input: SaveRecordInput) {
   const db = loadDB();
   const e = db.elders.find((x) => x.id === input.elderId);
   if (!e) throw new Error("어르신을 찾지 못했어요");
-  e.records.push({ date: DEMO_TODAY.md, time: nowHM(), way: "방문", meal: input.tags.meal, text: input.text + (input.reason ? ` (이유: ${input.reason})` : "") });
+  e.records.push({ date: DEMO_TODAY.md, time: nowHM(), way: input.way ?? "방문", meal: input.tags.meal, text: input.text + (input.reason ? ` (이유: ${input.reason})` : "") });
   // 방문 전 알림: 이번 기록의 "다음 방문 확인" 할 일로 바꿔 둬요 (다음에 이 어르신을 고르면 메모 위에 보여요)
   if (input.todos) e.visitTodos = input.todos.map((text) => ({ date: DEMO_TODAY.md, text }));
   if (input.reason) {

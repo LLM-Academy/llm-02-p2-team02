@@ -132,6 +132,7 @@ export async function save(e: Elder, r: 기록, 업무내용: string, 물은항�
     // 방문 전 알림 (B 요구사항 버전 3 UI-8-2): 이번 기록의 "다음 방문 확인" 할 일 → 다음에 이 어르신을 고르면 보여 줘요
     todos: r.체크해야할점.filter((c) => c.누가 === "다음 방문 확인").map((c) => c.할_일),
     direct: r.체크해야할점.some((c) => c.직접_표시?.length),
+    way: r.방식 === "전화" ? "전화" : "방문",
   });
   return { elder: out.elder, where: "데모", unsaved: [] };
 }
@@ -143,7 +144,7 @@ export async function saveMissed(e: Elder, 일자: string, 방식: string, 결�
     const out = await saveLive(e.id, 일자, 방식, text, emptyResult(false), []);
     return { elder: withRecord(e, 일자, null, text), ...out };
   }
-  const out = await saveRecord({ elderId: e.id, text, reason: null, tags: { meal: null, state: "", change: "", check: "연락이 안 됨. 1시간 뒤 다시 연락" }, worklog: "", emergency: null });
+  const out = await saveRecord({ elderId: e.id, text, reason: null, tags: { meal: null, state: "", change: "", check: "연락이 안 됨. 1시간 뒤 다시 연락" }, worklog: "", emergency: null, way: 방식 === "전화" ? "전화" : "방문" });
   return { elder: out.elder, where: "데모", unsaved: [] };
 }
 
@@ -153,6 +154,6 @@ export async function saveMemoOnly(e: Elder, 일자: string, 방식: string, 메
     const out = await saveLive(e.id, 일자, 방식, 메모.trim(), null, []);
     return { elder: withRecord(e, 일자, null, 메모.trim()), ...out };
   }
-  const out = await saveRecord({ elderId: e.id, text: `${메모.trim()} (${방식} · AI 정리 전)`, reason: null, tags: { meal: null, state: "", change: "", check: "" }, worklog: "", emergency: null });
+  const out = await saveRecord({ elderId: e.id, text: `${메모.trim()} (${방식} · AI 정리 전)`, reason: null, tags: { meal: null, state: "", change: "", check: "" }, worklog: "", emergency: null, way: 방식 === "전화" ? "전화" : "방문" });
   return { elder: out.elder, where: "데모", unsaved: [] };
 }
