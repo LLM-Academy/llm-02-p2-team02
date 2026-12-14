@@ -2,8 +2,9 @@
 // - [상담 준비]를 누를 때마다 새로 만들고 DB에 저장하지 않아요.
 // - 최근 4주에 달라진 기록이 없으면 AI를 부르지 않아요.
 // - 근거 원문은 실제 기록에 있는 글자인지 서버에서 확인하고, 아니면 그 질문을 버려요.
+// - 쓰지 않는 낱말(aiCore BANNED)이 든 질문도 버려요 (채은 12/14).
 import { UserError } from "../errors.ts";
-import { AI_SET, changed, checkBasis, latest, promptFrom, recordsText, SCHEMA, textOf, type AiRec, type AskAi, type Basis } from "./aiCore.ts";
+import { AI_SET, changed, checkBasis, hasBanned, latest, promptFrom, recordsText, SCHEMA, textOf, type AiRec, type AskAi, type Basis } from "./aiCore.ts";
 
 export type ConsultPrep =
   | { 상태: "있음"; 질문: { 질문: string; 근거: Basis }[]; 안내: null }
@@ -46,7 +47,7 @@ export async function consultPrep(elderId: string, deps: ConsultDeps): Promise<C
   for (const x of Array.isArray(list) ? list : []) {
     const item = x as { 질문?: unknown; 기록번호?: unknown; 원문?: unknown } | null;
     const 질문 = textOf(item?.질문, AI_SET.questionMax), 근거 = checkBasis(recs, item?.기록번호, item?.원문);
-    if (질문 && 근거 && !out.some((o) => o.질문 === 질문)) out.push({ 질문, 근거 });
+    if (질문 && 근거 && !hasBanned(질문) && !out.some((o) => o.질문 === 질문)) out.push({ 질문, 근거 });
     if (out.length >= AI_SET.consultMax) break;
   }
   return out.length ? { 상태: "있음", 질문: out, 안내: null } : fail("근거가 맞는 질문이 없어요");

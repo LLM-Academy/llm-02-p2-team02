@@ -9,6 +9,9 @@ import {
 } from "./sw.ts";
 import { fromSaved } from "./emergency.ts";
 import { kindOfLink } from "./links.ts";
+import { AI_SET } from "./aiCore.ts";
+import { lineDeps } from "./aiDb.ts";
+import { lineRecord, refreshAiLines } from "./aiLine.ts";
 
 const KEEP = 16; // 어르신마다 화면에 넣는 최근 기록 수 (lib/mock.ts 를 만든 scripts/make_demo_data.py 와 같은 값)
 const READ_DAYS = 42; // 기록은 최근 6주만 읽어요 (4주 비교 + 화면 기록 16건이 들어가요)
@@ -165,6 +168,7 @@ export async function buildDashboard(): Promise<{ db: DashboardOut; writes: numb
   })), today);
   const lastSignal = new Map(ranked.map((r) => [r.elderId, r.lastSaved]));
   const { rows: todayRows, writes } = await syncToday(today, ranked, stored);
+  await fillAiLines(today, todayRows, recsOf);
   const today_ = todayRows.map(toItem);
 
   /* ---------- 피드백: 어르신마다 지금 살아 있는 한 줄 ---------- */
@@ -262,6 +266,25 @@ export async function buildDashboard(): Promise<{ db: DashboardOut; writes: numb
 
   const builtAt = `${md(today)} ${todayRows.length ? hmOf(todayRows.map((r) => r.만든시각).sort().at(-1)) : hmOf(new Date().toISOString())}`;
   return { db: { builtAt, elders, emergencies, today: today_, feedback, requests, answers, news, noContact, log, alertChecks }, writes };
+}
+
+/** 오늘의 목록 AI 한 줄 (채은 12/14): 첫 화면 8명 중 가장 최근 기록이 저장된 기록번호와 다른 분만 제미나이를 불러요.
+ *  실패해도 대시보드는 그대로 보여요. AI_LINE_OFF=1 이면 부르지 않아요 (시험할 때) */
+async function fillAiLines(today: string, rows: Stored[], recsOf: (id: string) => Rec[]) {
+  if (process.env.AI_LINE_OFF === "1") return;
+  const from = addDaysIso(today, -(AI_SET.days - 1));
+  const need = rows.filter((r) => {
+    if (r.순위 > TOP_N) return false;
+    const last = recsOf(r.사례번호).filter((x) => x.day >= from).sort((a, b) => a.day.localeCompare(b.day) || a.saved.localeCompare(b.saved)).at(-1);
+    return last && lineRecord(r.AI한줄) !== last.id;
+  });
+  if (!need.length) return;
+  try {
+    const out = await refreshAiLines(lineDeps(today, need.map((r) => ({ 사례번호: r.사례번호, 순위: r.순위, 이유: r.이유, 근거: r.근거, AI한줄: r.AI한줄 ?? null }))));
+    for (const r of rows) if (out.문장[r.사례번호]) r.AI한줄 = out.문장[r.사례번호];
+  } catch (e) {
+    console.error("AI 한 줄을 만들지 못했어요.", e instanceof Error ? e.message : e);
+  }
 }
 
 /** DB "서비스상태" → 화면 ServiceStatus (서비스중이면 비워 둬요, 화면이 서비스중으로 봐요) */

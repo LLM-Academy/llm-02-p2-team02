@@ -31,7 +31,7 @@ export async function syncToday(today: string, ranked: Ranked[], stored: Stored[
     const s = old.get(r.elderId);
     const row: Stored = { 사례번호: r.elderId, 순위: r.rank, 점수: r.score, 이유: r.reason, 근거: r.evidence, 기록번호: r.recordId, 꼬리표: r.tags || null, 이전순위: null, 만든시각: now };
     if (!s) { row.이전순위 = first ? r.rank : null; writes.push(row); return row; }
-    row.AI한줄 = s.AI한줄 ?? null; // AI 한 줄은 이 계산이 쓰지 않아요 (비서 2가 따로 써요). 읽은 값만 넘겨요
+    row.AI한줄 = s.AI한줄 ?? null; // AI 한 줄은 이 계산이 쓰지 않아요 (dashboard.ts fillAiLines 가 따로 써요). 읽은 값만 넘겨요
     const moved = s.순위 !== r.rank;
     const same = !moved && s.점수 === r.score && s.이유 === r.reason && s.근거 === r.evidence && s.기록번호 === r.recordId && (s.꼬리표 ?? null) === row.꼬리표;
     if (same) return s;

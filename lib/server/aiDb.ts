@@ -4,9 +4,9 @@ import path from "node:path";
 import { ask } from "@/lib/gemini.ts";
 import { AI_SET, type AiRec, type AskAi } from "./aiCore.ts";
 import type { ConsultDeps } from "./consultPrep.ts";
-import type { LineDeps } from "./aiLine.ts";
+import type { LineDeps, LineRow } from "./aiLine.ts";
 import type { LinkDeps } from "./linkCard.ts";
-import { addDaysIso, ownElder, q, SW_ID, todayIso } from "./sw.ts";
+import { addDaysIso, ownElder, q, SW_ID, todayIso, TOP_N } from "./sw.ts";
 
 /** 프롬프트 파일 (채은님 글을 그대로 넣는 곳) */
 export const PROMPT_FILES = { consult: "consult-prep.md", line: "today-line.md", link: "link-card.md" } as const;
@@ -28,7 +28,7 @@ export async function readRecords(id: string, today = todayIso()): Promise<AiRec
       ORDER BY "일자", "저장시각"`, [id, from, today]),
     q<TagRow>(`SELECT 'c' AS k, "기록번호" AS rid, "항목" AS a, "방향" AS b, "내용" AS t FROM "변화한점"
         WHERE "사례번호" = ?1 AND "일자" BETWEEN ?2 AND ?3 AND coalesce("방향", '') <> ''
-      UNION ALL SELECT 'k', "기록번호", "항목", NULL, coalesce(nullif("할_일", ''), "근거") FROM "체크할점"
+      UNION ALL SELECT 'k', "기록번호", "항목", CASE WHEN coalesce("긴급", '') <> '' OR "신호" = '자기방임 의심' THEN '민감' END, coalesce(nullif("할_일", ''), "근거") FROM "체크할점"
         WHERE "사례번호" = ?1 AND "일자" BETWEEN ?2 AND ?3
       UNION ALL SELECT 'f', "기록번호", '거동·낙상', "낙상", NULL FROM "상태"
         WHERE "사례번호" = ?1 AND "일자" BETWEEN ?2 AND ?3 AND "소분류" = '거동·낙상' AND "낙상" IN ('휘청', '넘어짐')`, [id, from, today]),
@@ -37,8 +37,9 @@ export async function readRecords(id: string, today = todayIso()): Promise<AiRec
     const mine = tags.filter((t) => t.rid === r.기록번호);
     return {
       기록번호: r.기록번호, 일자: r.일자, 방식: r.방식 === "방문" || r.방식 === "전화" ? r.방식 : null, 메모: r.메모 ?? "", 저장시각: r.저장시각,
-      변화: mine.filter((t) => t.k !== "k").map((t) => `${t.a ?? ""} ${t.b ?? ""}${t.t ? `: ${t.t}` : ""}`.trim()),
+      변화: mine.filter((t) => t.k !== "k").map((t) => ({ 항목: t.a ?? "", 글: `${t.a ?? ""} ${t.b ?? ""}${t.t ? `: ${t.t}` : ""}`.trim() })),
       체크: mine.filter((t) => t.k === "k").map((t) => `${t.a ?? "기타"}: ${t.t ?? ""}`),
+      민감: mine.filter((t) => t.k === "k" && t.b === "민감").map((t) => t.a ?? "기타"),
     };
   });
 }
@@ -54,9 +55,11 @@ export const consultDeps: ConsultDeps = {
   ask: gemini("상담준비"),
 };
 
-export const lineDeps = (today = todayIso()): LineDeps => ({
-  rows: () => q(`SELECT x."사례번호", x."순위", x."이유", x."근거", x."AI한줄" FROM "오늘의목록" x
-    JOIN "어르신" e ON e."사례번호" = x."사례번호" AND e."담당_전담복지사" = ?1 WHERE x."날짜" = ?2`, [SW_ID, today]),
+/** AI 한 줄 연결. rows 를 주면 그 줄만 (대시보드: 첫 화면 8명 중 새 기록이 들어온 분), 없으면 오늘 줄을 DB에서 읽어요 (첫 화면 8명 · elderId 를 주면 순위와 상관없이 그 한 분만) */
+export const lineDeps = (today = todayIso(), rows?: LineRow[], elderId?: string): LineDeps => ({
+  rows: async () => rows ?? q<LineRow>(`SELECT x."사례번호", x."순위", x."이유", x."근거", x."AI한줄" FROM "오늘의목록" x
+    JOIN "어르신" e ON e."사례번호" = x."사례번호" AND e."담당_전담복지사" = ?1
+    WHERE x."날짜" = ?2 AND (CASE WHEN ?3 IS NULL THEN x."순위" <= ?4 ELSE x."사례번호" = ?3 END)`, [SW_ID, today, elderId ?? null, TOP_N]),
   records: (id) => readRecords(id, today),
   prompt: prompt(PROMPT_FILES.line),
   ask: gemini("AI한줄"),

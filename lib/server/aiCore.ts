@@ -8,8 +8,8 @@ export const AI_SET = {
   maxRecords: 20, // AI에게 보내는 기록 수 (가장 최근 것부터)
   consultMax: 3, // 상담 준비 질문 최대 개수
   questionMax: 120, // 질문 한 개 글자 수
-  lineMax: 60, // AI 한 줄 글자 수 (화면은 25자 안팎)
-  lineBatch: 30, // AI 한 줄을 한 번에 만드는 최대 인원 (제미나이 하루 한도 아끼기)
+  lineMax: 40, // AI 한 줄 글자 수. 넘으면 빈칸으로 저장 (채은 12/14 · 화면은 25자 안팎)
+  lineBatch: 8, // AI 한 줄은 첫 화면 8명만 (채은 12/14 · sw.ts TOP_N 과 같은 값)
   goalMax: 100, // 연계 카드 서비스 목표 글자 수
   detailMax: 300, // 연계 카드 상세내용 글자 수
 } as const;
@@ -26,8 +26,9 @@ export function promptFrom(md: string | null | undefined): string | null {
 /** AI에게 보낼 기록 한 건 (방문기록 + 그 기록에서 나온 태그 한 줄씩) */
 export type AiRec = {
   기록번호: string; 일자: string; 방식: "방문" | "전화" | null; 메모: string; 저장시각: string;
-  변화: string[]; // 변화한점 "식사량 나빠짐: 내용" · 거동·낙상 휘청/넘어짐
+  변화: { 항목: string; 글: string }[]; // 변화한점 "식사량 나빠짐: 내용" · 거동·낙상 휘청/넘어짐
   체크: string[]; // 체크할점 "항목: 할 일"
+  민감?: string[]; // 이 기록에서 긴급이나 "자기방임 의심"이 붙은 체크할점 항목 (AI 한 줄 자료에서 빼요)
 };
 /** 근거 (실제 기록에 있는 글자) */
 export type Basis = { 기록번호: string; 일자: string; 방식: "방문" | "전화" | null; 원문: string };
@@ -45,10 +46,27 @@ export function recordsText(recs: AiRec[]) {
   const one = (r: AiRec) => [
     `[기록번호 ${r.기록번호} · ${r.일자}${r.방식 ? ` · ${r.방식}` : ""}]`,
     `메모: ${r.메모}`,
-    ...(r.변화.length ? [`달라진 점: ${r.변화.join(" / ")}`] : []),
+    ...(r.변화.length ? [`달라진 점: ${r.변화.map((c) => c.글).join(" / ")}`] : []),
     ...(r.체크.length ? [`챙길 일: ${r.체크.join(" / ")}`] : []),
   ].join("\n");
   return `<기록>\n${recs.map(one).join("\n\n")}\n</기록>`;
+}
+
+/** AI 한 줄 자료 (채은 12/14): "달라진 점"만 보내요. 메모·챙길 일은 빼고, 긴급·자기방임 의심이 붙은 항목 줄도 빼요.
+ *  보낼 줄이 하나도 없으면 null */
+export function changesText(recs: AiRec[]) {
+  const lines = recs.flatMap((r) => {
+    const keep = r.변화.filter((c) => !(r.민감 ?? []).includes(c.항목));
+    return keep.length ? [`[기록번호 ${r.기록번호} · ${r.일자}${r.방식 ? ` · ${r.방식}` : ""}]\n달라진 점: ${keep.map((c) => c.글).join(" / ")}`] : [];
+  });
+  return lines.length ? `<기록>\n${lines.join("\n\n")}\n</기록>` : null;
+}
+
+/** 쓰지 않는 낱말 (채은 12/14). "술"은 낱말로 따로 있을 때만 (수술 OK), "치매안심센터"는 기관 이름이라 OK */
+export const BANNED = ["우울", "치매", "진단", "의심", "학대", "방임", "자살", "음주", "알코올", "위험", "심각", "시급"];
+export function hasBanned(text: string) {
+  const t = text.replaceAll("치매안심센터", "");
+  return BANNED.some((w) => t.includes(w)) || /(^|[^가-힣])술/.test(t);
 }
 
 /** 글자 비교용: 띄어쓰기·따옴표·말줄임표를 빼요 */
