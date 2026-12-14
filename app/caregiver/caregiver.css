@@ -244,8 +244,11 @@
 .sc-nums b i { font-style: normal; font-size: 12px; font-weight: 600; margin-left: 2px; color: var(--sub); }
 .sc-nums b.lo { color: #C8344D; }
 .sc-nums b.hi { color: var(--ok-600); }
-.sc-bars { display: flex; justify-content: space-around; gap: 4px; height: 150px; }
-.sc-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+.sc-bars { display: flex; height: 150px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; min-width: 0; }
+.sc-bars::-webkit-scrollbar { display: none; }
+.sc-bars.more { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 18px); mask-image: linear-gradient(to right, transparent 0, #000 18px); } /* 왼쪽이 흐려져서 더 있다는 걸 알려요 */
+.sc-bars:focus-visible { outline: 2px solid var(--brand-300, #b9a2ee); border-radius: 8px; }
+.sc-col { flex: 0 0 20%; scroll-snap-align: end; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; } /* 한 화면에 5개 */
 .sc-v { font-size: 10.5px; font-weight: 700; color: var(--sub); }
 .sc-track { flex: 1; width: 12px; border-radius: 6px; background: rgba(229,72,77,.08); display: flex; align-items: flex-end; overflow: hidden; }
 .sc-track i { display: block; width: 100%; border-radius: 6px; background: #F2A48C; transition: height .4s; }
@@ -280,3 +283,8 @@
 .wk-p small.ref { display: inline-block; margin-left: 4px; padding: 1px 6px; border-radius: 999px; background: var(--brand-50); color: var(--brand-600); font-size: 10.5px; font-weight: 700; vertical-align: 1px; }
 .wk-note { font-size: 11.5px; color: var(--sub); line-height: 1.45; margin-top: -4px; }
 .wk-title b.soft { font-size: 14px; color: var(--sub); }
+.hm-hi { display: flex; align-items: baseline; gap: 6px; margin: 2px 2px -2px; } /* 메인 인사 (혜림 12/14) */
+.hm-hi b { font-size: 20px; letter-spacing: -.02em; }
+.hm-hi span { font-size: 14px; color: var(--sub); }
+.sc-h b { white-space: nowrap; }
+.sc-more { font-size: 11.5px; color: var(--sub); text-align: right; margin-top: -4px; }

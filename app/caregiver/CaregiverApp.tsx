@@ -34,6 +34,8 @@ const plus1h = () => { const d = new Date(Date.now() + 3600_000); return `${d.ge
 const LIVE = memoApi.LIVE;
 /** 시연에서 로그인한 생활지원사 (가상). 해나 달서구 더미데이터는 생활지원사 1명이 어르신 15명을 맡아요 */
 const DEMO_WORKER = "W-01";
+/** 메인 페이지 인사에 쓰는 생활지원사 이름 (가상 인물, 혜림 12/14) */
+const WORKER_NAME = "김지원";
 /** 화면에 쓰는 어르신 이름: 가명이 있으면 "배끝분 어르신", 없으면 "가상 어르신 E-001" */
 const label = (x: Elder) => (x.name ? `${x.name} 어르신` : `가상 어르신 ${x.id}`);
 /** 오늘: 진짜 연결이면 실제 날짜, 시연이면 가상 날짜 (12/11) */
@@ -293,11 +295,12 @@ export default function CaregiverApp() {
     return (
       <div className="cg-shell">
         <div className="body tint hm">
+          <div className="hm-hi"><b>{WORKER_NAME} 생활지원사님</b><span>안녕하세요</span></div>
           <section className="hm-hero">
             <div className="hm-tx">
               <small>{today.label}{LIVE ? "" : " · 가상 날짜"}</small>
               <b>오늘도 어르신 곁에서,<br />기록은 AI가 도와요</b>
-              <span>{LIVE ? "담당 어르신" : `가상 생활지원사 ${DEMO_WORKER} · 담당`} {elders.length}명</span>
+              <span>담당 어르신 {elders.length}명</span>
             </div>
             <div className="hm-faces" aria-hidden="true">
               {elders.slice(0, 3).map((x) => <Image key={x.id} src={avatarOf(x.id)} alt="" width={52} height={52} unoptimized />)}
@@ -603,7 +606,8 @@ export default function CaregiverApp() {
   /* ---------- 5. 어르신 페이지 (혜림 12/14): 프로필 · 식사 통계 그래프 · 기록 달력 (날짜 누르면 그 날 기록) ---------- */
   if (scr === "history") {
   const st = lowStreak(e), yr = Number(today.iso.slice(0, 4)), tdy = new Date(`${today.iso}T00:00:00`);
-  const last = lastRecord(e), ms = e.records.filter((x) => x.meal).slice(-7);
+  // 식사 통계 (혜림 12/14): 화면에는 최근 5번, 지난 기록은 옆으로 넘겨서 봐요 · 숫자는 최근 5번 기준
+  const last = lastRecord(e), allMeals = e.records.filter((x) => x.meal), ms = allMeals.slice(-5);
   const cnt = (m: string) => ms.filter((x) => x.meal === m).length, H: Record<string, number> = { 많음: 3, 보통: 2, 소량: 1 };
   // 이번 주 (월요일부터 오늘까지) 기록 수
   const mon = new Date(tdy); mon.setDate(tdy.getDate() - ((tdy.getDay() + 6) % 7));
@@ -658,8 +662,10 @@ export default function CaregiverApp() {
                 <div><small>보통</small><b>{cnt("보통")}<i>번</i></b></div>
                 <div><small>많음</small><b className="hi">{cnt("많음")}<i>번</i></b></div>
               </div>
-              <div className="sc-bars" role="img" aria-label={`최근 식사량: ${ms.map((x) => `${x.date} ${x.meal}`).join(", ")}`}>
-                {ms.map((x, i) => (
+              <div key={e.id} className={`sc-bars ${allMeals.length > 5 ? "more" : ""}`} role="img" tabIndex={0}
+                aria-label={`식사량 기록: ${allMeals.map((x) => `${x.date} ${x.meal}`).join(", ")}`}
+                ref={(el) => { if (el && !el.dataset.end) { el.scrollLeft = el.scrollWidth; el.dataset.end = "1"; } }}>
+                {allMeals.map((x, i) => (
                   <div key={i} className={`sc-col ${x.meal === "소량" ? "lo" : x.meal === "많음" ? "hi" : ""} ${x.date === today.md ? "new" : ""}`}>
                     <span className="sc-v">{x.meal}</span>
                     <div className="sc-track"><i style={{ height: `${(H[x.meal!] / 3) * 100}%` }} /></div>
@@ -669,6 +675,7 @@ export default function CaregiverApp() {
               </div>
             </div>
           ) : <div className="muted">식사량을 말한 기록이 아직 없어요</div>}
+          {allMeals.length > 5 && <div className="sc-more">‹ 그래프를 옆으로 넘기면 지난 기록 {allMeals.length - 5}번을 볼 수 있어요</div>}
           {st >= 2 && <div><span className="badge attn">&ldquo;소량&rdquo; {st}번 연속</span></div>}
         </section>
 
