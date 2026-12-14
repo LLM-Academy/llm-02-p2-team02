@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { findElder, listElders } from "../lib/elders.ts";
 import { isDate, recentHistory, saveRecord, toMemoOnlyRecord, toMissedRecord, toRecord, toRow, triedToday, unsavedKeys } from "../lib/records.ts";
+import { nextVisitTodos } from "../lib/todos.ts";
 import { validate } from "../lib/validate.ts";
 
 const tags = JSON.parse(readFileSync(new URL("../config/tags.json", import.meta.url), "utf8"));
@@ -313,6 +314,31 @@ test("평소를 고친 기록 표: 누가, 언제, 바꾸기 전과 뒤가 남�
   const [r] = db.prepare('SELECT * FROM "평소_고친기록"').all();
   assert.deepEqual([r.고친사람, r.바꾸기_전, r.바꾼_뒤], ["W-01", "하루 세 끼", "하루 두 끼"]);
   assert.match(r.고친시각, /^\d{4}-\d{2}-\d{2}T/);
+});
+
+// 방문 전 알림 (9단계, 신은혜)
+test("방문 전 알림: 그 어르신의 '다음 방문 확인'만 오래된 것부터 보여 주고, 끝난 일은 빠진다", async () => {
+  connect();
+  const save = async (id: string, who: string, day: string, 방식: "방문" | "전화", raw: object) =>
+    saveRecord(toRecord({ ...base, 기록번호: id, 사례번호: who, 방문일: day, 방식 }, memo, validate(raw, memo, tags).result, []));
+  await save("1", "E-001", "2026-12-01", "방문", { 체크해야_할_점: [one({ 항목: "식사량", 할_일: "식사량 다시 보기" }), one({ 항목: "기분·정서", 할_일: "기분 살피기" })] });
+  await save("2", "E-001", "2026-12-04", "방문", { 체크해야_할_점: [one({ 항목: "기타", 할_일: "복지관 신청서 가져다 드리기" }), one({ 항목: "통증·질병", 할_일: "무릎 통증 보고", 누가: "전담복지사 보고" })] });
+  await save("3", "E-002", "2026-12-04", "방문", { 체크해야_할_점: [one({ 항목: "기타", 할_일: "다른 어르신 일" })] });
+  // 전담복지사 보고 줄과 다른 어르신 줄은 빼고, 오래된 기록부터
+  assert.deepEqual((await nextVisitTodos("E-001")).map((t) => [t.일자, t.항목, t.할_일]), [
+    ["2026-12-01", "식사량", "식사량 다시 보기"],
+    ["2026-12-01", "기분·정서", "기분 살피기"],
+    ["2026-12-04", "기타", "복지관 신청서 가져다 드리기"],
+  ]);
+  // 전화에서 식사 이야기가 나오면 식사량 일은 끝나요. 기타는 다음 '방문' 때까지 남아요
+  await save("4", "E-001", "2026-12-05", "전화", { 식사량: [{ 칸: "양", 값: "보통", 근거: "죽을 조금 드셨어요" }] });
+  assert.deepEqual((await nextVisitTodos("E-001")).map((t) => t.할_일), ["기분 살피기", "복지관 신청서 가져다 드리기"]);
+  // 남은 일이 없는 어르신은 빈 목록
+  assert.deepEqual(await nextVisitTodos("E-999"), []);
+});
+
+test("방문 전 알림: DB가 없으면 빈 목록 (기록은 그대로 남길 수 있어요)", async () => {
+  assert.deepEqual(await nextVisitTodos("E-001"), []);
 });
 
 test("어르신은 DB에서 읽고, 종결된 분은 목록에서 뺀다", async () => {

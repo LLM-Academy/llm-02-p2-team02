@@ -29,4 +29,11 @@
   .tagrow textarea { min-height: 0; }
   details.panel > .tagrow:first-of-type { margin-top: var(--sp-2); }
   .plain { display: contents; }
+  /* 방문 전 알림 (9단계, 신은혜) */
+  .todos { background: var(--brand-50); color: var(--ink); border-left: 4px solid var(--brand-700); border-radius: var(--r-md); padding: 12px; }
+  .todos b { display: block; color: var(--brand-700); }
+  .todos-sub { display: block; font-size: var(--fs-caption); color: var(--sub); margin-top: 2px; }
+  .todos ul { margin: 8px 0 0; padding-left: 20px; }
+  .todos li + li { margin-top: 4px; }
+  .todos-date { font-size: var(--fs-caption); color: var(--sub); }
 }
