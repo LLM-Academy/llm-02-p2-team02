@@ -172,7 +172,7 @@ export default function VoiceRecord({ people, tags, fieldConfig }: { people: Per
             <input type="date" value={visitDate} disabled={locked} onChange={(e) => { if (!okToDiscard()) return; setVisitDate(e.target.value); clearTags(); }} />
           </label>
         </div>
-        <NextVisitTodos elderId={elderId} />
+        {visitDate === today() && <NextVisitTodos elderId={elderId} />}
         <div className="field"><span>어르신과 연락이 됐나요?</span>
           <div className="chips" role="group" aria-label="연락이 됐나요">
             {(["만남", "못 만남"] as const).map((m) => (

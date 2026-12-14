@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { findElder, listElders } from "../lib/elders.ts";
 import { isDate, recentHistory, saveRecord, toMemoOnlyRecord, toMissedRecord, toRecord, toRow, triedToday, unsavedKeys } from "../lib/records.ts";
-import { nextVisitTodos } from "../lib/todos.ts";
+import { mergeMissed, nextVisitTodos } from "../lib/todos.ts";
 import { validate } from "../lib/validate.ts";
 
 const tags = JSON.parse(readFileSync(new URL("../config/tags.json", import.meta.url), "utf8"));
@@ -339,6 +339,27 @@ test("방문 전 알림: 그 어르신의 '다음 방문 확인'만 오래된 �
 
 test("방문 전 알림: DB가 없으면 빈 목록 (기록은 그대로 남길 수 있어요)", async () => {
   assert.deepEqual(await nextVisitTodos("E-001"), []);
+});
+
+test("방문 전 알림: '확인 안 됨' 줄은 같은 항목의 앞선 할 일에 꼬리표로 붙인다 (방식 A)", () => {
+  const t = (일자: string, 항목: string, 할_일: string) => ({ 일자, 항목, 할_일 });
+  assert.deepEqual(mergeMissed([
+    t("2026-12-04", "식사량", "식사량 다시 보기"),
+    t("2026-12-04", "통증·질병", "무릎 진료 결과 확인"),
+    t("2026-12-04", "통증·질병", "혈압약 드시는지 확인"),
+    t("2026-12-08", "식사량", "지난번(2026-12-04) 식사량 감소 → 이번에 확인 안 됨"),
+    t("2026-12-08", "통증·질병", "지난번(2026-12-04) 무릎 통증 → 이번에 확인 안 됨"),
+    t("2026-12-08", "기분·정서", "지난번(2026-12-01) 말수 줄어듦 → 이번에 확인 안 됨"),
+    t("2026-12-08", "기타", "복지관 신청서 가져다 드리기"),
+  ]), [
+    { ...t("2026-12-04", "식사량", "식사량 다시 보기"), 놓침: "2026-12-08" },
+    // 같은 항목이어도 할 일이 다르면 합치지 않고 둘 다 꼬리표를 달아요
+    { ...t("2026-12-04", "통증·질병", "무릎 진료 결과 확인"), 놓침: "2026-12-08" },
+    { ...t("2026-12-04", "통증·질병", "혈압약 드시는지 확인"), 놓침: "2026-12-08" },
+    // 앞선 할 일이 없으면 "확인 안 됨" 줄을 그대로 보여 줘요
+    t("2026-12-08", "기분·정서", "지난번(2026-12-01) 말수 줄어듦 → 이번에 확인 안 됨"),
+    t("2026-12-08", "기타", "복지관 신청서 가져다 드리기"),
+  ]);
 });
 
 test("어르신은 DB에서 읽고, 종결된 분은 목록에서 뺀다", async () => {

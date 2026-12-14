@@ -36,4 +36,7 @@
   .todos ul { margin: 8px 0 0; padding-left: 20px; }
   .todos li + li { margin-top: 4px; }
   .todos-date { font-size: var(--fs-caption); color: var(--sub); }
+  .todos-empty { background: transparent; border: 1px dashed var(--line-strong); border-left-width: 4px; padding: 8px 12px; }
+  .todos-empty b { color: var(--sub); }
+  .todos-missed { font-size: var(--fs-caption); font-weight: 600; color: var(--brand-700); }
 }
