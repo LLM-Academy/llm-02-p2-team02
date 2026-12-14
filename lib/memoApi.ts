@@ -7,8 +7,8 @@ import { saveRecord } from "./api";
 import { mockMemo } from "./mockMemo";
 import type { TagResult } from "./tags.ts";
 import type { Elder, Meal } from "./types";
-import type { 기록, 메모결과, 메모보내기, 긴급추가 } from "./memoTypes";
-import { buildAsk, emptyResult, toScreen, toTagResult, urgentWords } from "./voiceLink";
+import type { 기록, 메모결과, 메모보내기 } from "./memoTypes";
+import { buildAsk, emptyResult, fromServerAsks, toScreen, toTagResult, urgentWords } from "./voiceLink";
 
 export const LIVE = process.env.NEXT_PUBLIC_CAREGIVER_LIVE === "true";
 
@@ -47,7 +47,7 @@ export async function analyze(body: 메모보내기, 기록자: string): Promise
     if (!r.성공) return r;
     return { ...r, 긴급_확인: urgentWords(body.메모, r.기록.체크해야할점.flatMap((c) => c.긴급)), 뺀것: [] };
   }
-  const res = await post<{ result: TagResult; issues: string[]; urgentHints: string[] }>(
+  const res = await post<{ result: TagResult; issues: string[]; urgentHints: string[]; 되묻기?: Parameters<typeof fromServerAsks>[0] }>(
     "/api/tag", { elderId: body.사례번호, visitDate: body.일자, method: body.방식, memo: body.메모 });
   if (!res.ok) {
     const 종류 = res.status === 429 ? "한도 초과" : res.status === 400 && res.error.includes("메모") ? "메모 없음" : "AI 응답 오류";
@@ -57,7 +57,8 @@ export async function analyze(body: 메모보내기, 기록자: string): Promise
   return {
     성공: true,
     기록: toScreen(result, { 사례번호: body.사례번호, 일자: body.일자, 방식: body.방식, 기록자, 메모: body.메모 }),
-    되묻기: buildAsk(result),
+    // 재훈 /api/tag 가 되묻기 목록(같나요 포함)을 주면 그걸 쓰고, 없으면 화면에서 만들어요 (이유 줄만)
+    되묻기: res.data.되묻기 !== undefined ? fromServerAsks(res.data.되묻기) : buildAsk(result),
     업무일지_초안: { 업무내용: result.업무내용 },
     긴급_확인: urgentHints,
     뺀것: issues,
@@ -87,29 +88,23 @@ const withRecord = (e: Elder, iso: string, meal: Meal | null, text: string): Eld
 
 export type 저장결과 = { elder: Elder; where: "DB" | "파일" | "데모"; unsaved: string[] };
 
-/** 확인한 결과 저장. notUrgent: 사람이 "긴급 아니에요"라고 답한 종류 */
-export async function save(e: Elder, r: 기록, 업무내용: string, 물은항목: string | null, 긴급칸: 긴급추가 | null, notUrgent: string[]): Promise<저장결과> {
+/** 확인한 결과 저장. notUrgent: 사람이 "긴급 아니에요"라고 답한 종류
+ *  물은항목: 이번에 이유를 물은(또는 "같나요"로 확인한) 항목들 — 데모에서는 첫 항목의 이유를 전담복지사 화면 "원인"으로 보내요 */
+export async function save(e: Elder, r: 기록, 업무내용: string, 물은항목: string[], notUrgent: string[]): Promise<저장결과> {
   const 긴급 = r.체크해야할점.flatMap((c) => c.긴급)[0] ?? null;
   const meal = MEALS.includes(r.식사량.양.값 as Meal) ? (r.식사량.양.값 as Meal) : null;
   if (LIVE) {
-    // 긴급일 때 받은 칸은 재훈 config/fields.json 의 사고·특이사항 칸 이름으로 넣어요 (제13호)
-    const f: Record<string, unknown> = {};
-    const put = (k: string, v: string) => { if (v) f[k] = { 값: v, 출처: "직접 씀" }; };
-    if (긴급 && 긴급칸) {
-      put("발생일시", 긴급칸.발생_시각 && `${r.일자} ${긴급칸.발생_시각}`);
-      put("발견일시", 긴급칸.발견_시각 && `${r.일자} ${긴급칸.발견_시각}`);
-      put("최초발견자", 긴급칸.최초_발견자.trim());
-      put("발생장소", 긴급칸.장소 === "집 안" ? "댁내" : 긴급칸.장소 === "집 밖" ? "댁외" : "");
-    }
-    const out = await saveLive(e.id, r.일자, r.방식, r.메모.trim(), toTagResult(r, 업무내용), notUrgent, f);
+    // 제13호 칸(발생·발견 시각, 발견자, 장소)은 생활지원사 화면에서 받지 않아요 → 전담복지사 화면에서 채워요 (12/11 은혜 결정)
+    const out = await saveLive(e.id, r.일자, r.방식, r.메모.trim(), toTagResult(r, 업무내용), notUrgent);
     return { elder: withRecord(e, r.일자, meal, r.메모.trim()), ...out };
   }
-  const 물은 = 물은항목 ? r.변화한점.find((v) => v.항목 === 물은항목) : null;
+  // 전담복지사 화면 "원인"은 한 줄이라, 식사량을 물었으면 식사량 이유를, 아니면 처음 물은 항목의 이유를 보내요
+  const 고른항목 = 물은항목.includes("식사량") ? "식사량" : 물은항목[0];
+  const 물은 = 고른항목 ? r.변화한점.find((v) => v.항목 === 고른항목) : null;
   const 이유 = 물은 && 물은.이유.length ? 물은.이유.map((x) => (x === "기타" && 물은.이유_원문 ? 물은.이유_원문 : x)).join(", ") : null;
-  const 긴급메모 = 긴급 && 긴급칸 ? [긴급칸.발생_시각 && `발생 ${긴급칸.발생_시각}`, 긴급칸.발견_시각 && `발견 ${긴급칸.발견_시각}`, 긴급칸.최초_발견자 && `발견자 ${긴급칸.최초_발견자}`, 긴급칸.장소].filter(Boolean).join(" · ") : "";
   const out = await saveRecord({
     elderId: e.id,
-    text: [r.메모.trim(), 긴급메모 && `(${긴급메모})`].filter(Boolean).join(" "),
+    text: r.메모.trim(),
     reason: 이유 === "모름" ? "모르겠어요" : 이유,
     tags: {
       meal,
@@ -119,6 +114,9 @@ export async function save(e: Elder, r: 기록, 업무내용: string, 물은항�
     },
     worklog: 업무내용,
     emergency: 긴급 ? { type: 긴급 } : null,
+    // 방문 전 알림 (B 요구사항 버전 3 UI-8-2): 이번 기록의 "다음 방문 확인" 할 일 → 다음에 이 어르신을 고르면 보여 줘요
+    todos: r.체크해야할점.filter((c) => c.누가 === "다음 방문 확인").map((c) => c.할_일),
+    direct: r.체크해야할점.some((c) => c.직접_표시?.length),
   });
   return { elder: out.elder, where: "데모", unsaved: [] };
 }

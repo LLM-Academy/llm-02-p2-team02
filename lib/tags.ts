@@ -61,7 +61,7 @@ export type Change = {
   지난?: string;
 };
 export type Check = {
-  항목: string; 할_일: string; 누가: string; 긴급: string[]; 신호: string; 비교한_기록: string; 소식: string; 근거: string; 확인필요?: boolean;
+  항목: string; 할_일: string; 누가: string; 긴급: string[]; 직접_표시?: string[]; 신호: string; 비교한_기록: string; 소식: string; 근거: string; 확인필요?: boolean;
 };
 export type TagResult = {
   통화_상대: string;

@@ -26,6 +26,16 @@ export type Elder = {
   afterCheck?: boolean; // 입원 뒤 재개했는데 퇴원 후 상황을 비워 둠 → "퇴원 후 상황 확인 필요"
   links?: LinkRec[]; // 연계 진행 중 · 연계 중(이미 받고 계심) 줄 (D-8)
   rejected?: string[]; // [거절]한 연계 종류 (그 문제가 이어지는 동안 다시 안 뜸)
+  // 한 장 정리·재사정 초안 (B 요구사항 버전 3 D-0, G)
+  fam?: string; // 가족사항 첫 문장 (상담지)
+  needs?: string[]; // 주요욕구 1~3
+  sos?: string; // 비상연락처 (관계 + 번호, 더미)
+  first?: string; // 첫 기록일 "9/29" — 재사정 초안 "기준: 첫 기록일 ~ 오늘"
+  firstYear?: number;
+  survey?: string[]; // 작년 선정조사 23문항 답 (S-1~9, P-1~7, M-1~7 순서)
+  visitTodos?: { date: string; text: string }[]; // 방문 전 알림: 지난 기록에서 "다음 방문 확인"으로 남긴 할 일 (은혜가 재훈 DB에서 꺼내 줄 자리)
+  lat?: number | null; // 지도로 보기: 더미데이터의 가짜 위치 (위도)
+  lng?: number | null; // (경도)
   samples?: { label: string; text: string }[]; // 견본 메모 (재훈 data/E-001.json)
   worker: string; // 담당 생활지원사 (가상)
   group: CareGroup;
@@ -95,6 +105,8 @@ export type SaveRecordInput = {
   tags: MemoResult["tags"];
   worklog: string;
   emergency: { type: string } | null;
+  todos?: string[]; // 이번 기록의 "다음 방문 확인" 할 일 → 다음 방문 전 알림 (B 요구사항 버전 3 UI-8-2)
+  direct?: boolean; // 긴급을 생활지원사가 태그 확인 화면에서 직접 골랐어요 (체크해야 할 점 직접_표시, 은혜 12/11)
 };
 
 export type EmergencyStatus = "입원·사고 처리함" | "종결" | "서비스 중지" | "계속+관찰 강화" | "오분류"; // B 요구사항 A (12/11, 5개)
@@ -124,6 +136,7 @@ export type Emergency = {
   reportedBy?: string; // 학대 의심 [신고함]: 누른 사람 (예: S-01)
   reportedAt?: string; // 학대 의심 [신고함]: 누른 시각
   registrar?: string; // [긴급 직접 등록]: 등록한 전담복지사 (예: S-01). 비어 있으면 생활지원사 메모에서 온 카드
+  direct?: boolean; // 생활지원사가 직접 고른 긴급 (직접_표시). 없으면 AI가 찾은 것 ([네, 긴급이에요] 확인도 AI 쪽)
   scene?: EmergencyScene; // 직접 등록 때 전담복지사가 적은 발생·발견 정보 (제13호에 들어가요)
 };
 

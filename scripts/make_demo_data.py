@@ -40,6 +40,11 @@ for r in V:
 for k in recs:
     recs[k].sort(key=lambda r: (r["일자"], r["시작시간"]))
 m5 = {s["사례번호"]: s["응답"] for s in S if s["문항"] == "M-5"}
+# 선정조사 23문항 (작년 결과) — 재사정 초안에 "작년 답"으로 보여 줘요 (B 요구사항 버전 3 G). 순서는 lib/mock.ts SURVEY_Q 와 같아요
+Q_ORDER = [f"S-{i}" for i in range(1, 10)] + [f"P-{i}" for i in range(1, 8)] + [f"M-{i}" for i in range(1, 8)]
+survey = collections.defaultdict(dict)
+for s_ in S:
+    survey[s_["사례번호"]][s_["문항"]] = s_["응답"]
 
 def short(t, n=70): return t if len(t) <= n else t[:n].rstrip() + "…"
 
@@ -59,6 +64,13 @@ for e in E:
         "lastNote": f'지난번 {short(visits[-1]["업무내용_초안"], 40)}' if visits else "지난 방문 기록이 없어요",
         "cause": None, "yesterdayRank": None,
         "usual": e["평소"], "social": e["사회참여"],
+        # 한 장 정리 (B 요구사항 버전 3 D-0): 가족·욕구 / 비상연락 · 재사정 초안 기준 기간의 첫 기록일
+        "fam": e["가족사항"].split(". ")[0].rstrip("."), "needs": [x for x in (e["주요욕구1"], e["주요욕구2"], e["주요욕구3"]) if x],
+        "sos": f'{e["비상연락처_관계"]} {e["비상연락처_번호"]}'.strip(),
+        "first": md(d(rs[0]["일자"])) if rs else None, "firstYear": d(rs[0]["일자"]).year if rs else None,
+        "survey": [survey[eid].get(q, "") for q in Q_ORDER],
+        # 지도로 보기 (12/14): 더미데이터의 가짜 위치 (위도·경도). 실제 주소가 아니에요
+        "lat": float(e["위도"]) if e["위도"] else None, "lng": float(e["경도"]) if e["경도"] else None,
     }
     if e["재사정_대체"] == "예":
         el["replaced"] = True  # 지난번 재사정을 모니터링으로 대신함 → 연속 대체 불가 (채은 문서, 매뉴얼 70쪽)

@@ -42,7 +42,7 @@ export function toScreen(r: TagResult, head: { 사례번호: string; 일자: str
       내용: c.내용, 근거: c.근거, 이유: c.이유, ...(c.이유_원문 && { 이유_원문: c.이유_원문 }), ...(c.지난 && { 지난: c.지난 }), 확인필요: c.확인필요,
     })),
     체크해야할점: r.체크해야_할_점.map((c): 체크 => ({
-      항목: c.항목, 할_일: c.할_일, 누가: c.누가 as 체크["누가"], 긴급: c.긴급 as 체크["긴급"], 신호: c.신호 as 체크["신호"],
+      항목: c.항목, 할_일: c.할_일, 누가: c.누가 as 체크["누가"], 긴급: c.긴급 as 체크["긴급"], 직접_표시: (c.직접_표시 ?? []) as 체크["긴급"], 신호: c.신호 as 체크["신호"],
       소식: c.소식 as 체크["소식"], 근거: c.근거, ...(c.비교한_기록 && { 비교한_기록: c.비교한_기록 }), 확인필요: c.확인필요,
     })),
   };
@@ -68,19 +68,37 @@ export function toTagResult(r: 기록, 업무내용: string): TagResult {
   };
 }
 
-/** 이유 묻기: 나빠졌는데 이유를 모르는 항목 중 가장 걱정되는 하나 (재훈 reasonToAsk) → 신은혜 되묻기 모양 */
-export function buildAsk(r: TagResult): 되묻기 | null {
-  const item = reasonToAsk(r, tags);
-  if (!item) return null;
+/** 항목 하나의 이유 버튼 (태그 구조.md 5절 · config/tags.json) */
+export function reasonButtons(item: string) {
   const 버튼 = [...(tags.변화한_점.이유_보기[item] ?? []), "모르겠어요"];
-  return {
-    항목: item,
+  return { 버튼, 여러_개_선택: true, 한마디_더: Object.fromEntries(tags.변화한_점.더_물을_이유.filter((b) => 버튼.includes(b)).map((b) => [b, 한마디_질문[b] ?? "한마디만 더 말씀해 주세요."])), 직접_말하기: true };
+}
+/** 이유 묻기 목록 (12/11 은혜 결정): 나빠졌는데 이유가 없는 항목을 모두, 한 화면에.
+ *  순서는 재훈 reasonToAsk 와 같은 무게 (상태 나쁨 → 처음·다시 나타남 → 식사량).
+ *  "같나요"(지난 이유 확인)는 재훈 태그 결과에 지난 이유 칸이 생기면 붙여요 (지금은 이유 줄만) */
+export function buildAsk(r: TagResult): 되묻기[] | null {
+  const first = reasonToAsk(r, tags); // 가장 걱정되는 하나 (맨 앞)
+  const list = r.변화한_점.filter((c) => c.방향 === "나빠짐" && c.이유.join() === tags.변화한_점.이유_모를때 && !c.이유_원문).map((c) => c.항목);
+  const items = [...new Set([...(first ? [first] : []), ...list])];
+  if (!items.length) return null;
+  return items.map((item): 되묻기 => ({
+    종류: "이유", 항목: item,
     질문: item === "식사량" ? "식사량이 줄었네요. 어르신이 이유를 말씀하셨나요?" : `${item} 쪽이 나빠졌네요. 어르신이 이유를 말씀하셨나요?`,
-    버튼,
-    여러_개_선택: true,
-    한마디_더: Object.fromEntries(tags.변화한_점.더_물을_이유.filter((b) => 버튼.includes(b)).map((b) => [b, 한마디_질문[b] ?? "한마디만 더 말씀해 주세요."])),
-    직접_말하기: true,
-  };
+    ...reasonButtons(item),
+  }));
+}
+
+/** 재훈 /api/tag 가 내려 주는 되묻기 목록 (lib/compare.ts reasonsToAsk, 12/14) → 화면 모양.
+ *  다른 점: 재훈 쪽 한마디_더는 버튼 이름 목록이라, 한 번 더 묻는 말을 여기서 붙여요. "모르겠어요"가 없으면 끝에 더해요 */
+type ServerAsk = { 항목: string; 종류: "이유" | "같나요"; 질문: string; 버튼: string[]; 여러_개_선택?: boolean; 한마디_더?: string[] | Record<string, string>; 직접_말하기?: boolean; 지난_이유?: string[] };
+export function fromServerAsks(list: ServerAsk[] | null | undefined): 되묻기[] | null {
+  if (!list?.length) return null;
+  return list.map((a): 되묻기 => {
+    const 버튼 = a.버튼.includes("모르겠어요") ? a.버튼 : [...a.버튼, "모르겠어요"];
+    const 한마디_더 = Array.isArray(a.한마디_더) ? Object.fromEntries(a.한마디_더.map((b) => [b, 한마디_질문[b] ?? "한마디만 더 말씀해 주세요."])) : a.한마디_더 ?? {};
+    const common = { 항목: a.항목, 질문: a.질문, 버튼, 여러_개_선택: a.여러_개_선택 ?? true, 한마디_더, 직접_말하기: a.직접_말하기 ?? true };
+    return a.종류 === "같나요" ? { ...common, 종류: "같나요", 지난_이유: a.지난_이유 ?? [] } : { ...common, 종류: "이유" };
+  });
 }
 
 /** 글에 위험한 낱말이 있는 긴급 종류 (재훈 findUrgentWords). AI가 놓쳤을 수 있어서 사람에게 물어봐요. */

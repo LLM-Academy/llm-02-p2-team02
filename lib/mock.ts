@@ -79,7 +79,13 @@ export const FORM13_KINDS = ["사고(부상·입원)", "급격한 건강악화"]
 /* ---------- 가상 어르신 ---------- */
 export const SIM_ELDER = () => DEMO.today[0]?.elderId ?? DEMO.elders[0].id;
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
-const seedElders = (): Elder[] => clone(DEMO.elders);
+/** 방문 전 알림 예시 (더미): 실제로는 지난 기록의 "다음 방문 확인" 할 일을 은혜가 재훈 DB에서 꺼내 줘요.
+ *  지금은 더미 기록에 할 일 칸이 없어서, 마지막 두 기록이 모두 "소량"인 분만 식사량 확인 한 줄을 붙여요 (직접 계산) */
+const withTodos = (e: Elder): Elder => {
+  const [a, b] = e.records.slice(-2);
+  return a?.meal === "소량" && b?.meal === "소량" ? { ...e, visitTodos: [{ date: b.date, text: "식사량이 두 번 연속 소량이었어요. 이번에 드시는 양 다시 보기 (예시)" }] } : e;
+};
+const seedElders = (): Elder[] => clone(DEMO.elders).map(withTodos);
 const seedNews = (): News[] => clone(DEMO.news);
 const seedNoContact = (): NoContact[] => clone(DEMO.noContact);
 // 더미데이터의 "긴급=예" 기록 중 기준일 7일 안 (이미 처리된 것) · 종류는 메모 낱말로 어림한 시연값
@@ -95,6 +101,15 @@ const NM: Record<string, string> = Object.fromEntries(DEMO.elders.map((e) => [e.
 export const avatarOf = (id: string) => `/avatars/${AV[id] ?? "grandma-10"}.webp`;
 /** 화면에 쓰는 이름: 더미데이터의 가명 (모두 가상 인물) */
 export const nameOf = (id: string): string => (NM[id] ? `${NM[id]} 어르신` : `가상 어르신 ${id}`);
+
+/** 실제 DB 연결일 때 (NEXT_PUBLIC_USE_MOCK=false, 재훈 12/14 요청)
+ *  1) 날짜: 가상 날짜(12/15) 대신 오늘 실제 날짜 — 서버와 하루 어긋나지 않게
+ *  2) 이름: 대시보드 elders[].name (DB 가명)을 써요 */
+export function applyLive(elders: Elder[]) {
+  const d = new Date(), iso = d.toLocaleDateString("sv-SE");
+  Object.assign(DEMO_TODAY, { iso, md: `${d.getMonth() + 1}/${d.getDate()}`, label: `${d.getMonth() + 1}월 ${d.getDate()}일 (${"일월화수목금토"[d.getDay()]})` });
+  for (const e of elders) if (e.name) NM[e.id] = e.name;
+}
 
 /* ---------- 계산 도우미 (화면에서도 써요) ---------- */
 export const lastRecord = (e: Elder) => e.records.at(-1);
@@ -174,6 +189,12 @@ const rescoreLog = (who: string, id: string, at: string, r: ReturnType<typeof re
   : r.me ? L(at, "02", `${who} · 지난 기록과 비교해 다시 계산 → ${r.me.rank}위 (${r.me.reason})${r.note ? ` · ${r.note}` : ""}`, { elderId: id })
   : r.oldRank ? L(at, "02", `${who} · 다시 계산 → 신호가 없어져 목록에서 내려갔어요`, { elderId: id })
   : L(at, "02", `${who} · 지난 기록과 비교 · 평소와 크게 다르지 않아요`, { elderId: id });
+/** 선정조사지 23문항 (서식 제3호, 책 157쪽 · 문항 이름은 은혜 태그 구조 2-2 표) — 재사정 초안 */
+export const SURVEY_Q: [string, string][] = [
+  ["S-1", "가족구성"], ["S-2", "가족관계"], ["S-3", "이웃관계"], ["S-4", "사회활동"], ["S-5", "경제활동"], ["S-6", "식사준비"], ["S-7", "주거환경"], ["S-8", "식생활 여건"], ["S-9", "경제적여건"],
+  ["P-1", "청결위생"], ["P-2", "식사기능"], ["P-3", "배변"], ["P-4", "하지기능"], ["P-5", "집안일"], ["P-6", "수단적 일"], ["P-7", "질병상태"],
+  ["M-1", "우울감"], ["M-2", "화기관리"], ["M-3", "단기기억·의사소통"], ["M-4", "계산능력"], ["M-5", "자살생각"], ["M-6", "약물사용"], ["M-7", "스트레스 상태"],
+];
 /** 확인 요청 주제 12개 = A 항목 (식사량 + 상태 소분류 10개 + 기타 · 은혜 태그 구조) */
 export const TOPICS = ["식사량", "거동·낙상", "통증·질병", "식사기능·치아", "복약·음주", "기분·정서", "기억·인지", "위생·일상생활", "가족·사회관계", "주거·안전", "경제·생활여건", "기타"];
 
@@ -213,7 +234,7 @@ export function draftForm13(em: Emergency, elder: Elder): Form13 {
 }
 
 /* ---------- 브라우저 저장소 ---------- */
-const KEY = "ax-demo-v7"; // v7: B 요구사항 버전 2 (실시간 목록·연계 카드)
+const KEY = "ax-demo-v8"; // v7: B 요구사항 버전 2 (실시간 목록·연계 카드)
 // 오늘 아침부터 지금까지 비서들이 한 일 (예시). 숫자는 가상 데이터에서 센 값이에요
 let logSeq = 0;
 const L = (at: string, who: AgentLog["who"], text: string, more: Partial<AgentLog> = {}): AgentLog => ({ id: `lg-${Date.now()}-${logSeq++}`, at, who, text, ...more });
@@ -255,13 +276,20 @@ export function mockSaveRecord(input: SaveRecordInput) {
   const e = db.elders.find((x) => x.id === input.elderId);
   if (!e) throw new Error("어르신을 찾지 못했어요");
   e.records.push({ date: DEMO_TODAY.md, time: nowHM(), way: "방문", meal: input.tags.meal, text: input.text + (input.reason ? ` (이유: ${input.reason})` : "") });
-  if (input.reason) e.cause = input.reason;
+  // 방문 전 알림: 이번 기록의 "다음 방문 확인" 할 일로 바꿔 둬요 (다음에 이 어르신을 고르면 메모 위에 보여요)
+  if (input.todos) e.visitTodos = input.todos.map((text) => ({ date: DEMO_TODAY.md, text }));
+  if (input.reason) {
+    e.cause = input.reason;
+    // 확인 요청 버튼 자리에는 그 항목의 "가장 최근 이유"를 보여 줘요 (방문 때 "이번에도 같나요?"에서 바뀔 수 있어서)
+    db.answers = { ...(db.answers ?? {}), [`${e.id}|식사량`]: { date: DEMO_TODAY.md, text: input.reason } };
+    delete db.requests[`${e.id}|식사량`];
+  }
   let emergency: Emergency | null = null;
   const t = nowHM(), who = `${nameOf(e.id)}`;
   const missed = input.tags.check.startsWith("연락이 안 됨"), live = svcOf(e) === "서비스중";
   db.log.push(L(t, "01", missed ? `${who} · 못 만남 기록 · AI는 부르지 않아요` : `${who} · 메모를 정리했어요 · 식사량 ${input.tags.meal ?? "언급 없음"}${input.tags.state ? ` · ${input.tags.state}` : ""}`, { elderId: e.id }));
   if (input.emergency) {
-    emergency = { id: `em-${Date.now()}`, elderId: e.id, type: input.emergency.type, at: `${DEMO_TODAY.md} ${t}`, text: input.text, status: null, decidedAt: "", form13: null, checked: false, isNew: true, assumed: false };
+    emergency = { id: `em-${Date.now()}`, elderId: e.id, type: input.emergency.type, at: `${DEMO_TODAY.md} ${t}`, text: input.text, status: null, decidedAt: "", form13: null, checked: false, isNew: true, assumed: false, ...(input.direct ? { direct: true } : {}) };
     db.emergencies.unshift(emergency);
     db.log.push(L(t, "02", `${who} · 긴급 "${emergency.type}" → 긴급 칸에 바로 올렸어요 (아침을 기다리지 않아요)`, { elderId: e.id, em: emergency.id, pop: true }));
   } else if (missed && !live) {
@@ -371,13 +399,13 @@ export function mockSimulateUrgent() {
 export function mockReset() { const db = seedDashboard(); saveDB(db); return db; }
 
 /* ---------- 버전 2 (12/15): 확인 요청 답 · 연계 [채택]·[거절] ---------- */
-// 확인 요청에 생활지원사 답이 온 것처럼 (시연용 · 실제 답 받기는 생활지원사 화면 A 확인 필요)
-export function mockAnswer(elderId: string, topic: string, text: string) {
+// 확인 요청에 생활지원사가 답해요. fromCaregiver: 생활지원사 화면에서 직접 답함 (12/14 혜림 결정) / 없으면 전담복지사 화면의 시연 버튼
+export function mockAnswer(elderId: string, topic: string, text: string, fromCaregiver = false) {
   const db = loadDB(); const e = db.elders.find((x) => x.id === elderId); if (!e) return db;
   const k = `${elderId}|${topic}`; delete db.requests[k];
   db.answers = { ...(db.answers ?? {}), [k]: { date: DEMO_TODAY.md, text } };
   if (text !== "모르겠어요") e.cause = text; else if (!e.cause) e.cause = "모르겠어요";
-  db.log.push(L(nowHM(), "01", `${nameOf(elderId)} · 확인 요청(${topic})에 생활지원사 답이 왔어요 · "${text}" (시연)`, { elderId }));
+  db.log.push(L(nowHM(), "01", `${nameOf(elderId)} · 확인 요청(${topic})에 생활지원사 답이 왔어요 · "${text}"${fromCaregiver ? " (생활지원사 화면에서 답함)" : " (시연)"}`, { elderId }));
   if (text !== "모르겠어요") db.log.push(L(nowHM(), "03", `${nameOf(elderId)} · 이유 "${text}" → 연계 추천을 다시 만들었어요`, { elderId }));
   saveDB(db); return db;
 }

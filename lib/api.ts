@@ -96,10 +96,11 @@ export async function registerEmergency(input: RegisterInput): Promise<Dashboard
   await post("/api/emergencies", input);
   return getDashboard();
 }
-/** 시연용: 확인 요청에 생활지원사 답이 온 것처럼 (예시 모드에서만 · 실제는 생활지원사 화면에서 답해요) */
-export async function answerRequest(elderId: string, topic: string, text: string): Promise<Dashboard> {
+/** 확인 요청에 답하기 (예시 모드에서만). fromCaregiver: 생활지원사 화면에서 답함 / 없으면 전담복지사 화면의 시연 버튼
+ *  진짜 연결의 주소는 아직 없어요 (은혜·재훈과 정할 일) */
+export async function answerRequest(elderId: string, topic: string, text: string, fromCaregiver = false): Promise<Dashboard> {
   await wait(200);
-  return mock.mockAnswer(elderId, topic, text);
+  return mock.mockAnswer(elderId, topic, text, fromCaregiver);
 }
 /** 연계 추천 [채택]·[거절]·[연계 끝남] (에이전트 B 연결 전 · 예시 모드) */
 export async function saveLinks(elderId: string, links: LinkRec[], rejected: string[], note: string): Promise<Dashboard> {
