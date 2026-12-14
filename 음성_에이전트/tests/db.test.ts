@@ -73,7 +73,7 @@ test("DB 한 줄: 태그와 AI가 채운 칸이 방문기록 표의 칸으로 �
   assert.equal(row.소요분, 50);
   assert.equal(row.식사량, "소량");
   assert.equal(row.메모, memo);
-  assert.equal(row.업무내용_초안, "안부 확인. 긴급."); // 시작말은 프로그램이 붙여요 (긴급이 있어서 "긴급.")
+  assert.equal(row.업무내용_초안, "긴급."); // 시작말은 프로그램이 붙여요 (긴급이면 "긴급."만)
   assert.deepEqual(row.추가칸, { 발생장소: "댁내" });
   assert.deepEqual(row.확인필요, ["발생장소"]);
 });

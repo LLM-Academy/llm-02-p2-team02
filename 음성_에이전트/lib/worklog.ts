@@ -20,12 +20,13 @@ export function missedLine(result: string, retry = false) {
   return retry ? "전화 안부 확인 재시도. 받지 않음." : "전화 안부 확인 시도. 받지 않음.";
 }
 
-/** 시작말: 방식, 통화 상대, 긴급을 보고 붙여요 */
+/** 시작말: 방식, 통화 상대, 긴급을 보고 붙여요.
+ *  긴급이면 "긴급."만 써요. 안부 확인도, 긴급 종류 이름도 붙이지 않아요 (2026-12-14 신은혜 결정) */
 export function opening(method: Method, result: Pick<TagResult, "통화_상대" | "체크해야_할_점">, retry = false) {
   const whom = result.통화_상대;
   if (whom === tagsConfig.통화_상대.연락_안됨) return missedLine(safetyResult(method, whom), retry);
-  const start = method === "방문" ? "안부 확인." : whom === "보호자" || whom === "병원" ? `전화 안부 확인(${whom} 통화).` : "전화 안부 확인.";
-  return result.체크해야_할_점.some((c) => c.긴급.length) ? `${start} 긴급.` : start;
+  if (result.체크해야_할_점.some((c) => c.긴급.length)) return "긴급.";
+  return method === "방문" ? "안부 확인." : whom === "보호자" || whom === "병원" ? `전화 안부 확인(${whom} 통화).` : "전화 안부 확인.";
 }
 
 /** AI가 시작말을 써 버렸으면 떼어 내요 */

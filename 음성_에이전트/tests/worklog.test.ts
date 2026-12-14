@@ -19,9 +19,9 @@ test("시작말: 방식과 통화 상대를 보고 프로그램이 붙인다", (
   assert.equal(opening("전화", with_("병원")), "전화 안부 확인(병원 통화).");
 });
 
-test("시작말: 긴급이 있으면 '긴급.'을 붙이고, 연락이 안 됐으면 정해진 문장", () => {
-  assert.equal(opening("방문", with_("본인", true)), "안부 확인. 긴급.");
-  assert.equal(opening("전화", with_("병원", true)), "전화 안부 확인(병원 통화). 긴급.");
+test("시작말: 긴급이 있으면 '긴급.'만 쓰고, 연락이 안 됐으면 정해진 문장", () => {
+  assert.equal(opening("방문", with_("본인", true)), "긴급.");
+  assert.equal(opening("전화", with_("병원", true)), "긴급.");
   assert.equal(opening("전화", with_("연락 안 됨")), "전화 안부 확인 시도. 받지 않음.");
   assert.equal(opening("전화", with_("연락 안 됨"), true), "전화 안부 확인 재시도. 받지 않음.");
   assert.equal(opening("방문", with_("연락 안 됨")), "방문 안부 확인 시도. 부재.");

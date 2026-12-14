@@ -117,7 +117,11 @@ CREATE TABLE IF NOT EXISTS "긴급" (
   "신고자" TEXT, -- 학대 의심 카드에서 [신고함]을 누른 사람. 빈칸이면 신고 기록 없음
   "신고시각" TEXT,
   "서식13호" TEXT CHECK (json_valid("서식13호")), -- 특이사항 보고 초안
-  "서식13호_확인" INTEGER NOT NULL DEFAULT 0 CHECK ("서식13호_확인" IN (0, 1)) -- 사람이 확인했으면 1
+  "서식13호_확인" INTEGER NOT NULL DEFAULT 0 CHECK ("서식13호_확인" IN (0, 1)), -- 사람이 확인했으면 1
+  "발생일시" TEXT, -- 전담복지사가 [긴급 직접 등록]에서 적은 값 (제13호에 들어가요)
+  "발견일시" TEXT,
+  "발생장소" TEXT, -- 집 안 / 집 밖
+  "최초발견자" TEXT
 );
 
 -- 매일 아침 한 번 만들어요. 날짜별로 남겨야 "어제 18위 → 1위"를 보여 줄 수 있어요. lib/types.ts 의 TodayItem
@@ -129,21 +133,26 @@ CREATE TABLE IF NOT EXISTS "오늘의목록" (
   "이유" TEXT NOT NULL,
   "근거" TEXT, -- 메모 원문
   "기록번호" TEXT REFERENCES "방문기록" ("기록번호"),
-  "꼬리표" TEXT, -- 중점 / 새 / 검사↑. 여러 개면 쌍반점으로 나눠요
+  "꼬리표" TEXT, -- 중점 / 새. 여러 개면 쌍반점으로 나눠요
   "만든시각" TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  "이전순위" INTEGER, -- 다시 계산하기 전 순위 ("↑ 방금 올라옴"에 써요)
+  "AI한줄" TEXT CHECK ("AI한줄" IS NULL OR json_valid("AI한줄")), -- AI 문장 + 읽은 마지막 기록번호 + 만든 시각 (JSON)
   PRIMARY KEY ("날짜", "사례번호")
 );
 
 -- 오늘의 목록에 전담복지사가 남긴 답. lib/types.ts 의 Feedback
-CREATE TABLE IF NOT EXISTS "피드백" (
+CREATE TABLE IF NOT EXISTS "피드백" ( -- 누를 때마다 한 줄. 같은 날 여러 번 눌러도 돼요
+  "피드백번호" TEXT NOT NULL PRIMARY KEY DEFAULT (lower(hex(randomblob(16)))),
   "날짜" TEXT NOT NULL CHECK ("날짜" = date("날짜")),
   "사례번호" TEXT NOT NULL REFERENCES "어르신" ("사례번호"),
-  "종류" TEXT NOT NULL CHECK ("종류" IN ('확인', '수정', '무시')),
+  "종류" TEXT NOT NULL CHECK ("종류" IN ('확인', '수정', '무시')), -- 화면: 확인함 / 순서 바꿈 / 이번 주 제외
+  "순위" INTEGER, -- 누른 순간의 순위
   "이유" TEXT,
   "메모" TEXT,
-  "저장시각" TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
-  PRIMARY KEY ("날짜", "사례번호")
+  "제외기한" TEXT, -- 무시(이번 주 제외)일 때 이날까지 빼요
+  "저장시각" TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) -- 누른 시각
 );
+CREATE INDEX IF NOT EXISTS "피드백_사례번호" ON "피드백" ("사례번호", "저장시각" DESC);
 
 -- 전담복지사 → 생활지원사 확인 요청. lib/types.ts 의 CheckRequest
 CREATE TABLE IF NOT EXISTS "확인요청" (
