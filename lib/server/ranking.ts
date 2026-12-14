@@ -1,59 +1,15 @@
-// 오늘의 목록 (B 요구사항 버전 2 · 채은 2단계 무게) — lib/mock.ts 의 mealSignal · rowOf · order 를 서버로 옮겼어요.
-// - 식사량은 AI가 붙인 값(방문기록 "식사량_자세히" → 양.값)만 써요. 해나 님 "식사량" 칸은 안 써요 (팀 결정).
-// - 점수 = 기본 무게 3 × 이어진 주 배수 (1주 ×1, 2주 ×3, 3주 ×4, 4주 ×5). 최근 4주를 달력 주(월~일)로 세고,
-//   식사량 기록이 없는 주는 건너뛰고, "소량"이 없는 주가 나오면 끊겨요. 점수가 같으면 중점돌봄군이 위.
+// 오늘의 목록: 점수 계산은 score.ts (채은 점수표 12/14), 여기는 DB "오늘의목록"과 맞추기와 화면 모양으로 바꾸기
 // - 순위는 읽을 때마다 기록으로 계산하고, DB "오늘의목록"에는 바뀐 줄만 써요 (D1 무료 쓰기 한도 하루 10만 줄).
 import type { Meal, TodayItem } from "@/lib/types";
-import { MEAL_BASE, md, q, TOP_N, UP_STEPS, WEEK_MUL, weekNo } from "./sw.ts";
+import { q, TOP_N, UP_STEPS } from "./sw.ts";
+export { scoreAll } from "./score.ts";
 
-/** 서버가 읽은 방문기록 한 건 (meal = AI 값) */
+/** 서버가 읽은 방문기록 한 건 (meal = AI 값 · 화면 기록 칸에 써요) */
 export type Rec = {
   id: string; eid: string; day: string; time: string; way: "방문" | "전화" | null; text: string;
   meal: Meal | null; log: string | null; safe: string | null; saved: string;
 };
-export type Ranked = { elderId: string; rank: number; score: number; reason: string; evidence: string; recordId: string; tags: string };
-
-const cutText = (t: string, n: number) => (t.length <= n ? t : `${t.slice(0, n).trimEnd()}…`);
-
-/** 평소 식사량: "소량"을 뺀 값 중 가장 많은 것 */
-export const usualMeal = (recs: Rec[]) => {
-  const c: Record<string, number> = {};
-  recs.forEach((r) => { if (r.meal && r.meal !== "소량") c[r.meal] = (c[r.meal] || 0) + 1; });
-  return Object.keys(c).sort((a, b) => c[b] - c[a])[0] || null;
-};
-
-/** 식사량 신호 (recs는 오래된 것부터) */
-export function mealSignal(recs: Rec[], today: string) {
-  const meals = recs.filter((r) => r.meal && r.day <= today), cw = weekNo(today);
-  let n = 0, since = "", last: Rec | undefined;
-  for (let w = cw; w > cw - 4; w--) {
-    const inW = meals.filter((r) => weekNo(r.day) === w);
-    if (!inW.length) continue;
-    const lows = inW.filter((r) => r.meal === "소량");
-    if (!lows.length) break;
-    n++; since = lows[0].day; last = last ?? lows[lows.length - 1];
-  }
-  return n && last ? { weeks: n, since, score: MEAL_BASE * WEEK_MUL[n], last, usual: usualMeal(recs) } : null;
-}
-
-type ElderLite = { id: string; group: "중점" | "일반"; newcomer: boolean };
-
-/** 서비스중인 분만 줄을 만들고 순서를 매겨요 */
-export function rankToday(elders: ElderLite[], recsOf: (id: string) => Rec[], today: string): Ranked[] {
-  const rows = elders.flatMap((e) => {
-    const s = mealSignal(recsOf(e.id), today); if (!s) return [];
-    const us = s.usual ? `, 평소: ${s.usual}` : "";
-    return [{
-      elderId: e.id, rank: 0, score: s.score, recordId: s.last.id, focus: e.group === "중점" ? 1 : 0,
-      tags: [e.group === "중점" ? "중점" : "", e.newcomer ? "새" : ""].filter(Boolean).join(";"),
-      reason: s.weeks >= 2 ? `식사량 ${s.weeks}주 연속 "소량" (${md(s.since)}부터${us})` : `식사량 "소량" (${md(s.since)}${us})`,
-      evidence: `근거: ${md(s.last.day)} ${s.last.way ?? "기록"} "${cutText(s.last.text, 48)}"`,
-    }];
-  });
-  return rows
-    .sort((a, b) => b.score - a.score || b.focus - a.focus || a.elderId.localeCompare(b.elderId))
-    .map(({ focus: _, ...x }, i) => ({ ...x, rank: i + 1 }));
-}
+export type Ranked = { elderId: string; rank: number; score: number | null; reason: string; evidence: string; recordId: string; tags: string };
 
 /** DB "오늘의목록" 한 줄 */
 export type Stored = { 사례번호: string; 순위: number; 점수: number | null; 이유: string; 근거: string | null; 기록번호: string | null; 꼬리표: string | null; 이전순위: number | null; 만든시각: string; AI한줄?: string | null };
@@ -98,13 +54,11 @@ export async function syncToday(today: string, ranked: Ranked[], stored: Stored[
   return { rows: merged, writes: writes.length + gone.length, first };
 }
 
-/** DB "AI한줄"(JSON: 문장 + 읽은 기록번호 + 만든 시각)에서 문장만. 없거나 모양이 다르면 null
- *  문장 칸 이름이 아직 정해지지 않아서 "문장"·"한줄"·"text" 중 있는 것을 써요 (채은님 확인 필요) */
+/** DB "AI한줄" JSON { 문장, 기록번호, 만든시각 } 에서 문장만 (채은 점수표 7절). 없거나 모양이 다르면 null */
 export function aiText(v: string | null | undefined): string | null {
   if (!v) return null;
   try {
-    const j: unknown = JSON.parse(v);
-    const t = typeof j === "string" ? j : j && typeof j === "object" ? ["문장", "한줄", "text"].map((k) => (j as Record<string, unknown>)[k]).find((x) => typeof x === "string") : null;
+    const t = (JSON.parse(v) as { 문장?: unknown } | null)?.문장;
     return typeof t === "string" && t.trim() ? t.trim() : null;
   } catch { return null; }
 }

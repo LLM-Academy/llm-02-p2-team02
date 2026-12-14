@@ -7,8 +7,7 @@ import { UserError } from "@/lib/errors.ts";
 export const SW_ID = "S-01";
 export const TOP_N = 8; // 첫 화면 인원 (lib/mock.ts 와 같은 값)
 export const UP_STEPS = 3; // "↑ 방금 올라옴"을 붙이는 계단 수 (lib/mock.ts 와 같은 값)
-export const WEEK_MUL = [0, 1, 3, 4, 5]; // 채은 2단계 무게: 이어진 주 배수
-export const MEAL_BASE = 3; // 식사량 기본 무게
+// 오늘의 목록 점수 숫자는 score.ts 의 SCORE 에 모았어요 (채은 점수표 12/14)
 export const MEALS = ["소량", "보통", "많음"] as const;
 export const EMERGENCY_TYPES = ["사망", "사고(부상·입원)", "학대 의심", "연락 두절", "급격한 건강악화", "종사자 안전 위협", "자살 관련 표현", "자살 시도", "서비스 거부", "실종", "재난"];
 export const STATUSES = ["입원·사고 처리함", "종결", "서비스 중지", "계속+관찰 강화", "오분류"];

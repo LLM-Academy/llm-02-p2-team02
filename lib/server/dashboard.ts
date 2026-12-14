@@ -1,7 +1,8 @@
 // GET /api/social-worker/dashboard — 화면의 Dashboard 모양(lib/types.ts)을 DB에서 만들어요.
 // lib/mock.ts 의 seedDashboard 가 돌려주는 것과 같은 모양이에요. 읽기는 한 번에 8번(나란히), 쓰기는 "오늘의목록"의 바뀐 줄만.
 import type { AgentLog, CheckRequest, Dashboard, Elder, Emergency, EmergencyStatus, Feedback, FeedbackKind, Form13, LinkRec, Meal, News, NoContact, ServiceStatus } from "@/lib/types";
-import { rankToday, syncToday, toItem, type Rec, type Stored } from "./ranking.ts";
+import { syncToday, toItem, type Rec, type Stored } from "./ranking.ts";
+import { scoreAll, SCORE, type ChangeEv, type Ev, type FallEv } from "./score.ts";
 import {
   addDaysIso, dayOf, EMERGENCY_TYPES, hmOf, md, MEALS, MISSED, mondayOf, NOTE_AFTER, NOTE_NO_CONTACT, NOTE_TOPICS, q, SW_ID, todayIso, TOP_N,
   type EmergencyRow,
@@ -16,8 +17,11 @@ type ElderRow = {
   사례번호: string; 가명: string; 성별: string | null; 나이: number | null; 시군구: string | null; 행정동: string | null; 대상자군: string | null;
   담당_생활지원사: string; 평소: string | null; 사회참여: string | null; 재사정_대체: string | null; 특화지원: string | null; 서비스_개시일: string | null;
   서비스상태: string; 중지_시작일: string | null; 중지_예정기간: string | null; 중지_사유: string | null; 상담일시: string | null; m5: string | null;
-  위도: number | null; 경도: number | null;
+  위도: number | null; 경도: number | null; PHQ9_점수: number | null; MMSEDS_점수: number | null; 교육연수: number | null;
 };
+/** 오늘의 목록 신호 (변화한점 나빠짐·좋아짐 · 상태 낙상 · 체크할점 신호) 한 줄 */
+type SigRow = { kind: "change" | "fall" | "neglect"; eid: string; day: string; rid: string; way: string | null; saved: string; quote: string | null;
+  item: string | null; dir: string | null; cmp: string | null; injured: number };
 /** 지도로 보기 위치 (혜림 화면 Elder.lat · Elder.lng). 값이 없으면 null */
 type Geo = { lat: number | null; lng: number | null };
 type RecRow = { id: string; eid: string; day: string; time: string | null; way: string | null; text: string; meal: string | null; log: string | null; safe: string | null; saved: string };
@@ -38,9 +42,10 @@ const scope = `JOIN "어르신" e ON e."사례번호" = x."사례번호" AND e."
 type DashboardOut = Dashboard & { alertChecks: Record<string, { kind: "확인" | "무시"; date: string }> };
 export async function buildDashboard(): Promise<{ db: DashboardOut; writes: number }> {
   const today = todayIso(), since = addDaysIso(today, -READ_DAYS), weekAgo = new Date(Date.now() - 7 * 86_400_000).toISOString();
-  const [elderRows, recRows, emRows, stored, fbRows, reqRows, linkRows, causeRows, reportRows, alertRows] = await Promise.all([
+  const sigFrom = addDaysIso(mondayOf(today), -7 * (SCORE.weeks - 1)); // 오늘의 목록: 최근 4주 (달력 주)
+  const [elderRows, recRows, emRows, stored, fbRows, reqRows, linkRows, causeRows, reportRows, alertRows, sigRows] = await Promise.all([
     q<ElderRow>(`SELECT x."사례번호", x."가명", x."성별", x."나이", x."시군구", x."행정동", x."대상자군", x."담당_생활지원사", x."평소", x."사회참여",
-        x."재사정_대체", x."특화지원", x."서비스_개시일", x."서비스상태", x."중지_시작일", x."중지_예정기간", x."중지_사유", x."상담일시", x."위도", x."경도",
+        x."재사정_대체", x."특화지원", x."서비스_개시일", x."서비스상태", x."중지_시작일", x."중지_예정기간", x."중지_사유", x."상담일시", x."위도", x."경도", x."PHQ9_점수", x."MMSEDS_점수", x."교육연수",
         (SELECT s."응답" FROM "선정조사" s WHERE s."사례번호" = x."사례번호" AND s."문항" = 'M-5') AS m5
       FROM "어르신" x WHERE x."담당_전담복지사" = ?1 AND x."서비스상태" <> '종결' ORDER BY x."사례번호"`, [SW_ID]),
     q<RecRow>(`SELECT x."기록번호" AS id, x."사례번호" AS eid, x."일자" AS day, x."시작시간" AS time, x."방식" AS way, x."메모" AS text,
@@ -72,6 +77,21 @@ export async function buildDashboard(): Promise<{ db: DashboardOut; writes: numb
     q<AlertRow>(`SELECT * FROM (SELECT x."피드백번호", x."날짜", x."사례번호", x."종류", x."알림", x."저장시각",
         row_number() OVER (PARTITION BY x."사례번호", x."알림" ORDER BY x."저장시각" DESC, x."피드백번호" DESC) AS "최신"
       FROM "피드백" x ${scope} WHERE x."알림" IS NOT NULL) WHERE "최신" = 1`, [SW_ID]),
+    // 오늘의 목록 신호 (채은 점수표 1절): 변화한점 나빠짐·좋아짐 / 거동·낙상의 휘청·넘어짐 (같은 기록에서 사고 긴급이 나왔으면 다친 넘어짐) / 체크할점 자기방임 의심
+    q<SigRow>(`SELECT 'change' AS kind, x."사례번호" AS eid, x."일자" AS day, x."기록번호" AS rid, r."방식" AS way, r."저장시각" AS saved,
+        coalesce(nullif(x."근거", ''), r."메모") AS quote, x."항목" AS item, x."방향" AS dir, x."지난_방문과_비교" AS cmp, 0 AS injured
+      FROM "변화한점" x ${scope} JOIN "방문기록" r ON r."기록번호" = x."기록번호"
+      WHERE x."일자" BETWEEN ?2 AND ?3 AND x."방향" IN ('나빠짐', '좋아짐')
+      UNION ALL
+      SELECT 'fall', x."사례번호", x."일자", x."기록번호", r."방식", r."저장시각", coalesce(nullif(x."근거", ''), r."메모"), x."낙상", NULL, NULL,
+        (EXISTS (SELECT 1 FROM "긴급" g WHERE g."기록번호" = x."기록번호" AND g."종류" LIKE '사고%')
+          OR EXISTS (SELECT 1 FROM "체크할점" c WHERE c."기록번호" = x."기록번호" AND c."긴급" LIKE '%사고%'))
+      FROM "상태" x ${scope} JOIN "방문기록" r ON r."기록번호" = x."기록번호"
+      WHERE x."일자" BETWEEN ?2 AND ?3 AND x."소분류" = '거동·낙상' AND x."낙상" IN ('휘청', '넘어짐')
+      UNION ALL
+      SELECT 'neglect', x."사례번호", x."일자", x."기록번호", r."방식", r."저장시각", coalesce(nullif(x."근거", ''), r."메모"), NULL, NULL, NULL, 0
+      FROM "체크할점" x ${scope} JOIN "방문기록" r ON r."기록번호" = x."기록번호"
+      WHERE x."일자" BETWEEN ?2 AND ?3 AND x."신호" = ?4`, [SW_ID, sigFrom, today, SCORE.neglect]),
   ]);
 
   /* ---------- 기록 ---------- */
@@ -129,7 +149,21 @@ export async function buildDashboard(): Promise<{ db: DashboardOut; writes: numb
 
   /* ---------- 오늘의 목록 (서비스중인 분만 계산 · 바뀐 줄만 저장) ---------- */
   const live = elderRows.filter((x) => x.서비스상태 === "서비스중");
-  const ranked = rankToday(live.map((x) => ({ id: x.사례번호, group: x.대상자군 === "중점돌봄군" ? "중점" as const : "일반" as const, newcomer: Boolean(byId.get(x.사례번호)?.start && daysBetween(x.서비스_개시일!, today) <= 30) })), recsOf, today);
+  const sigOf = new Map<string, { changes: ChangeEv[]; falls: FallEv[]; neglect: Ev[] }>();
+  for (const s of sigRows) {
+    const g = sigOf.get(s.eid) ?? { changes: [], falls: [], neglect: [] }; sigOf.set(s.eid, g);
+    const ev: Ev = { day: s.day, saved: s.saved, recId: s.rid, way: s.way === "방문" || s.way === "전화" ? s.way : null, quote: s.quote ?? "" };
+    if (s.kind === "change") g.changes.push({ ...ev, item: s.item ?? "", dir: s.dir ?? "", cmp: s.cmp });
+    else if (s.kind === "fall") g.falls.push({ ...ev, kind: s.item === "넘어짐" ? "넘어짐" : "휘청", injured: Boolean(s.injured) });
+    else g.neglect.push(ev);
+  }
+  // 입원 뒤 [재개]한 날: [재개] 때 남긴 "퇴원 후 상황" 줄 (확인요청 표, 닫힘)
+  const resumedOf = (id: string) => { const n = lastNote(id, NOTE_AFTER); return n ? dayOf(n.요청시각) : null; };
+  const ranked = scoreAll(live.map((x) => ({
+    id: x.사례번호, group: x.대상자군 === "중점돌봄군" ? "중점" as const : "일반" as const, start: x.서비스_개시일, resumed: resumedOf(x.사례번호), usual: x.평소,
+    phq9: x.PHQ9_점수, mmse: x.MMSEDS_점수, age: x.나이, sex: x.성별, edu: x.교육연수, ...(sigOf.get(x.사례번호) ?? { changes: [], falls: [], neglect: [] }),
+  })), today);
+  const lastSignal = new Map(ranked.map((r) => [r.elderId, r.lastSaved]));
   const { rows: todayRows, writes } = await syncToday(today, ranked, stored);
   const today_ = todayRows.map(toItem);
 
@@ -138,8 +172,8 @@ export async function buildDashboard(): Promise<{ db: DashboardOut; writes: numb
   for (const f of fbRows.filter((r) => r.최신 === 1)) {
     const item = today_.find((t) => t.elderId === f.사례번호);
     if (f.종류 === "확인") {
-      // [확인함] 뒤에 새 신호(AI 식사량 "소량") 기록이 들어오면 다시 들어와요
-      const again = recsOf(f.사례번호).some((r) => r.meal === "소량" && r.saved > f.저장시각);
+      // [확인함] 뒤에 새 신호(나빠짐·휘청·넘어짐·자기방임 의심) 기록이 들어오면 다시 들어와요. 점수와 주는 뒤에서 계속 세요
+      const again = (lastSignal.get(f.사례번호) ?? "") > f.저장시각;
       if (again) { if (item) item.back = md(f.날짜); continue; }
     } else if (f.종류 === "무시") { if (!f.제외기한 || f.제외기한 < today) continue; } // 이번 주 일요일까지만
     else if (f.날짜 !== today) continue; // [순서 바꿈]은 그날만 보여요 (순서는 다음 계산 때 점수대로)
@@ -204,7 +238,7 @@ export async function buildDashboard(): Promise<{ db: DashboardOut; writes: numb
   const log: AgentLog[] = [];
   const firstAt = todayRows.length ? hmOf(todayRows.map((r) => r.만든시각).sort()[0]) : hmOf(new Date().toISOString());
   const liveRecs = live.reduce((n, x) => n + recsOf(x.사례번호).length, 0);
-  log.push({ id: `lg-${today}-read`, at: firstAt, who: "02", text: `어르신 ${live.length}명의 최근 ${READ_DAYS / 7}주 기록 ${liveRecs.toLocaleString()}건을 읽고, 한 분 한 분 평소와 비교했어요 (AI 식사량 태그가 붙은 기록만 셈)` });
+  log.push({ id: `lg-${today}-read`, at: firstAt, who: "02", text: `어르신 ${live.length}명의 최근 ${READ_DAYS / 7}주 기록 ${liveRecs.toLocaleString()}건을 읽고, 한 분 한 분 평소와 비교했어요 (AI 태그의 나빠짐·휘청·넘어짐·확인 필요 신호로 점수를 매김)` });
   log.push({ id: `lg-${today}-list`, at: firstAt, who: "02", text: `신호가 있는 ${ranked.length}명으로 오늘의 목록을 만들었어요 · 첫 화면 ${TOP_N}명` });
   for (const t of today_) {
     const s = todayRows.find((r) => r.사례번호 === t.elderId)!;
