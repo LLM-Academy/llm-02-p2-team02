@@ -109,10 +109,15 @@ export async function checkAlert(elderId: string, alert: string, kind: "확인" 
   return getDashboard();
 }
 /** [상담 준비]: 만나서 여쭤볼 질문 (저장하지 않아요). 진짜 연결 주소는 아직 없어요 (채은·재훈과 정할 일) → 실제 연결이면 실패로 보여요 */
+/** [상담 준비] 질문 2~3개. 진짜 연결: 재훈 GET /api/consult-prep?elderId= (채은 프롬프트 · 누를 때마다 새로, 저장 안 함)
+ *  "있음" → 질문 · "달라진 기록 없음" → [] · "만들지 못함" → 오류 (화면은 "질문을 만들지 못했어요") */
+type ConsultPrep = { 상태: "있음" | "달라진 기록 없음" | "만들지 못함"; 질문: { 질문: string; 근거: { 기록번호?: string; 일자: string; 방식?: string; 원문: string } }[]; 안내: string | null };
 export async function visitQuestions(e: Elder): Promise<VisitQuestion[]> {
-  if (!USE_MOCK) throw new Error("상담 준비 주소가 아직 없어요");
-  await wait(900);
-  return mock.visitQuestions(e);
+  if (USE_MOCK) { await wait(900); return mock.visitQuestions(e); }
+  const r = await call<ConsultPrep>(`/api/consult-prep?elderId=${encodeURIComponent(e.id)}`, { cache: "no-store" });
+  if (r.상태 === "만들지 못함") throw new Error(r.안내 ?? "질문을 만들지 못했어요");
+  const day = (d: string) => (/^\d{4}-\d{2}-\d{2}/.test(d) ? `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}` : d);
+  return r.질문.map((x) => ({ q: x.질문, why: `${day(x.근거.일자)}${x.근거.방식 ? ` ${x.근거.방식}` : ""} “${x.근거.원문}”` }));
 }
 /** 연계 추천 [채택]·[거절]·[연계 끝남] (에이전트 B 연결 전 · 예시 모드) */
 export async function saveLinks(elderId: string, links: LinkRec[], rejected: string[], note: string): Promise<Dashboard> {

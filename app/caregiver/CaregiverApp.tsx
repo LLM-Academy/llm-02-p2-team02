@@ -68,7 +68,8 @@ export default function CaregiverApp() {
   const [reqText, setReqText] = useState<Record<string, string>>({});
   const [reqDirect, setReqDirect] = useState<Record<string, boolean>>({});
   const [reqDone, setReqDone] = useState<string[]>([]); // 방금 답한 요청 "어르신|주제"
-  const loadReqs = () => { if (!LIVE) api.getDashboard().then((d) => setReqs(Object.values(d.requests))).catch(() => {}); };
+  // 확인 요청: 진짜 연결이면 재훈 GET /api/caregiver-requests (은혜 12/14), 예시 모드면 예시 데이터
+  const loadReqs = () => (LIVE ? memoApi.listRequests().then(setReqs) : api.getDashboard().then((d) => setReqs(Object.values(d.requests)))).catch(() => {});
   const [saveErr, setSaveErr] = useState("");
   // 말하기: 시연은 크롬 음성 인식, 진짜 연결은 녹음 → 재훈 /api/transcribe (Deepgram)
   const speech = useSpeech();
@@ -200,8 +201,15 @@ export default function CaregiverApp() {
     const text = [...picks, ...(t ? [t] : [])].join(", ");
     if (!text) return;
     setBusy(true);
-    try { const d = await api.answerRequest(r.elderId, r.topic, text, true); setReqs(Object.values(d.requests)); setReqDone((x) => [...x, k]); }
-    catch { setSaveErr("답을 보내지 못했어요. 다시 눌러 주세요."); } finally { setBusy(false); }
+    try {
+      if (LIVE) setReqs(await memoApi.answerRequest(r.elderId, r.topic, text)); // POST /api/caregiver-requests → 남은 요청 목록
+      else { const d = await api.answerRequest(r.elderId, r.topic, text, true); setReqs(Object.values(d.requests)); }
+      setReqDone((x) => [...x, k]);
+    } catch (err) {
+      const st = (err as { status?: number }).status;
+      if (LIVE && st === 409) loadReqs(); // 이미 답했거나 없는 요청 → 목록을 새로 받아요
+      setSaveErr(LIVE && err instanceof Error ? `${err.message}${st === 409 ? "" : " 다시 눌러 주세요."}` : "답을 보내지 못했어요. 다시 눌러 주세요.");
+    } finally { setBusy(false); }
   };
   const copy = async (t: string, btn: HTMLButtonElement) => {
     try { await navigator.clipboard.writeText(t); btn.textContent = "복사했어요"; } catch { btn.textContent = "복사 안 됨"; }

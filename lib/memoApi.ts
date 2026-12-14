@@ -6,7 +6,7 @@
 import { saveRecord } from "./api";
 import { mockMemo } from "./mockMemo";
 import type { TagResult } from "./tags.ts";
-import type { Elder, Meal } from "./types";
+import type { CheckRequest, Elder, Meal } from "./types";
 import type { 기록, 메모결과, 메모보내기 } from "./memoTypes";
 import { buildAsk, emptyResult, fromServerAsks, toScreen, toTagResult, urgentWords } from "./voiceLink";
 
@@ -25,6 +25,20 @@ async function post<T>(url: string, body: unknown): Promise<Posted<T>> {
   } catch {
     return { ok: false, status: 0, error: "서버에 연결하지 못했어요. 인터넷을 확인해 주세요." };
   }
+}
+
+/** 확인 요청 (은혜 12/14 · 재훈 app/api/caregiver-requests): 열린 요청 목록 CheckRequest[] */
+export async function listRequests(): Promise<CheckRequest[]> {
+  const res = await fetch("/api/caregiver-requests", { cache: "no-store" });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "확인 요청을 불러오지 못했어요.");
+  return data as CheckRequest[];
+}
+/** 확인 요청에 답하기 → 남은 열린 요청 목록. 이미 답한 요청이면 409 "이미 답했거나 없는 요청이에요" */
+export async function answerRequest(elderId: string, topic: string, text: string): Promise<CheckRequest[]> {
+  const r = await post<CheckRequest[]>("/api/caregiver-requests", { elderId, topic, text });
+  if (!r.ok) throw Object.assign(new Error(r.error), { status: r.status });
+  return r.data;
 }
 
 /** 진짜 연결일 때 어르신 목록 (재훈 lib/elders.ts → 화면 모양, app/api/elders) */
