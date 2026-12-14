@@ -1,3 +1,4 @@
+import { buildFieldPrompt, buildFieldSchema, pickFields, type FieldConfig } from "./fields.ts";
 import { checkItems, itemNames, type TagConfig, type ValueDef } from "./tags.ts";
 
 export type History = { 방문일: string; 방식?: string | null; 메모: string; 태그?: unknown };
@@ -9,8 +10,8 @@ const listOf = (items: object) => ({ type: "array", items });
 const obj = (properties: Record<string, object>) => ({ type: "object", properties, required: Object.keys(properties) });
 const vals = (defs: ValueDef[]) => defs.map((d) => d.값);
 
-/** tags.json 으로 AI가 지켜야 할 답 형식(JSON Schema)을 만들어요. */
-export function buildSchema(tags: TagConfig) {
+/** tags.json 으로 AI가 지켜야 할 답 형식(JSON Schema)을 만들어요. log를 주면 업무일지 칸도 같이 물어봐요. */
+export function buildSchema(tags: TagConfig, log?: FieldConfig) {
   const { 통화_상대, 식사량, 상태, 변화한_점, 체크해야_할_점 } = tags;
   const extra = 상태.소분류.flatMap((s) => s.추가칸 ?? []);
   const items = itemNames(tags);
@@ -38,7 +39,9 @@ export function buildSchema(tags: TagConfig) {
       긴급: listOf(oneOf(체크해야_할_점.긴급.filter((u) => u.AI가_붙임).map((u) => u.값))),
       신호: orBlank(체크해야_할_점.신호), 비교한_기록: str, 소식: orBlank(체크해야_할_점.소식), 근거: str,
     })),
+    집안_큰소리: str,
     업무내용: str,
+    ...(log && { 업무일지_칸: buildFieldSchema(pickFields(log)) }),
   });
 }
 
@@ -46,8 +49,8 @@ const bullets = (lines: string[]) => lines.map((l) => `- ${l}`).join("\n");
 const defs = (list: ValueDef[]) => list.map((d) => `${d.값}(${d.뜻})`).join(" / ");
 
 /** tags.json 으로 AI 지시문을 만들어요. */
-export function buildPrompt(tags: TagConfig, input: PromptInput) {
-  const { 통화_상대, 식사량, 상태, 변화한_점, 체크해야_할_점, 업무내용 } = tags;
+export function buildPrompt(tags: TagConfig, input: PromptInput, log?: FieldConfig) {
+  const { 통화_상대, 식사량, 상태, 변화한_점, 체크해야_할_점, 큰소리, 업무내용 } = tags;
 
   const subTags = 상태.소분류.map((s) => {
     const codes = s.문항.length ? s.문항.map((c) => `${c} ${tags.문항_뜻[c] ?? ""}`.trim()).join(", ") : "없음 (빈 목록)";
@@ -91,10 +94,13 @@ ${bullets(변화한_점.규칙)}
 규칙:
 ${bullets(체크해야_할_점.규칙)}
 
+# 집안_큰소리
+- ${큰소리.뜻}
+
 # 업무내용 (${업무내용.칸} 초안)
 ${bullets(업무내용.규칙)}
 예:
-${bullets(업무내용.예)}`;
+${bullets(업무내용.예)}${log ? `\n\n${buildFieldPrompt(log, pickFields(log))}` : ""}`;
 
   const history = input.history.length
     ? input.history.map((h) => `[${h.방문일}${h.방식 ? ` ${h.방식}` : ""}] ${h.메모}${h.태그 ? `\n태그: ${JSON.stringify(h.태그)}` : ""}`).join("\n")

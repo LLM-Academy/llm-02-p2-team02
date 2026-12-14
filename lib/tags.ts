@@ -6,14 +6,20 @@ export type ValueDef = { 값: string; 뜻: string; 주의?: boolean; 상태값?:
 export type FieldDef = { 이름: string; 뜻: string; 필요낱말?: string[]; 값: ValueDef[] };
 export type SubTagDef = { 이름: string; 예: string; 필요낱말?: string[]; 문항: string[]; 추가칸?: FieldDef[] };
 /** 항목: 사람이 긴급이 맞다고 했을 때 "체크해야 할 점"의 어느 항목에 남길지 */
-export type UrgentDef = ValueDef & { 항목: string; AI가_붙임: boolean; 낱말: string[] };
+/** 메모에 아닌_낱말이 있고 확실_낱말이 없으면, AI가 붙인 긴급을 바로 믿지 않고 사람에게 물어봐요 */
+export type UrgentDef = ValueDef & { 항목: string; AI가_붙임: boolean; 낱말: string[]; 아닌_낱말?: string[]; 확실_낱말?: string[] };
 
 export type TagConfig = {
   버전: string;
   공통_규칙: string[];
   비어있을때: string;
-  통화_상대: { 값: ValueDef[]; 연락_안됨: string; 연락_안되면_할일: string };
-  식사량: { 칸: FieldDef[]; 규칙: string[] };
+  /** 메모에 만난_낱말이 있으면 AI가 "연락 안 됨"이라고 해도 어르신을 만난 것으로 봐요 */
+  통화_상대: { 값: ValueDef[]; 연락_안됨: string; 만난_낱말: string[]; 연락_안되면_할일: string };
+  식사량: {
+    칸: FieldDef[]; 규칙: string[];
+    /** 드셨다는 말만 있고 양이 안 나오면 양을 "보통"으로 채워요. 덜 드셨다는 낱말이 있으면 채우지 않아요 */
+    드셨으면: { 보는_칸: string; 값: string; 채울_칸: string; 채울_값: string; 덜_드신_낱말: string[] };
+  };
   상태: { 값: ValueDef[]; 규칙: string[]; 보고할_값: string; 소분류: SubTagDef[] };
   문항_뜻: Record<string, string>;
   변화한_점: {
@@ -35,6 +41,8 @@ export type TagConfig = {
     소식: ValueDef[];
     규칙: string[];
   };
+  /** 집안 큰소리: 처음이면 긴급 없이 "나쁨", 지난 기록에도 있으면 긴급. 지난 기록은 낱말로 찾아요 */
+  큰소리: { 뜻: string; 항목: string; 긴급: string; 묻지_않을_긴급: string[]; 낱말: string[]; 집안_낱말: string[]; 다른_학대_낱말: string[] };
   업무내용: { 칸: string; 규칙: string[]; 예: string[] };
   음성인식_낱말: string[];
 };
@@ -59,9 +67,16 @@ export type Change = {
   항목: string; 방향: string; 지난_방문과_비교: string; 내용: string; 근거: string; 이유: string[]; 이유_원문: string; 확인필요?: boolean;
   /** 화면에서 보여 줄 지난 기록 (언제, 무슨 내용). "처음"이면 없어요 */
   지난?: string;
+  /** 화면에서만: 이유를 지난 기록에서 이어 썼어요. "이번에도 같나요?"로 확인해요 */
+  이유_이어씀?: boolean;
+  /** 화면에서만: "이번에도 같나요?"에 고른 답 */
+  이유_확인?: "같아요" | "달라요";
 };
 export type Check = {
-  항목: string; 할_일: string; 누가: string; 긴급: string[]; 신호: string; 비교한_기록: string; 소식: string; 근거: string; 확인필요?: boolean;
+  항목: string; 할_일: string; 누가: string; 긴급: string[];
+  /** 생활지원사가 직접 표시한 긴급. 버튼을 만들기 전까지 늘 비어 있어요 */
+  직접_표시: string[];
+  신호: string; 비교한_기록: string; 소식: string; 근거: string; 확인필요?: boolean;
 };
 export type TagResult = {
   통화_상대: string;
@@ -70,6 +85,8 @@ export type TagResult = {
   변화한_점: Change[];
   체크해야_할_점: Check[];
   업무내용: string;
+  /** 오늘 메모에 나온 집안 큰소리. 비교할 때만 쓰고 저장하지 않아요 */
+  큰소리?: string;
 };
 
 /** 화면에서 온 태그에 여섯 부분이 모두 있는지 봐요. */

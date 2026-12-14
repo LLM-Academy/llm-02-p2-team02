@@ -16,10 +16,11 @@ export function errorResponse(e: unknown) {
 
 const BUSY_WAITS = [2000, 5000]; // 붐빌 때 다시 시도하기 전에 기다리는 시간
 
-/** 바깥 서비스를 불러요. 붐비면 다시 시도하고, 실패는 알아볼 수 있는 안내로 바꿔요. */
-export async function callService(name: string, url: string, init: RequestInit, timeoutMs = 30_000) {
+/** 바깥 서비스를 불러요. 붐비면 다시 시도하고, 실패는 알아볼 수 있는 안내로 바꿔요. onSend는 보낼 때마다(다시 시도할 때도) 불려요. */
+export async function callService(name: string, url: string, init: RequestInit, timeoutMs = 30_000, onSend?: () => void) {
   for (let attempt = 0; ; attempt++) {
     let res: Response;
+    onSend?.();
     try {
       res = await fetch(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
     } catch (e) {
