@@ -180,6 +180,8 @@ FROM "방문기록" r LEFT JOIN "어르신" e ON e."사례번호" = r."사례번
 WHERE r."상태" IS NOT NULL;
 
 -- 아직 안 끝난 챙길 일. 그 항목 이야기가 다음 기록에 나오면 저절로 빠져요. 기타는 다음 방문 때 빠져요
+-- 기타는 "만난" 방문(안전확인 결과 = 연결됨, 비어 있는 예전 기록도 만난 것으로 봄)에서만 빠져요.
+-- [못 만났어요] 방문에는 안 빠지고, [메모만 저장]은 만난 방문이라 빠져요 (2026-12-14 신은혜 제안, 이재훈 확인)
 DROP VIEW IF EXISTS "남은할일";
 CREATE VIEW "남은할일" AS
 SELECT c.* FROM "체크할점" c JOIN "방문기록" r ON r."기록번호" = c."기록번호"
@@ -187,7 +189,7 @@ WHERE NOT EXISTS (
   SELECT 1 FROM "방문기록" n
   WHERE n."사례번호" = c."사례번호" AND (n."일자", n."저장시각") > (r."일자", r."저장시각")
     AND CASE c."항목"
-      WHEN '기타' THEN n."방식" = '방문'
+      WHEN '기타' THEN n."방식" = '방문' AND COALESCE(n."안전확인_결과", '연결됨') = '연결됨'
       WHEN '식사량' THEN n."식사량" IS NOT NULL OR n."끼니" IS NOT NULL
       ELSE EXISTS (SELECT 1 FROM "상태" s WHERE s."기록번호" = n."기록번호" AND s."소분류" = c."항목" AND s."값" <> '언급 없음')
     END

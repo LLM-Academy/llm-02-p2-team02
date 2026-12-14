@@ -337,6 +337,24 @@ test("방문 전 알림: 그 어르신의 '다음 방문 확인'만 오래된 �
   assert.deepEqual(await nextVisitTodos("E-999"), []);
 });
 
+test("방문 전 알림: '기타' 일은 만난 방문에서만 끝나고, [못 만났어요] 방문에는 남는다", async () => {
+  connect();
+  const e = { ...base, 사례번호: "E-001", 방식: "방문" as const };
+  const left = async () => (await nextVisitTodos("E-001")).map((t) => t.할_일);
+  await saveRecord(toRecord({ ...e, 기록번호: "기타-1", 방문일: "2026-12-08" }, memo, validate({ 체크해야_할_점: [one({ 항목: "기타", 할_일: "복지관 신청서 가져다 드리기" })] }, memo, tags).result, []));
+  // 방문했는데 안 계심 → 못 드렸으니 남아요
+  await saveRecord(toMissedRecord({ ...e, 기록번호: "기타-2", 방문일: "2026-12-11" }, "방문했는데 안 계심"));
+  assert.deepEqual(await left(), ["복지관 신청서 가져다 드리기"]);
+  // 메모만 저장한 방문은 만난 방문이라 끝나요
+  await saveRecord(toMemoOnlyRecord({ ...e, 기록번호: "기타-3", 방문일: "2026-12-12" }, "신청서 드렸어요."));
+  assert.deepEqual(await left(), []);
+  // 안전확인 결과가 비어 있는 예전 방문 기록도 만난 것으로 봐요
+  await saveRecord(toRecord({ ...e, 기록번호: "기타-4", 방문일: "2026-12-13" }, memo, validate({ 체크해야_할_점: [one({ 항목: "기타", 할_일: "보일러 고쳤는지 여쭤보기" })] }, memo, tags).result, []));
+  await saveRecord(toRecord({ ...e, 기록번호: "기타-5", 방문일: "2026-12-14" }, memo, validate({}, memo, tags).result, []));
+  db.exec(`UPDATE "방문기록" SET "안전확인_결과" = NULL WHERE "기록번호" = '기타-5'`);
+  assert.deepEqual(await left(), []);
+});
+
 test("방문 전 알림: DB가 없으면 빈 목록 (기록은 그대로 남길 수 있어요)", async () => {
   assert.deepEqual(await nextVisitTodos("E-001"), []);
 });
