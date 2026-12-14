@@ -71,7 +71,7 @@ export function toRow(r: SavedRecord) {
     사례번호: r.사례번호,
     기록자: r.생활지원사,
     방식: r.방식 ?? (services.includes("방문 안부확인") ? "방문" : services.includes("전화 안부확인") ? "전화" : null),
-    통화_상대: r.통화_상대,
+    통화_상대: r.통화_상대 || null, // [메모만 저장]한 기록은 누구와 통화했는지 몰라서 비워요
     안전확인_결과: r.안전확인_결과,
     긴급: r.체크해야_할_점.some((c) => c.긴급.length) ? "예" : null,
     일자: r.방문일,
@@ -120,6 +120,13 @@ export function toRecord(base: Base, memo: string, result: TagResult, notUrgent:
 export function toMissedRecord(base: Base, 안전확인_결과: string, retry = false): SavedRecord {
   const none: TagResult = { 통화_상대: tagsConfig.통화_상대.연락_안됨, 식사량: {}, 상태: {}, 변화한_점: [], 체크해야_할_점: [], 업무내용: missedLine(안전확인_결과, retry) };
   return { ...toRecord(base, "", none, []), 안전확인_결과 };
+}
+
+/** [메모만 저장] (AI 정리가 실패했을 때): 메모 원문만 남기고 태그·통화 상대·업무내용은 비워요.
+ *  만나서 남긴 메모라 안전확인 결과는 "연결됨"이에요. 태그가 없어서 전담복지사 목록 계산과 다음 비교에서는 빠져요 */
+export function toMemoOnlyRecord(base: Base, memo: string, fields: Fields = {}): SavedRecord {
+  const none: TagResult = { 통화_상대: "", 식사량: {}, 상태: {}, 변화한_점: [], 체크해야_할_점: [], 업무내용: "" };
+  return { ...toRecord(base, "", none, [], fields), 메모: memo };
 }
 
 /** 같은 날 앞서 전화를 안 받으신 기록이 있나요? 있으면 업무내용이 "재시도"가 돼요. 못 읽으면 첫 시도로 봐요 */

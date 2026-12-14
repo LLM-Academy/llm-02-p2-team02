@@ -6,7 +6,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { findElder, listElders } from "../lib/elders.ts";
-import { isDate, recentHistory, saveRecord, toMissedRecord, toRecord, toRow, triedToday, unsavedKeys } from "../lib/records.ts";
+import { isDate, recentHistory, saveRecord, toMemoOnlyRecord, toMissedRecord, toRecord, toRow, triedToday, unsavedKeys } from "../lib/records.ts";
 import { validate } from "../lib/validate.ts";
 
 const tags = JSON.parse(readFileSync(new URL("../config/tags.json", import.meta.url), "utf8"));
@@ -263,6 +263,19 @@ test("못 만났어요: 메모와 태그 없이 저장하고, 시도할 때마�
   // 못 만난 기록은 다음 태그 나누기에서 지난 기록으로 쓰지 않아요
   const e = (await findElder("E-001"))!;
   assert.deepEqual(await recentHistory(e, "2026-12-31"), { history: [], past: [] });
+});
+
+test("메모만 저장: AI가 실패해도 메모 원문은 남고, 태그·통화 상대·업무내용은 비운다", async () => {
+  connect();
+  await saveRecord(toMemoOnlyRecord({ ...base, 기록번호: "메모만-1", 방식: "전화" }, "점심 드셨대요. 무릎이 아프시대요."));
+  const [r] = saved() as Record<string, unknown>[];
+  assert.deepEqual([r.메모, r.안전확인_결과, r.통화_상대, r.업무내용_초안, r.상태, r.변화한점, r.체크해야할점, r.식사량, r.긴급, r.방식],
+    ["점심 드셨대요. 무릎이 아프시대요.", "연결됨", null, null, null, null, null, null, null, "전화"]);
+  for (const t of ["상태", "변화한점", "체크할점", "긴급"]) assert.equal(all(t).length, 0, t);
+  // 다음 태그 나누기에는 태그 없는 지난 메모로만 넘어가요 (견본 기록처럼)
+  const e = (await findElder("E-001"))!;
+  const { history } = await recentHistory(e, "2026-12-31");
+  assert.deepEqual(history, [{ 방문일: "2026-12-18", 방식: "전화", 메모: "점심 드셨대요. 무릎이 아프시대요." }]);
 });
 
 test("메모를 남기면 안전확인 결과는 연결됨, 메모로 들어온 '연락 안 됨'은 방식을 보고 채운다", () => {
