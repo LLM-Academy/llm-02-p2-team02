@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>대구 노인통계 한눈에 보기</title>
+<style>
+:root{color-scheme:light;--bg:#f6f6f4;--card:#fff;--ink:#191919;--ink2:#5f5f5f;--line:#e4e4e0;--mute:#c3c6ca;--dg:#257de0;--bs:#f47230;--nt:#8a8d92;--dgbg:#eaf3fd}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme=light])){color-scheme:dark;--bg:#111;--card:#191919;--ink:#efefef;--ink2:#a5a5a5;--line:#2f2f2f;--mute:#4c5056;--dg:#338ced;--bs:#e76624;--nt:#83878d;--dgbg:#152636}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#111;--card:#191919;--ink:#efefef;--ink2:#a5a5a5;--line:#2f2f2f;--mute:#4c5056;--dg:#338ced;--bs:#e76624;--nt:#83878d;--dgbg:#152636}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 Pretendard,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;word-break:keep-all}
+main{max-width:1040px;margin:0 auto;padding:44px 20px 72px}
+h1{font-size:clamp(25px,4vw,36px);line-height:1.3;margin:0 0 10px;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:22px;line-height:1.35;margin:52px 0 6px;letter-spacing:-.01em}
+h3{font-size:16px;margin:0 0 2px}
+p{margin:0 0 10px}.lead,.sub{color:var(--ink2)}.sub{font-size:14px;margin-bottom:12px}.lead{max-width:44em}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px}
+.g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:14px;margin-top:22px}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:14px}
+.tile .l{font-size:15px;font-weight:600}.tile .v{font-size:40px;font-weight:700;line-height:1.2;margin:6px 0 2px;letter-spacing:-.02em}.tile .v small{font-size:18px;font-weight:600}
+.tile .r{font-size:15px}.tile .n{font-size:14px;color:var(--ink2);margin-top:6px}.tile .n+.n{margin-top:0}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;margin:4px 0 14px;background:var(--card)}
+.seg button{font:inherit;font-size:15px;border:0;background:none;color:var(--ink2);padding:8px 16px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--card);font-weight:600}
+.seg button:focus-visible,svg:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--dg);outline-offset:2px}
+.bar{display:grid;grid-template-columns:30px 42px 1fr;align-items:center;font-size:14px;height:24px}
+.bar .k{color:var(--ink2);font-variant-numeric:tabular-nums}.bar .t{display:flex;align-items:center;gap:7px;min-width:0}
+.bar i{display:block;height:15px;background:var(--mute);border-radius:0 4px 4px 0}.bar b{font-weight:400;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar.d{font-weight:700}.bar.d i{background:var(--dg)}.bar.d .k{color:var(--ink)}.bar.d b{font-weight:700}.bar:hover i{filter:brightness(.9)}
+.cap{font-size:14px;color:var(--ink2);margin:10px 0 0}
+.leg{display:flex;gap:16px;font-size:14px;margin:0 0 6px;color:var(--ink2)}.leg span::before{content:"";display:inline-block;width:18px;height:0;border-top:3px solid var(--c);vertical-align:middle;margin-right:6px}
+svg{display:block;width:100%;height:auto;touch-action:pan-y}svg text{fill:var(--ink2);font-size:13px}svg .e{fill:var(--ink);font-weight:700;font-size:14px}
+#tip{position:fixed;z-index:9;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 4px 16px #0002;padding:8px 11px;font-size:14px;line-height:1.5;display:none}
+#tip div b{margin-right:6px}#tip div::before{content:"";display:inline-block;width:12px;border-top:3px solid var(--c,transparent);vertical-align:middle;margin-right:6px}#tip em{font-style:normal;color:var(--ink2)}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+th,td{padding:7px 10px;text-align:right;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}th{font-weight:600;color:var(--ink2);white-space:normal;vertical-align:bottom;min-width:84px}
+tr.d td{background:var(--dgbg);font-weight:700}td em{font-style:normal;color:var(--ink2);font-weight:400}
+ul{margin:8px 0 0;padding-left:20px}li{margin:5px 0}.src{font-size:14.5px}.src a,p a{color:inherit;text-underline-offset:3px}
+@media print{body{background:#fff}.card{break-inside:avoid}.seg{display:none}}
+</style></head><body><main>
+<h1>대구는 특별·광역시 가운데 부산 다음으로 노인 비율이 높아요</h1>
+<p class="lead">전국 17개 시도로 보면 9위로 중간이에요. 하지만 서울과 광역시, 세종을 합친 8곳끼리 비교하면 노인 비율, 혼자 사는 노인, 고독사가 모두 2위예요.</p>
+<div class="g3" id="tiles"></div>
+
+<h2>다른 지역과 비교</h2>
+<p class="sub">파란 막대가 대구예요. 버튼을 누르면 비교하는 지역이 바뀌어요.</p>
+<div class="seg" role="group" aria-label="비교할 지역"><button data-m="all" aria-pressed="true">17개 시도</button><button data-m="metro" aria-pressed="false">특별·광역시 8곳</button></div>
+<div class="g2" id="bars"></div>
+
+<h2>해마다 어떻게 바뀌었고, 대구 안에서는 어디가 높은가</h2>
+<p class="sub">그래프에 마우스를 올리면 그해 숫자가 나와요.</p>
+<div class="g2" id="lines"></div>
+
+<h2>궁금했던 두 가지</h2>
+<div class="g2">
+<div class="card"><h3>고독사 전국 2위가 맞나요?</h3><p>맞아요. 2024년, <b>인구 10만 명당</b>으로 세면 부산 다음이에요.</p><ul><li>노인만이 아니라 <b>모든 나이</b>를 합친 숫자예요.</li><li>사망자 수로 세면 229명으로 6위예요.</li><li>2022년 12위, 2023년 5위였다가 2024년에 2위가 됐어요.</li></ul></div>
+<div class="card"><h3>재가노인지원서비스는 대구에만 있나요?</h3><p>아니에요. <b>제주를 뺀 16개 시도</b>에 다 있어요.</p><ul><li>그래서 "대구에 노인이 많다"의 증거로는 약해요.</li><li>대신 노인 1,000명당 이용자는 전국 2위예요(2025년 말).</li><li>해마다 숫자가 크게 흔들리고, 2023년 대구 값은 원자료에 빠져 있어요.</li></ul></div>
+</div>
+
+<h2>발표에 쓸 문장</h2>
+<div class="g2">
+<div class="card"><h3>써도 되는 말</h3><ul><li>대구는 특별·광역시 중 부산 다음으로 노인 비율이 높아요. (2025년 말 22.07%)</li><li>혼자 사는 노인 가구 비율도 특별·광역시 중 2위예요. (2025년 11.99%)</li><li>인구 10만 명당 고독사는 2024년 전국 2위예요. (직접 계산)</li></ul></div>
+<div class="card"><h3>쓰면 안 되는 말</h3><ul><li>"전국에서 노인이 가장 많은 편" → 전국으로는 9위예요.</li><li>"노인 고독사 전국 2위" → 모든 나이를 합친 숫자예요.</li><li>"재가노인서비스는 대구에만 있다" → 16개 시도에 있어요.</li><li>"노인 자살률이 높다" → 2025년 10위, 2024년은 가장 낮았어요.</li></ul></div>
+</div>
+
+<h2>연도별 대구 숫자</h2>
+<p class="sub">괄호는 17개 시도 중 순위예요.</p>
+<div class="card scroll"><table id="ty"></table></div>
+
+<h2>17개 시도 전체 숫자</h2>
+<p class="sub">고독사만 2024년, 나머지는 2025년이에요.</p>
+<div class="card scroll"><table id="ts"></table></div>
+
+<h2>출처와 주의할 점</h2>
+<div class="card src"><ul>
+<li>65세 이상 비율: <a href="https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1YL20631">KOSIS DT_1YL20631</a> (행정안전부 주민등록 인구, 연말)</li>
+<li>혼자 사는 노인 가구: <a href="https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1YL12701">KOSIS DT_1YL12701</a> (국가데이터처 인구총조사)</li>
+<li>고독사: 보건복지부 실태조사. 2017~2021년은 발표값이고, 2022~2024년은 사망자 수를 연말 인구로 나눠 <b>직접 계산</b>했어요. 복지부가 발표한 시도 순위는 찾지 못했어요.</li>
+<li>재가노인지원서비스: 보건복지부 2026 노인복지시설 현황 (2025년 말)</li>
+<li>노인 자살률: <a href="https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1B34E11">KOSIS DT_1B34E11</a> (사망원인통계, 65세 이상)</li>
+<li>순위는 모두 직접 계산했고, 광주와 전남은 따로 셌어요. 2023년부터는 군위군이 대구에 들어가요.</li>
+<li>아직 못 찾은 것: 2025년 고독사 통계, 2024년에 나온 대구시 재가노인지원서비스 개편의 실제 시행 여부</li>
+</ul><p style="margin-top:12px">원본 숫자: <a href="대구_노인통계_연도별순위.xlsx">연도별 순위 엑셀</a> · <a href="대구_노인통계_정리.md">정리 문서</a> · 정리일 2026-12-10</p></div>
+</main><div id="tip" role="status"></div>
+<script>
+const D={"regions": ["서울", "부산", "대구", "인천", "광주", "대전", "울산", "세종", "경기", "강원", "충북", "충남", "전북", "전남", "경북", "경남", "제주"], "old": {"서울": 20.43219734980668, "부산": 25.26021100691016, "대구": 22.07386044898667, "인천": 18.84073879056777, "광주": 18.76843104195148, "대전": 19.11573932363408, "울산": 18.5814709125343, "세종": 12.27533070554769, "경기": 17.72884243308606, "강원": 26.81398740470666, "충북": 23.05039392371572, "충남": 23.43246973328223, "전북": 26.60946768889693, "전남": 28.45630039316859, "경북": 27.45521091742116, "경남": 23.24128424949562, "제주": 20.08914066354589, "전국": 21.20770357196334}, "oldN": {"서울": 1900102, "부산": 818835, "대구": 519405, "인천": 575012, "광주": 261259, "대전": 275406, "울산": 202900, "세종": 48115, "경기": 2434194, "강원": 404489, "충북": 368000, "충남": 500694, "전북": 458975, "전남": 506276, "경북": 688172, "경남": 745437, "제주": 133551, "전국": 10840822}, "solo": {"서울": 9.10930889332092, "부산": 13.52032271193258, "대구": 11.98728366549768, "인천": 9.516983426249821, "광주": 10.33300980727997, "대전": 9.50047618046188, "울산": 9.396465860695152, "세종": 5.630324578222049, "경기": 8.557246104133117, "강원": 14.7214870994799, "충북": 12.2492604022705, "충남": 12.29538917771633, "전북": 14.78610872127618, "전남": 16.69980516062398, "경북": 15.04364135360464, "경남": 13.36552713430724, "제주": 9.642631933335947, "전국": 10.91769957327588}, "soloN": {"서울": 382064, "부산": 198989, "대구": 126129, "인천": 123354, "광주": 65155, "대전": 63246, "울산": 43774, "세종": 9074, "경기": 484832, "강원": 104079, "충북": 90139, "충남": 119740, "전북": 117039, "전남": 133880, "경북": 176940, "경남": 190447, "제주": 27066, "전국": 2455947}, "kod": {"서울": 8.401355018545134, "부산": 11.23493004036616, "대구": 9.688491721839595, "인천": 8.606393226106501, "광주": 8.449172194129316, "대전": 7.434908074657595, "울산": 6.192801960568244, "세종": 2.303646159949832, "경기": 6.528080054415271, "강원": 8.76287912629483, "충북": 8.044359615555026, "충남": 8.003467233056286, "전북": 5.521398294117986, "전남": 6.26111417644826, "경북": 6.399661212996526, "경남": 7.341143235926378, "제주": 7.160246312473149, "전국": 7.661485577282688}, "kodN": {"서울": 784, "부산": 367, "대구": 229, "인천": 260, "광주": 119, "대전": 107, "울산": 68, "세종": 9, "경기": 894, "강원": 133, "충북": 128, "충남": 171, "전북": 96, "전남": 112, "경북": 162, "경남": 237, "제주": 48, "전국": 3924}, "sui": {"서울": 29.3, "부산": 35, "대구": 34.2, "인천": 33.9, "광주": 31.9, "대전": 40.9, "울산": 31.7, "세종": 32.2, "경기": 36.4, "강원": 47.7, "충북": 37.4, "충남": 53.4, "전북": 35.2, "전남": 32.5, "경북": 31.5, "경남": 35.1, "제주": 34.8, "전국": null}, "svcF": {"서울": 47, "부산": 39, "대구": 31, "인천": 18, "광주": 2, "대전": 13, "울산": 16, "세종": 1, "경기": 52, "강원": 26, "충북": 16, "충남": 22, "전북": 52, "전남": 4, "경북": 29, "경남": 46, "제주": 0, "전국": 414}, "svcN": {"서울": 6266, "부산": 3461, "대구": 3857, "인천": 1573, "광주": 116, "대전": 1079, "울산": 1391, "세종": 76, "경기": 4437, "강원": 2064, "충북": 645, "충남": 1845, "전북": 3609, "전남": 40, "경북": 3389, "경남": 3891, "제주": 0, "전국": 37739}, "svc": {"서울": 3.2977177014707633, "부산": 4.22673676625938, "대구": 7.425804526333016, "인천": 2.7355950832330453, "광주": 0.444003842929813, "대전": 3.9178521891316818, "울산": 6.855593888615081, "세종": 1.5795489971942223, "경기": 1.8227799427654494, "강원": 5.1027345613848585, "충북": 1.752717391304348, "충남": 3.6848853790938176, "전북": 7.86317337545618, "전남": 0.079008287969408, "경북": 4.924640932790058, "경남": 5.219757001597721, "제주": 0.0, "전국": 3.4811935847669115}, "tOld": [{"y": 2000, "rank": 10, "대구": 5.904519079505897, "부산": 6.033837428414443, "전국": 7.030031786689496}, {"y": 2001, "rank": 10, "대구": 6.228206386338174, "부산": 6.42197820150769, "전국": 7.358093429026219}, {"y": 2002, "rank": 10, "대구": 6.564882534386094, "부산": 6.826634496162997, "전국": 7.697760735715494}, {"y": 2003, "rank": 10, "대구": 6.922591581723821, "부산": 7.266395679740589, "전국": 8.070345928683931}, {"y": 2004, "rank": 10, "대구": 7.377079049016285, "부산": 7.798693248998662, "전국": 8.490372460534946}, {"y": 2005, "rank": 10, "대구": 7.781568634009556, "부산": 8.322144478193483, "전국": 8.864949592140785}, {"y": 2006, "rank": 10, "대구": 8.259154726444894, "부산": 8.915274452435112, "전국": 9.301015584675952}, {"y": 2007, "rank": 10, "대구": 8.863091349040474, "부산": 9.63060277819358, "전국": 9.86722503887237}, {"y": 2008, "rank": 10, "대구": 9.327105608161995, "부산": 10.20146289447528, "전국": 10.23261091303583}, {"y": 2009, "rank": 10, "대구": 9.73435012958971, "부산": 10.77526862600655, "전국": 10.58343409884989}, {"y": 2010, "rank": 10, "대구": 10.03648559766467, "부산": 11.26104638289643, "전국": 10.9002858637952}, {"y": 2011, "rank": 10, "대구": 10.37135594835979, "부산": 11.77266561211705, "전국": 11.23692215701714}, {"y": 2012, "rank": 11, "대구": 10.94137874334902, "부산": 12.4968489330459, "전국": 11.73751290328355}, {"y": 2013, "rank": 11, "대구": 11.56249550285659, "부산": 13.25012366642241, "전국": 12.22293151840416}, {"y": 2014, "rank": 11, "대구": 12.17428238646208, "부산": 13.98294766637845, "전국": 12.70382183449646}, {"y": 2015, "rank": 10, "대구": 12.70674150032016, "부산": 14.64606319638384, "전국": 13.14804587631225}, {"y": 2016, "rank": 10, "대구": 13.23781261609212, "부산": 15.32255413632415, "전국": 13.53223222372794}, {"y": 2017, "rank": 10, "대구": 14.03743731393151, "부산": 16.29454168999321, "전국": 14.20686143665994}, {"y": 2018, "rank": 9, "대구": 14.74281299342058, "부산": 17.14278823508559, "전국": 14.76170125148817}, {"y": 2019, "rank": 9, "대구": 15.5566930855268, "부산": 18.16496433196508, "전국": 15.48107332438172}, {"y": 2020, "rank": 9, "대구": 16.56065757339934, "부산": 19.39037354957891, "전국": 16.39250849856846}, {"y": 2021, "rank": 9, "대구": 17.48377219532726, "부산": 20.35246748130063, "전국": 17.14027331652827}, {"y": 2022, "rank": 9, "대구": 18.4329508383287, "부산": 21.4723438217717, "전국": 18.01606398626662}, {"y": 2023, "rank": 9, "대구": 19.63561491561963, "부산": 22.62730304169417, "전국": 18.95830224488186}, {"y": 2024, "rank": 9, "대구": 20.86858809060136, "부산": 23.89568597054183, "전국": 20.02604163158325}, {"y": 2025, "rank": 9, "대구": 22.07386044898667, "부산": 25.26021100691016, "전국": 21.20770357196334}], "tSolo": [{"y": 2015, "rank": 10, "대구": 6.216613823169577, "부산": 7.264840182648403, "전국": 6.400330071168325}, {"y": 2016, "rank": 9, "대구": 6.667785195452219, "부산": 7.653570604908605, "전국": 6.683567317454797}, {"y": 2017, "rank": 9, "대구": 7.069923947554402, "부산": 8.076706972307315, "전국": 6.968439110241373}, {"y": 2018, "rank": 9, "대구": 7.452512542871347, "부산": 8.550037840787088, "전국": 7.230464020860107}, {"y": 2019, "rank": 9, "대구": 7.8541636555099, "부산": 9.058263073426142, "전국": 7.534939951397981}, {"y": 2020, "rank": 9, "대구": 8.465981481331202, "부산": 9.676399980925769, "전국": 7.935843713608111}, {"y": 2021, "rank": 9, "대구": 9.12720257440323, "부산": 10.35012033967576, "전국": 8.5061293203154}, {"y": 2022, "rank": 9, "대구": 9.803489000172135, "부산": 11.09312244228412, "전국": 9.063381475478433}, {"y": 2023, "rank": 9, "대구": 10.55110245654922, "부산": 11.9351424093479, "전국": 9.686457189315638}, {"y": 2024, "rank": 9, "대구": 11.25646599835781, "부산": 12.72819507100007, "전국": 10.26627785186956}, {"y": 2025, "rank": 9, "대구": 11.98728366549768, "부산": 13.52032271193258, "전국": 10.91769957327588}], "tKod": [{"y": 2017, "rank": 16, "대구": 3.5, "부산": 6.4, "전국": 4.7}, {"y": 2018, "rank": 13, "대구": 4.8, "부산": 8.5, "전국": 5.9}, {"y": 2019, "rank": 14, "대구": 4.3, "부산": 7.5, "전국": 5.7}, {"y": 2020, "rank": 12, "대구": 5.2, "부산": 9.4, "전국": 6.4}, {"y": 2021, "rank": 15, "대구": 5.2, "부산": 9.8, "전국": 6.6}, {"y": 2022, "rank": 12, "대구": 6.176780298270797, "부산": 9.554489525024323, "전국": 6.918869672484933}, {"y": 2023, "rank": 5, "대구": 7.705392932933607, "부산": 8.714499043834234, "전국": 7.13293040946703}, {"y": 2024, "rank": 2, "대구": 9.688491721839595, "부산": 11.23493004036616, "전국": 7.661485577282688}], "tSui": [{"y": 2015, "rank": 10, "대구": 57.7, "부산": 50.7, "전국": null}, {"y": 2016, "rank": 10, "대구": 53, "부산": 46.1, "전국": null}, {"y": 2017, "rank": 14, "대구": 40.4, "부산": 44, "전국": null}, {"y": 2018, "rank": 12, "대구": 45.3, "부산": 45.6, "전국": null}, {"y": 2019, "rank": 10, "대구": 45.2, "부산": 47.6, "전국": null}, {"y": 2020, "rank": 9, "대구": 41, "부산": 40.9, "전국": null}, {"y": 2021, "rank": 7, "대구": 42.9, "부산": 40.9, "전국": null}, {"y": 2022, "rank": 6, "대구": 42.6, "부산": 39.5, "전국": null}, {"y": 2023, "rank": 16, "대구": 36.7, "부산": 38.9, "전국": null}, {"y": 2024, "rank": 17, "대구": 33, "부산": 37.5, "전국": null}, {"y": 2025, "rank": 10, "대구": 34.2, "부산": 35, "전국": null}], "tSvc": [{"y": 2015, "rank": 1, "대구": 6341, "부산": 2143, "전국": null}, {"y": 2016, "rank": 1, "대구": 6437, "부산": 3579, "전국": null}, {"y": 2017, "rank": 2, "대구": 3733, "부산": 3632, "전국": null}, {"y": 2018, "rank": 1, "대구": 5787, "부산": 3876, "전국": null}, {"y": 2019, "rank": 1, "대구": 4247, "부산": 3975, "전국": null}, {"y": 2020, "rank": 1, "대구": 6017, "부산": 3199, "전국": null}, {"y": 2021, "rank": 2, "대구": 6774, "부산": 3086, "전국": null}, {"y": 2022, "rank": 2, "대구": 7369, "부산": 3266, "전국": null}, {"y": 2023, "rank": null, "대구": null, "부산": 1991, "전국": null}, {"y": 2024, "rank": 6, "대구": 2109, "부산": 3208, "전국": null}, {"y": 2025, "rank": 4, "대구": 3857, "부산": 3461, "전국": null}], "gu": [{"n": "군위군", "v": 22.7, "c": 2471, "r": 1}, {"n": "서구", "v": 16.4, "c": 12732, "r": 8}, {"n": "남구", "v": 15.8, "c": 11123, "r": 10}, {"n": "동구", "v": 13.9, "c": 21457, "r": 16}, {"n": "달서구", "v": 11.4, "c": 26260, "r": 34}, {"n": "수성구", "v": 10.8, "c": 18154, "r": 38}, {"n": "북구", "v": 10.6, "c": 19779, "r": 39}, {"n": "중구", "v": 9.5, "c": 4491, "r": 50}, {"n": "달성군", "v": 9.1, "c": 9662, "r": 53}]};
+const M=['서울','부산','대구','인천','광주','대전','울산','세종'];
+const $=s=>document.querySelector(s), el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const fx=(v,d)=>v==null?'-':v.toLocaleString('ko-KR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const rank=(o,names)=>{const a=names.filter(n=>o[n]!=null);return [1+a.filter(n=>o[n]>o['대구']).length,a.length]};
+const ALL=D.regions;
+const tip=$('#tip');
+function showTip(e,head,rows){tip.replaceChildren(el('em','',head));rows.forEach(r=>{const d=el('div');if(r.c)d.style.setProperty('--c',r.c);d.append(el('b','',r.v),el('em','',r.n));tip.append(d)});tip.style.display='block';const w=tip.offsetWidth,h=tip.offsetHeight;tip.style.left=Math.max(6,Math.min(innerWidth-w-8,e.clientX+14))+'px';tip.style.top=Math.max(6,e.clientY-h-12)+'px'}
+const hide=()=>tip.style.display='none';
+
+const IND=[
+ {k:'old',t:'65세 이상 비율',s:'2025년 말, 100명 중 몇 명',u:'%',d:2,sub:n=>fx(D.oldN[n],0)+'명'},
+ {k:'solo',t:'혼자 사는 노인 가구 비율',s:'2025년, 가구 100곳 중 몇 곳',u:'%',d:2,sub:n=>fx(D.soloN[n],0)+'가구'},
+ {k:'kod',t:'고독사',s:'2024년, 인구 10만 명당, 모든 나이',u:'명',d:2,sub:n=>'사망자 '+fx(D.kodN[n],0)+'명'},
+ {k:'svc',t:'재가노인지원서비스 이용자',s:'2025년 말, 노인 1,000명당',u:'명',d:2,sub:n=>'시설 '+fx(D.svcF[n],0)+'곳, 이용자 '+fx(D.svcN[n],0)+'명'}];
+[0,1,2].forEach(i=>{const I=IND[i],o=D[I.k],[rm]=rank(o,M),[ra]=rank(o,ALL);const c=el('div','card tile');c.append(el('div','l',I.t));const v=el('div','v',fx(o['대구'],2));v.append(el('small','',I.u));c.append(v);
+ const r=el('div','r');r.append('특별·광역시 8곳 중 ',el('b','',rm+'위'),el('br'),'17개 시도 중 ',el('b','',ra+'위'));c.append(r,el('div','n',I.s),el('div','n','전국 '+fx(o['전국'],2)+I.u));$('#tiles').append(c)});
+
+function bars(mode){const box=$('#bars');box.replaceChildren();IND.forEach(I=>{const o=D[I.k],names=mode==='all'?ALL:M,s=[...names].sort((a,b)=>o[b]-o[a]),max=o[s[0]];
+ const c=el('div','card');c.append(el('h3','',I.t),el('p','sub',I.s));
+ s.forEach(n=>{const r=el('div','bar'+(n==='대구'?' d':'')),rk=1+names.filter(x=>o[x]>o[n]).length;const t=el('div','t'),i=el('i');i.style.width='calc((100% - 62px) * '+o[n]/max+')';t.append(i,el('b','',fx(o[n],I.d)));r.append(el('span','k',rk),el('span','',n),t);
+  r.onpointermove=e=>showTip(e,n+' · '+rk+'위',[{v:fx(o[n],I.d)+I.u,n:I.sub(n)}]);r.onpointerleave=hide;c.append(r)});
+ c.append(el('p','cap','전국 '+fx(o['전국'],2)+I.u));box.append(c)})}
+bars('all');
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));bars(b.dataset.m)});
+
+const NS='http://www.w3.org/2000/svg',sv=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e};
+const SER=[['전국','var(--nt)'],['부산','var(--bs)'],['대구','var(--dg)']];
+function line(t,s,data,u,d,max,ticks,xt,cap){const W=460,H=250,L=34,R=52,T=14,B=28,ys=data.map(r=>r.y),x0=ys[0],x1=ys[ys.length-1],X=y=>L+(y-x0)/(x1-x0)*(W-L-R),Y=v=>T+(1-v/max)*(H-T-B);
+ const c=el('div','card');c.append(el('h3','',t),el('p','sub',s));const lg=el('div','leg');[...SER].reverse().forEach(([n,k])=>{const q=el('span','',n);q.style.setProperty('--c',k);lg.append(q)});c.append(lg);
+ const g=sv('svg',{viewBox:`0 0 ${W} ${H}`,tabindex:0,role:'img','aria-label':t+' 연도별 그래프. 값은 아래 표에도 있어요.'});
+ ticks.forEach(v=>{g.append(sv('line',{x1:L,x2:W-R,y1:Y(v),y2:Y(v),stroke:'var(--line)'}));const q=sv('text',{x:L-6,y:Y(v)+4,'text-anchor':'end'});q.textContent=v;g.append(q)});
+ xt.forEach(y=>{const q=sv('text',{x:X(y),y:H-8,'text-anchor':'middle'});q.textContent=y;g.append(q)});
+ const cr=sv('line',{y1:T,y2:H-B,stroke:'var(--nt)',visibility:'hidden'});g.append(cr);
+ SER.forEach(([n,k])=>{const p=data.filter(r=>r[n]!=null);g.append(sv('path',{d:p.map((r,i)=>(i?'L':'M')+X(r.y)+','+Y(r[n])).join(''),fill:'none',stroke:k,'stroke-width':n==='대구'?2.5:2,'stroke-linejoin':'round','stroke-linecap':'round'}));const z=p[p.length-1];g.append(sv('circle',{cx:X(z.y),cy:Y(z[n]),r:4.5,fill:k,stroke:'var(--card)','stroke-width':2}));if(n==='대구'){const q=sv('text',{x:X(z.y)+9,y:Y(z[n])+5,class:'e'});q.textContent=fx(z[n],d);g.append(q)}});
+ let cur=data.length-1;const at=(i,e)=>{cur=i;const r=data[i];cr.setAttribute('x1',X(r.y));cr.setAttribute('x2',X(r.y));cr.setAttribute('visibility','visible');showTip(e,r.y+'년'+(r.rank?' · 대구 '+r.rank+'위':''),[...SER].reverse().map(([n,k])=>({v:fx(r[n],d)+u,n,c:k})))};
+ const off=()=>{hide();cr.setAttribute('visibility','hidden')};
+ g.onpointermove=e=>{const b=g.getBoundingClientRect(),px=(e.clientX-b.left)/b.width*W;let i=0;data.forEach((r,j)=>{if(Math.abs(X(r.y)-px)<Math.abs(X(data[i].y)-px))i=j});at(i,e)};g.onpointerleave=off;g.onblur=off;
+ g.onkeydown=e=>{const s={ArrowLeft:-1,ArrowRight:1}[e.key];if(!s)return;e.preventDefault();const i=Math.max(0,Math.min(data.length-1,cur+s)),b=g.getBoundingClientRect();at(i,{clientX:b.left+X(data[i].y)/W*b.width,clientY:b.top+60})};
+ c.append(g);if(cap)c.append(el('p','cap',cap));$('#lines').append(c)}
+line('65세 이상 비율','%, 2000~2025년',D.tOld,'%',2,30,[0,10,20,30],[2000,2005,2010,2015,2020,2025],'대구는 2000년 5.90%에서 2025년 22.07%가 됐어요.');
+line('혼자 사는 노인 가구 비율','%, 2015~2025년',D.tSolo,'%',2,15,[0,5,10,15],[2015,2017,2019,2021,2023,2025],'대구는 10년 동안 5.77%p 올랐어요. 17개 시도 중 세 번째로 큰 폭이에요.');
+line('고독사','인구 10만 명당 명, 2017~2024년, 모든 나이',D.tKod,'명',2,12,[0,4,8,12],[2017,2018,2019,2020,2021,2022,2023,2024],'2021년까지는 발표값, 2022년부터는 직접 계산한 값이에요.');
+
+(()=>{const G=el('div','card');G.id='gu';G.append(el('h3','','대구 구·군별 혼자 사는 노인 가구 비율'),el('p','sub','2025년, 가구 100곳 중 몇 곳'));$('#lines').append(G);const max=D.gu[0].v;D.gu.forEach(g=>{const r=el('div','bar');r.style.gridTemplateColumns='64px 1fr 0';const t=el('div','t'),i=el('i');i.style.cssText='width:calc((100% - 130px) * '+g.v/max+');background:var(--dg)';t.append(i,el('b','',g.v.toFixed(1)+'%'));r.append(el('span','',g.n),t);r.onpointermove=e=>showTip(e,g.n,[{v:g.v.toFixed(1)+'%',n:fx(g.c,0)+'가구 · 특별·광역시 구·군 75곳 중 '+g.r+'위'}]);r.onpointerleave=hide;$('#gu').append(r)});$('#gu').append(el('p','cap','군위군은 특별·광역시 구·군 75곳 가운데 1위, 서구는 8위, 남구는 10위예요. 가구 수로는 달서구가 26,260가구로 가장 많아요.'))})();
+
+function table(id,head,rows){const t=$(id),h=el('tr');head.forEach(x=>h.append(el('th','',x)));const th=el('thead');th.append(h);const b=el('tbody');rows.forEach(r=>{const tr=el('tr',r.d?'d':'');r.c.forEach(x=>{const td=el('td');if(Array.isArray(x)){td.append(x[0]+' ',el('em','','('+x[1]+'위)'))}else td.textContent=x;tr.append(td)});b.append(tr)});t.append(th,b)}
+const pr=(r,d,u='')=>r?(r.rank?[fx(r['대구'],d)+u,r.rank]:fx(r['대구'],d)+u):'-',by=(a,y)=>a.find(r=>r.y===y);
+const Y=[];for(let y=2025;y>=2015;y--)Y.push(y);
+table('#ty',['연도','65세 이상 비율','혼자 사는 노인 가구','고독사 (10만 명당)','노인 자살률 (10만 명당)','재가노인지원 이용자'],Y.map(y=>({c:[y,pr(by(D.tOld,y),2,'%'),pr(by(D.tSolo,y),2,'%'),pr(by(D.tKod,y),y<2022?1:2,'명'),pr(by(D.tSui,y),1,'명'),y===2023?'자료 빠짐':pr(by(D.tSvc,y),0,'명')]})));
+table('#ts',['지역','65세 이상 비율','65세 이상 인구','혼자 사는 노인 가구 비율','혼자 사는 노인 가구','고독사 (10만 명당)','고독사 사망자','노인 자살률 (10만 명당)','재가노인지원 시설','재가노인지원 이용자'],['전국',...ALL].map(n=>({d:n==='대구',c:[n,fx(D.old[n],2)+'%',fx(D.oldN[n],0)+'명',fx(D.solo[n],2)+'%',fx(D.soloN[n],0),fx(D.kod[n],2)+'명',fx(D.kodN[n],0)+'명',n==='전국'?'-':fx(D.sui[n],1)+'명',fx(D.svcF[n],0)+'곳',fx(D.svcN[n],0)+'명']})));
+</script></body></html>
