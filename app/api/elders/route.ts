@@ -40,6 +40,9 @@ async function plansOf(ids: string[]): Promise<Map<string, WeekPlan>> {
     [JSON.stringify(ids), WEEK_PLAN.대분류, WEEK_PLAN.중분류, WEEK_PLAN.주기, WEEK_PLAN.방문, WEEK_PLAN.전화]));
 }
 
+/** 방문인지 전화인지 (이번 주 계획 숫자를 세는 데 써요 · 없으면 칸을 빼요) */
+const isWay = (v: unknown): v is "방문" | "전화" => v === "방문" || v === "전화";
+
 export async function GET() {
   await connection(); // 열 때마다 새로 읽어요 (try 밖에 둬야 빌드 때 오류로 잡히지 않아요)
   try {
@@ -63,9 +66,9 @@ export async function GET() {
           records: [
             ...history.map((h) => {
               const 양 = (h.태그 as { 식사량?: Record<string, { 값?: string }> } | undefined)?.식사량?.양?.값;
-              return { day: h.방문일, meal: MEALS.includes(양 as Meal) ? (양 as Meal) : null, text: h.메모 };
+              return { day: h.방문일, meal: MEALS.includes(양 as Meal) ? (양 as Meal) : null, text: h.메모, ...(isWay(h.방식) && { way: h.방식 }) };
             }),
-            ...(missed.get(e.사례번호) ?? []).map((m) => ({ day: m.day, meal: null, text: `(못 만남 · ${m.way ?? "기록"}) ${m.safe}` })),
+            ...(missed.get(e.사례번호) ?? []).map((m) => ({ day: m.day, meal: null, text: `(못 만남 · ${m.way ?? "기록"}) ${m.safe}`, ...(isWay(m.way) && { way: m.way }) })),
           ].sort((a, b) => a.day.localeCompare(b.day)).slice(-8).map(({ day, ...r }) => ({ date: md(day), ...r })), // 같은 날이면 메모 기록 다음에 못 만난 기록
           lastNote: "",
           cause: null,
