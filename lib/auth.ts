@@ -1,6 +1,6 @@
 // 시연용 로그인 (1안, 12/15 재훈 결정) — 서버(proxy.ts, /api/login)에서만 써요.
 // 비밀번호와 쿠키 서명 값은 환경 변수(LOGIN_PASSWORD, LOGIN_SECRET)로만 받아요. 공개 저장소라 코드에 쓰지 않아요.
-// 둘 다 비어 있으면 로그인 없이 지금처럼 바로 열려요 (받아서 바로 실행).
+// 둘 다 비어 있으면 비밀번호 없이 시연 화면을 둘러볼 수 있어요.
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 
 type Env = Record<string, string | undefined>;
@@ -61,7 +61,7 @@ const under = (path: string, base: string) => path === base || path.startsWith(`
 
 /** 주소 하나를 들여보낼지 정해요. who: 쿠키로 확인한 계정 (없으면 null) */
 export function decide(path: string, mode: "off" | "on" | "half", who: Account | null): Decision {
-  if (mode === "off") return under(path, "/login") ? { kind: "redirect", to: "/" } : { kind: "pass" };
+  if (mode === "off") return { kind: "pass" };
   if (mode === "half") return { kind: "deny", status: 503, message: "로그인 설정이 반만 되어 있어요. LOGIN_PASSWORD 와 LOGIN_SECRET 을 둘 다 넣거나 둘 다 비워 주세요." };
   if (OPEN.some((p) => under(path, p))) return { kind: "pass" }; // 로그인한 사람도 다른 계정으로 다시 들어갈 수 있게 열어 둬요
   if (!who) return under(path, "/api") ? { kind: "deny", status: 401, message: "로그인이 필요해요." } : { kind: "redirect", to: "/login" };

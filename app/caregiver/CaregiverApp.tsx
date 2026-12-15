@@ -326,9 +326,11 @@ export default function CaregiverApp() {
               <b>오늘도 어르신 곁에서,<br />기록은 AI가 도와요</b>
               <span>담당 어르신 {elders.length}명</span>
             </div>
-            <div className="hm-faces" aria-hidden="true">
-              {elders.slice(0, 3).map((x) => <Image key={x.id} src={avatarOf(x.id)} alt="" width={52} height={52} unoptimized />)}
-            </div>
+            {/* AI봇 (혜림 12/15): 움직임 줄이기를 켠 기기에서는 멈춘 그림이 나와요 */}
+            <picture className="hm-bot">
+              <source srcSet="/ai-bot-still.webp" media="(prefers-reduced-motion: reduce)" />
+              <img src="/ai-bot.webp" alt="" width={148} height={148} />
+            </picture>
           </section>
           <div className="hm-h">무엇을 할까요?</div>
           <div className="hm-grid">

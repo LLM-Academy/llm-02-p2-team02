@@ -403,14 +403,22 @@ export function seedDashboard(): Dashboard {
   }
   return db;
 }
+// 브라우저 저장이 막혀도 이 탭에서 바꾼 내용은 다음 조작에 이어 써요.
+let unsavedDashboard: string | null = null;
 export function loadDB(): Dashboard {
   if (typeof window === "undefined") return seedDashboard();
   // 12/11 소식 칸·연락 안 됨을 더하기 전에 저장된 값이면 처음 값으로 바꿔요 (시연 데이터라 괜찮아요)
-  try { const raw = localStorage.getItem(KEY); if (raw) { const d = JSON.parse(raw) as Dashboard; if (d.news && d.noContact && d.log) return d; } } catch { /* 깨진 값이면 처음 값으로 */ }
+  try { const raw = unsavedDashboard ?? localStorage.getItem(KEY); if (raw) { const d = JSON.parse(raw) as Dashboard; if (d.news && d.noContact && d.log) return d; } } catch { /* 깨진 값이면 처음 값으로 */ }
   const db = seedDashboard(); saveDB(db); return db;
 }
 export function saveDB(db: Dashboard) {
-  try { localStorage.setItem(KEY, JSON.stringify(db)); } catch { /* 저장 공간이 없으면 이번 화면에서만 */ }
+  const raw = JSON.stringify(db);
+  try {
+    localStorage.setItem(KEY, raw);
+    unsavedDashboard = null;
+  } catch {
+    unsavedDashboard = raw;
+  }
 }
 export const STORAGE_KEY = KEY;
 

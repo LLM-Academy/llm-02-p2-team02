@@ -865,7 +865,7 @@ table.f td:first-child .ai{margin:4px 0 0;display:inline-block}
 .modal.reg select { width: 100%; min-height: 40px; border: 1px solid var(--line-strong); border-radius: 10px; padding: 0 10px; font: inherit; }
 .modal.reg .m-foot .btn.pri:disabled { opacity: .5; cursor: default; }
 
-/* 서비스 이름 "연심": 보라 사이드바 위에서는 흰 글씨 */
+/* 서비스 이름: 보라 사이드바 위에서는 흰 글씨 */
 .side .svc-name { color: #fff; font-size: 21px; letter-spacing: .08em; }
 
 /* ===== B 요구사항 버전 2 (12/11 채은) ===== */
@@ -1776,3 +1776,111 @@ mark.tn-bad { background: #FAECE7; color: #712B13; border-radius: 3px; padding: 
 .tt-full:focus-visible, .tt-more:focus-visible, .tt-weeks:focus-visible, button.tt-st:focus-visible { outline: 2px solid var(--brand-600); outline-offset: 2px; border-radius: 6px; }
 .tt { container: tt / inline-size; } .tt-todo b, .tt-todo small, .tt-said { word-break: keep-all; overflow-wrap: anywhere; }
 @container tt (max-width: 800px) { .tt-todo li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; } .tt-todo li > i { grid-column: 1 / -1; justify-self: start; } } /* 오른쪽 칸이 열려 좁을 때: 이름표를 위로 */
+
+/* 전담복지사 배경과 왼쪽 메뉴 (혜림 12/15 · 참고 사진 느낌: 배경에 녹아든 메뉴, 꽉 찬 보라 선택 버튼) */
+.dash {
+  background:
+    radial-gradient(ellipse 38% 46% at 0% 30%, #f6e6f6, transparent 100%),
+    radial-gradient(ellipse 34% 52% at 4% 84%, color-mix(in srgb, var(--brand-100) 80%, transparent), transparent 100%),
+    radial-gradient(ellipse at 74% 100%, color-mix(in srgb, var(--brand-100) 72%, transparent), transparent 55%),
+    var(--bg);
+}
+.dash .wb > .det {
+  background: radial-gradient(ellipse at 76% 120%, color-mix(in srgb, var(--brand-50) 72%, var(--surface)), transparent 66%), var(--surface);
+}
+
+.dash .side { background: transparent; border: 0; }
+.dash .side .svc-name { letter-spacing: 0; }
+.dash .side-nm { display: flex; align-items: center; gap: 8px; }
+.side-lab, .side-bot { display: none; }
+
+/* 메뉴 한 줄: 두 톤 아이콘 + 글자 */
+.dash .side-nav :is(button, a) { color: var(--sub); font-weight: 600; white-space: nowrap; }
+.dash .side-nav :is(button, a):hover { background: color-mix(in srgb, var(--brand-500) 8%, transparent); color: var(--ink); }
+.dash .side-nav :is(button, a) > svg { flex: none; width: 20px; height: 20px; fill: color-mix(in srgb, currentColor 22%, transparent); }
+.dash .side-nav [data-menu="em"]:not(.on) > svg { color: var(--attn-600); }
+.dash .side-nav .nav-n { flex: none; }
+
+/* 고른 메뉴: 꽉 찬 보라 + 화살표 */
+.dash .side-nav .on, .dash .side-nav .on:hover { background: var(--brand-500); color: #fff; font-weight: 700; box-shadow: 0 8px 18px -8px color-mix(in srgb, var(--brand-500) 70%, transparent); }
+.dash .side-nav .on > svg { fill: rgba(255, 255, 255, .32); }
+.dash .side-nav .on > .nav-go { margin-left: auto; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.dash .side-nav .on .nav-n:not(.hot) { background: #fff; color: var(--brand-700); }
+.dash .side-nav .on .nav-n.hot { background: #fff; color: var(--attn-600); }
+.dash .side-nav :is(button, a):focus-visible { outline: 2px solid var(--brand-600); outline-offset: 2px; }
+
+@media (min-width: 1101px) {
+  .dash { grid-template-columns: 228px minmax(0, 1fr); } /* 메뉴 글씨 크기에 맞춘 칸 너비 */
+  .dash .side { padding: 22px 12px 14px 16px; }
+  .dash .side-brand { flex-direction: row; align-items: center; gap: 12px; padding: 0 4px 20px; }
+  .dash .side-brand .mark { width: 48px; height: 48px; border-radius: 15px; flex: none; }
+  .dash .side .svc-name { font-size: 27px; line-height: 1.15; }
+  .dash .side-nm { flex-direction: column; align-items: flex-start; gap: 1px; }
+  .dash .side-role { margin: 0; padding: 0; background: none; color: var(--brand-700); font-size: 16px; }
+  .dash .side-nav { gap: 2px; }
+  .dash .side-nav :is(button, a) { gap: 11px; min-height: 44px; padding-inline: 12px; font-size: 17.4px; letter-spacing: -.02em; border-radius: 13px; } /* 21.75px에서 20% 줄임 */
+  .dash .side-nav :is(button, a):not(.on) { color: var(--ink); }
+  .dash .side-nav :is(button, a) > svg { width: 21px; height: 21px; }
+  .dash .side-nav .on > .nav-go { width: 19px; height: 19px; }
+  .dash .side-nav .nav-n { min-width: 24px; height: 24px; border-radius: 12px; font-size: 13.5px; }
+  .dash .side hr { display: none; }
+  .side-lab { display: block; margin: 24px 12px 5px; font-size: 13px; font-weight: 700; color: var(--sub); }
+  .side-lab:first-of-type { margin-top: 14px; padding-top: 18px; position: relative; }
+  .side-lab:first-of-type::before { content: ""; position: absolute; inset: 0 -8px auto; border-top: 1px solid color-mix(in srgb, var(--brand-500) 16%, transparent); }
+  .dash .side-nav + hr + .side-nav { margin-top: 26px; }
+  /* 아래 카드: AI봇 캐릭터가 카드 위에 걸터앉아요 */
+  .dash .side-note { position: relative; background: var(--surface); border: 0; border-radius: 18px; padding: 12px 8px 10px; box-shadow: 0 0 0 1px var(--line), 0 12px 24px -14px rgba(58, 28, 130, .38), 0 1px 3px rgba(58, 28, 130, .08); }
+  .dash .side-note > b { text-align: center; }
+  .dash .side-note button { padding-inline: 4px; white-space: nowrap; letter-spacing: -.02em; }
+  .dash .side-note .sim { color: var(--brand-700); border-color: var(--brand-100); background: var(--brand-50); }
+}
+/* 창이 낮으면 그림은 숨기고 메뉴와 버튼을 먼저 보여 줘요 */
+@media (min-width: 1101px) and (min-height: 760px) {
+  .side-bot { display: block; position: relative; z-index: 1; width: 128px; margin: 0 auto -34px; filter: drop-shadow(0 8px 10px rgba(58, 28, 130, .3)); pointer-events: none; }
+  .side-bot img { display: block; width: 100%; height: auto; }
+  .dash .side-note { padding-top: 38px; }
+}
+
+/* 상단바 (혜림 12/15 · 참고 사진 느낌): 상자 없는 한 줄, 칸 사이는 세로선, 아래는 얇은 선 */
+.finder { display: flex; align-items: center; }
+.find-ic { position: absolute; left: 14px; width: 18px; height: 18px; fill: none; stroke: var(--sub); stroke-width: 2; stroke-linecap: round; pointer-events: none; }
+.finder input { padding-left: 40px; }
+.finder kbd { display: none; }
+@media (min-width: 1101px) {
+  .dmain > .dtop { flex-wrap: nowrap; align-items: center; gap: 0; margin: -16px -20px 3px; padding: 0 20px; min-height: 76px; border-bottom: 1px solid color-mix(in srgb, var(--brand-500) 14%, transparent);
+    background: linear-gradient(90deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, .78) 30%, rgba(248, 232, 246, .7) 52%, rgba(255, 255, 255, .78) 74%, rgba(255, 255, 255, .5)); }
+  .dmain > .dtop .dt-line { flex: none; flex-direction: column; flex-wrap: nowrap; align-items: flex-start; gap: 0; padding-right: 22px; }
+  .dmain > .dtop .dt-line .muted { font-size: 14px; line-height: 1.3; }
+  .dtop .dt-date { font-size: 24px; line-height: 1.2; white-space: nowrap; }
+  .dmain > .dtop .finder { flex: 1 1 auto; min-width: 200px; padding: 0 22px; border-left: 1px solid var(--line-strong); }
+  .dmain > .dtop .finder input { width: 100%; height: 44px; padding: 0 70px 0 44px; border-color: transparent; background: color-mix(in srgb, var(--ink) 5%, var(--surface)); font-size: 15px; text-overflow: ellipsis; }
+  .dmain > .dtop .finder input::placeholder { color: var(--sub); }
+  .dmain > .dtop .finder input:focus { background: var(--surface); }
+  .dmain > .dtop .find-ic { left: 38px; }
+  .dmain > .dtop .find-list { top: 50px; left: 22px; }
+  .dmain > .dtop .finder kbd { display: block; position: absolute; right: 34px; padding: 3px 8px; border-radius: 7px; background: var(--surface); color: var(--sub); font: inherit; font-size: 12.5px; font-weight: 600; pointer-events: none; }
+  .dmain > .dtop .brf-t { flex: none; gap: 0; margin: 0; }
+  .dmain > .dtop .brf-t button { min-height: 44px; padding: 2px 18px; gap: 10px; border: 0; border-left: 1px solid var(--line-strong); border-radius: 0; background: none; }
+  .dmain > .dtop .brf-t button:last-child { padding-right: 0; }
+  .dmain > .dtop .brf-t button:hover > span { color: var(--brand-600); text-decoration: underline; text-underline-offset: 4px; }
+  .dmain > .dtop .brf-t button:focus-visible { outline: 2px solid var(--brand-600); outline-offset: 2px; border-radius: 8px; }
+  .dmain > .dtop .brf-t .late > span { color: var(--attn-600); }
+  .dmain > .dtop .brf-t .prog > u { left: 18px; right: 18px; bottom: 0; }
+  .dmain > .dtop .brf-t .prog { padding-bottom: 8px; }
+}
+.find-list button > .badge { flex: none; } /* 표시가 늘어나 설명 글을 가리던 것 */
+
+/* 왼쪽 메뉴와 오른쪽 화면 구분 (혜림 12/15 · 참고 사진 느낌): 메뉴는 옅은 분홍·보라, 화면은 거의 흰색, 사이에 세로선 */
+.dash .side-brand .mark { background: none; }
+@media (min-width: 1101px) {
+  .dash { background: #FCFBFE; }
+  .dash .side {
+    border-right: 1px solid color-mix(in srgb, var(--brand-500) 20%, var(--surface));
+    background:
+      linear-gradient(180deg, transparent 46%, rgba(255, 255, 255, .72) 66%, #fff 82%), /* 아래는 흰색으로 이어져서 AI봇이 또렷해요 */
+      radial-gradient(ellipse 120% 34% at 0% 26%, #f8e3f4, transparent 100%),
+      radial-gradient(ellipse 130% 34% at 40% 52%, var(--brand-100), transparent 100%),
+      #F6F2FC;
+  }
+  .dmain > .dtop { border-bottom-color: color-mix(in srgb, var(--brand-500) 20%, var(--surface)); }
+}

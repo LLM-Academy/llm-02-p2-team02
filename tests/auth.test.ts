@@ -31,10 +31,10 @@ test("쿠키: 서명이 맞고 기한 안이면 계정, 고치거나 지나면 n
   assert.equal(readToken("", SECRET, NOW), null);
 });
 
-test("off: 다 열리고, /login 은 처음 화면으로", () => {
+test("off: 비밀번호 없이 시연 로그인과 업무 화면이 열려요", () => {
   assert.deepEqual(decide("/", "off", null), { kind: "pass" });
   assert.deepEqual(decide("/api/elders", "off", null), { kind: "pass" });
-  assert.deepEqual(decide("/login", "off", null), { kind: "redirect", to: "/" });
+  assert.deepEqual(decide("/login", "off", null), { kind: "pass" });
 });
 
 test("half: 모두 막아요", () => {

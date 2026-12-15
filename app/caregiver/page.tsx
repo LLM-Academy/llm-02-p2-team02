@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { SERVICE } from "@/lib/brand";
 import AppHeader from "@/components/AppHeader";
 import CaregiverApp from "./CaregiverApp";
+import Greeting from "./Greeting";
 
 export const metadata: Metadata = { title: `생활지원사 · ${SERVICE.name}` };
 
@@ -20,6 +21,7 @@ export default function CaregiverPage() {
               <CaregiverApp />
             </main>
           </div>
+          <Greeting />
         </div>
       </div>
     </div>

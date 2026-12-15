@@ -105,11 +105,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .brand { display: flex; align-items: center; gap: 10px; }
 .mark {
   width: 30px; height: 30px; border-radius: 9px; flex: none;
-  background: linear-gradient(135deg, var(--brand-500), #4F86FF);
-  display: grid; place-items: center;
+  display: block; object-fit: cover;
   box-shadow: 0 2px 6px rgba(107,63,196,.3);
 }
-/* 서비스 이름 "연심" (임시 · lib/brand.ts) */
+/* 서비스 이름 (lib/brand.ts) */
 .svc-name { font-weight: 800; font-size: 17px; letter-spacing: .04em; color: var(--ink); white-space: nowrap; }
 .name-slot { /* (이름 정하기 전 빈자리 · 지금은 안 써요) */
   border: 1.5px dashed var(--todo-600); background: var(--todo-50); color: var(--todo-600);

@@ -20,7 +20,7 @@ import { mockTryMemo } from "@/lib/mock";
 import type { AgentLog, Dashboard, Elder, Emergency, EmergencyStatus, FeedbackKind, LinkRec, TodayItem } from "@/lib/types";
 import { DEMO_ANSWERS, F7, INST, WIDE, planFor, usualPlace, type Inst, type LinkKind } from "@/lib/links";
 import {
-  IconCalendar, IconCheck, IconGrid, IconHome, IconInbox, IconPhone, IconPeople, IconReport, IconPin, IconReset, IconSend, IconWarn, IconWhy,
+  IconCalendar, IconCheck, IconGrid, IconHome, IconInbox, IconPeople, IconReport, IconPin, IconReset, IconSend, IconWarn, IconWhy,
 } from "@/components/icons";
 import Form13Drawer from "./Form13Drawer";
 import EmergencyRegister from "./EmergencyRegister";
@@ -61,6 +61,7 @@ function activityTarget(entry: AgentLog) {
 // 주간 요약은 이번에 만들지 않아요 (다른 화면과 겹쳐서 · 채은 12/14)
 // 채은 12/14: 한 화면에 너무 많이 모여 있어서 긴급·확인 요청·중지·사후관리를 따로 나눴어요 (옆 숫자 = 할 일)
 const NAV = [["today", "오늘의 목록", IconGrid], ["em", "긴급 상황", IconWarn], ["req", "확인 요청", IconSend], ["news", "중지·사후관리", IconInbox], ["cases", "사례 일정", IconCalendar], ["town", "전체 어르신", IconPeople], ["logs", "업무일지", IconReport]] as const;
+const NAV_GROUP: Partial<Record<Tab, string>> = { req: "돌봄 관리", town: "어르신 기록" }; // 이 메뉴 바로 위에 묶음 제목이 붙어요
 const scrollTo = (id: string) => setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }), 30);
 
 export default function SocialWorkerApp() {
@@ -115,6 +116,7 @@ export default function SocialWorkerApp() {
   const [ncOpen, setNcOpen] = useState<string | null>(null); // [간접 확인됨] 누구에게
   const [resumeOpen, setResumeOpen] = useState<{ id: string; text: string } | null>(null); // 입원 재개: 퇴원 후 상황
   const [reqTopic, setReqTopic] = useState("식사량");
+  const findRef = useRef<HTMLInputElement>(null);
   const [find, setFind] = useState(""); // 어르신 찾기 (12/14 · 목록에 없는 어르신 상세로 가는 길)
   const [ltc, setLtc] = useState<Record<string, boolean>>({}); // [장기요양 추천 보기]
   const [made, setMade] = useState<Record<string, "wait" | "done">>({}); // 9위 아래: 누를 때 추천 만들기
@@ -153,6 +155,12 @@ export default function SocialWorkerApp() {
     const fit = () => document.documentElement.style.setProperty("--fit", String(Math.min(1.6, Math.max(0.6, Math.min(innerWidth / 1600, innerHeight / 900)))));
     fit(); window.addEventListener("resize", fit);
     return () => { window.removeEventListener("resize", fit); document.documentElement.style.removeProperty("--fit"); };
+  }, []);
+  // Ctrl+K(맥은 ⌘K): 어르신 찾기 칸으로 바로 가요
+  useEffect(() => {
+    const onKey = (ev: KeyboardEvent) => { if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && !ev.shiftKey && ev.key.toLowerCase() === "k" && findRef.current) { ev.preventDefault(); findRef.current.focus(); findRef.current.select(); } };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, []);
   useEffect(() => {
     load();
@@ -193,23 +201,27 @@ export default function SocialWorkerApp() {
     <div className={`dash ${alarm ? "alarm" : ""}`}>
       <aside className="side">
         <Link href="/" className="side-brand" aria-label="처음 화면으로">
-          <span className="mark" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round"><path d="M5 10v4M9 7v10M13 9v6M17 6v12M21 11v2" /></svg>
-          </span>
-          <span className="svc-name" title={SERVICE_TIP}>{SERVICE.name}</span>
+          <Image className="mark" src={SERVICE.icon} alt="" width={48} height={48} unoptimized />
+          <span className="side-nm"><span className="svc-name" title={SERVICE_TIP}>{SERVICE.name}</span><span className="side-role">전담복지사</span></span>
         </Link>
-        <span className="side-role">전담복지사</span>
         <nav className="side-nav" aria-label="전담복지사 메뉴">
           {NAV.map(([k, n, Ic]) => (
-            <button key={k} className={tab === k ? "on" : ""} aria-current={tab === k ? "page" : undefined} onClick={() => { setTab(k); setBack(null); setCasePick(null); setCaseDraft(null); setRec(null); setBackRec(null); setLinkOf(null); }}><Ic />{n}{navCount[k] ? <span className={`nav-n ${k === "em" ? "hot" : ""}`}>{navCount[k]}</span> : null}</button>
+            <Fragment key={k}>
+            {NAV_GROUP[k] && <span className="side-lab">{NAV_GROUP[k]}</span>}
+            <button data-menu={k} className={tab === k ? "on" : ""} aria-current={tab === k ? "page" : undefined} onClick={() => { setTab(k); setBack(null); setCasePick(null); setCaseDraft(null); setRec(null); setBackRec(null); setLinkOf(null); }}><Ic />{n}{navCount[k] ? <span className={`nav-n ${k === "em" ? "hot" : ""}`}>{navCount[k]}</span> : tab === k ? <svg className="nav-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" /></svg> : null}</button>
+            </Fragment>
           ))}
         </nav>
         <hr />
         <nav className="side-nav" aria-label="다른 화면">
-          <Link href="/caregiver"><IconPhone />생활지원사 화면</Link>
           <Link href="/"><IconHome />처음 화면</Link>
         </nav>
         <div className="side-foot">
+          {/* AI봇 캐릭터 (혜림 12/15): 꾸밈이에요. 움직임 줄이기를 켠 컴퓨터에서는 멈춘 그림이 나와요 */}
+          <picture className="side-bot">
+            <source srcSet="/ai-bot-still.webp" media="(prefers-reduced-motion: reduce)" />
+            <img src="/ai-bot.webp" alt="" width={128} height={128} />
+          </picture>
           {DEMO ? (
             <div className="side-note">
               <b>시연용 가상 데이터</b>
@@ -228,7 +240,7 @@ export default function SocialWorkerApp() {
       <main className="dmain">
         <header className="dtop">
           <h1 className="sr-only">전담복지사 · {NAV.find(([k]) => k === tab)?.[1]}</h1>
-          <p className="dt-line"><b className="dt-date">{DEMO_TODAY.label}</b> <span className="muted">{DEMO ? "가상 날짜" : "오늘"}</span></p>
+          <p className="dt-line"><span className="muted">{DEMO ? "가상 날짜" : "오늘"}</span> <b className="dt-date">{DEMO_TODAY.label}</b></p>
           {db && finder()}
           {top}
         </header>
@@ -250,8 +262,10 @@ export default function SocialWorkerApp() {
     const go = (id: string) => { openRec(id); setFind(""); };
     return (
       <div className="finder" role="search">
-        <input value={find} onChange={(ev) => setFind(ev.target.value)} placeholder="어르신 찾기 · 이름, 번호(E-076), 동" aria-label="어르신 찾기"
+        <svg className="find-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg>
+        <input ref={findRef} value={find} onChange={(ev) => setFind(ev.target.value)} placeholder="어르신 찾기 · 이름, 번호(E-076), 동" aria-label="어르신 찾기"
           onKeyDown={(ev) => { if (ev.key === "Enter" && hits[0]) go(hits[0].id); if (ev.key === "Escape") setFind(""); }} />
+        <kbd aria-hidden="true">Ctrl K</kbd>
         {q && (
           <div className="find-list" role="listbox" aria-label="찾은 어르신">
             {hits.length ? hits.map((e) => (
@@ -901,11 +915,11 @@ export default function SocialWorkerApp() {
   const lateRows = openOf("late"), answered = Object.keys(db.answers ?? {});
   const todo = (
     <div className="brf-t" role="group" aria-label="오늘 챙길 것">
-      {/* 채은 12/15: 관리 어르신 · 오늘의 목록 확인(진행 막대)을 앞에, 이번 주·다음 주 일정은 사례 일정에 있어서 뺌 */}
-      <button onClick={() => go("town")}><span>관리 어르신</span><b>{db.elders.length}<i>명</i></b></button>
+      {/* 순서는 혜림 12/15: 오늘의 목록 확인(진행 막대) → 관리 어르신 → 기한 지난 일정 → 확인 요청에 온 답. 채은 12/15: 이번 주·다음 주 일정은 사례 일정에 있어서 뺌 */}
       <button className="prog" onClick={() => { go("today"); setListOpen(true); scrollTo("todaylist"); }} title="[확인함]·[이번 주 제외]를 누른 분 / 오늘의 목록 전체">
         <span>오늘의 목록 확인</span><b>{done.length}<i> / {inList.length}명</i></b>
         <u aria-hidden="true"><s style={{ width: `${inList.length ? Math.round((done.length / inList.length) * 100) : 0}%` }} /></u></button>
+      <button onClick={() => go("town")}><span>관리 어르신</span><b>{db.elders.length}<i>명</i></b></button>
       {waiting > 0 && <button className="late" onClick={() => { go("today"); scrollTo("todaylist"); }}><span>연락 안 되는 분</span><b>{waiting}<i>명</i></b></button>}
       <button className={lateRows.length ? "late" : "zero"} onClick={() => goCase("late")}><span>기한 지난 일정</span><b>{lateRows.length}<i>건</i></b></button>
       <button className={answered.length ? "" : "zero"} onClick={() => go("req")}><span>확인 요청에 온 답</span><b>{answered.length}<i>건</i></b></button>
