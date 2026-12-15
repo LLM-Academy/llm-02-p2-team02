@@ -2,7 +2,7 @@
 // lib/mock.ts 의 seedDashboard 가 돌려주는 것과 같은 모양이에요. 읽기는 한 번에 8번(나란히), 쓰기는 "오늘의목록"의 바뀐 줄만.
 import type { AgentLog, CheckRequest, Dashboard, Elder, Emergency, EmergencyStatus, Feedback, FeedbackKind, Form13, LinkRec, Meal, News, NoContact, ServiceStatus } from "@/lib/types";
 import { syncToday, toItem, type Rec, type Stored } from "./ranking.ts";
-import { neglectSignals, scoreAll, SCORE, worseStreaks, type ChangeEv, type Ev, type FallEv, type NeglectEv, type NeglectSignal, type ScoreElder, type Streak } from "./score.ts";
+import { neglectSignals, scoreAll, SCORE, worseStreaks, type ChangeEv, type Ev, type FallEv, type MealEv, type NeglectEv, type NeglectSignal, type ScoreElder, type Streak } from "./score.ts";
 import {
   addDaysIso, dayOf, EMERGENCY_TYPES, hmOf, md, MEALS, MISSED, mondayOf, NOTE_AFTER, NOTE_NO_CONTACT, NOTE_TOPICS, q, SW_ID, todayIso, TOP_N,
   type EmergencyRow,
@@ -25,13 +25,13 @@ type ElderRow = {
 /** 오늘의 목록 신호 (변화한점 나빠짐·좋아짐 · 상태 낙상 · 체크할점 신호) 한 줄 */
 // neglect 줄은 cmp = 비교한_기록, injured = 같은 기록 복약·음주 "나쁨"
 type SigRow = { kind: "change" | "fall" | "neglect"; eid: string; day: string; rid: string; way: string | null; saved: string; quote: string | null;
-  item: string | null; dir: string | null; cmp: string | null; injured: number };
+  item: string | null; dir: string | null; cmp: string | null; injured: number; state: string | null };
 /** 지도로 보기 위치 (혜림 화면 Elder.lat · Elder.lng). 값이 없으면 null */
 type Geo = { lat: number | null; lng: number | null };
 /** 어르신 상세 "이어진 나빠짐" (채은 12/14): [{ 항목, 주, 시작 }] · 2주 이상인 항목 모두, 없으면 [] · 오늘의 목록에 없는 분도 넣어요 */
 /** 어르신 상세 "자기방임 의심 신호" (채은 12/14): 최근 4주 [{ 날짜, 근거(메모 원문), 비교한_기록(날짜 목록), 술약(같은 기록 복약·음주 나쁨) }] · 없으면 [] */
 type More = { worseStreaks: Streak[]; neglectSignals: NeglectSignal[] };
-type RecRow = { id: string; eid: string; day: string; time: string | null; way: string | null; text: string; meal: string | null; log: string | null; safe: string | null; saved: string };
+type RecRow = { id: string; eid: string; day: string; time: string | null; way: string | null; text: string; meal: string | null; skip: string | null; log: string | null; safe: string | null; saved: string };
 type FbRow = { 피드백번호: string; 날짜: string; 사례번호: string; 종류: FeedbackKind; 순위: number | null; 이유: string | null; 메모: string | null; 제외기한: string | null; 저장시각: string; 최신: number };
 type ReqRow = { 요청번호: string; 사례번호: string; 주제: string; 메모: string | null; 요청시각: string; 상태: "열림" | "닫힘"; 답변: string | null; 답변시각: string | null };
 type LinkRow = { 사례번호: string; 연계종류: string; 기관명: string | null; 추천내용: string | null; 거절이유: string | null; 상태: string; 결정시각: string | null; 추천시각: string };
@@ -56,7 +56,7 @@ export async function buildDashboard(): Promise<{ db: DashboardOut; writes: numb
         (SELECT s."응답" FROM "선정조사" s WHERE s."사례번호" = x."사례번호" AND s."문항" = 'M-5') AS m5
       FROM "어르신" x WHERE x."담당_전담복지사" = ?1 AND x."서비스상태" <> '종결' ORDER BY x."사례번호"`, [SW_ID]),
     q<RecRow>(`SELECT x."기록번호" AS id, x."사례번호" AS eid, x."일자" AS day, x."시작시간" AS time, x."방식" AS way, x."메모" AS text,
-        x."식사량_자세히" ->> '$.양.값' AS meal, x."업무내용_초안" AS log, x."안전확인_결과" AS safe, x."저장시각" AS saved
+        coalesce(x."식사량_자세히" ->> '$.양.값', x."식사량") AS meal, coalesce(x."식사량_자세히" ->> '$.끼니.값', x."끼니") AS skip, x."업무내용_초안" AS log, x."안전확인_결과" AS safe, x."저장시각" AS saved
       FROM "방문기록" x ${scope} WHERE x."일자" BETWEEN ?2 AND ?3
       ORDER BY x."사례번호", x."일자", coalesce(x."시작시간", strftime('%H:%M', x."저장시각", '+9 hours')), x."저장시각"`, [SW_ID, since, today]),
     // 긴급: 아직 처리 안 한 것 전부 + 아직 입원 중인 분의 카드 + 최근 7일 안에 들어오거나 처리한 것
@@ -86,18 +86,19 @@ export async function buildDashboard(): Promise<{ db: DashboardOut; writes: numb
       FROM "피드백" x ${scope} WHERE x."알림" IS NOT NULL) WHERE "최신" = 1`, [SW_ID]),
     // 오늘의 목록 신호 (채은 점수표 1절): 변화한점 나빠짐·좋아짐 / 거동·낙상의 휘청·넘어짐 (같은 기록에서 사고 긴급이 나왔으면 다친 넘어짐) / 체크할점 자기방임 의심
     q<SigRow>(`SELECT 'change' AS kind, x."사례번호" AS eid, x."일자" AS day, x."기록번호" AS rid, r."방식" AS way, r."저장시각" AS saved,
-        coalesce(nullif(x."근거", ''), r."메모") AS quote, x."항목" AS item, x."방향" AS dir, x."지난_방문과_비교" AS cmp, 0 AS injured
+        coalesce(nullif(x."근거", ''), r."메모") AS quote, x."항목" AS item, x."방향" AS dir, x."지난_방문과_비교" AS cmp, 0 AS injured, st."값" AS state
       FROM "변화한점" x ${scope} JOIN "방문기록" r ON r."기록번호" = x."기록번호"
+        LEFT JOIN "상태" st ON st."기록번호" = x."기록번호" AND st."소분류" = x."항목"
       WHERE x."일자" BETWEEN ?2 AND ?3 AND x."방향" IN ('나빠짐', '좋아짐')
       UNION ALL
       SELECT 'fall', x."사례번호", x."일자", x."기록번호", r."방식", r."저장시각", coalesce(nullif(x."근거", ''), r."메모"), x."낙상", NULL, NULL,
         (EXISTS (SELECT 1 FROM "긴급" g WHERE g."기록번호" = x."기록번호" AND g."종류" LIKE '사고%')
-          OR EXISTS (SELECT 1 FROM "체크할점" c WHERE c."기록번호" = x."기록번호" AND c."긴급" LIKE '%사고%'))
+          OR EXISTS (SELECT 1 FROM "체크할점" c WHERE c."기록번호" = x."기록번호" AND c."긴급" LIKE '%사고%')), x."값"
       FROM "상태" x ${scope} JOIN "방문기록" r ON r."기록번호" = x."기록번호"
       WHERE x."일자" BETWEEN ?2 AND ?3 AND x."소분류" = '거동·낙상' AND x."낙상" IN ('휘청', '넘어짐')
       UNION ALL
       SELECT 'neglect', x."사례번호", x."일자", x."기록번호", r."방식", r."저장시각", coalesce(nullif(x."근거", ''), r."메모"), NULL, NULL, x."비교한_기록",
-        EXISTS (SELECT 1 FROM "상태" s WHERE s."기록번호" = x."기록번호" AND s."소분류" = '복약·음주' AND s."값" = '나쁨')
+        EXISTS (SELECT 1 FROM "상태" s WHERE s."기록번호" = x."기록번호" AND s."소분류" = '복약·음주' AND s."값" = '나쁨'), NULL
       FROM "체크할점" x ${scope} JOIN "방문기록" r ON r."기록번호" = x."기록번호"
       WHERE x."일자" BETWEEN ?2 AND ?3 AND x."신호" = ?4`, [SW_ID, sigFrom, today, SCORE.neglect]),
   ]);
@@ -112,6 +113,10 @@ export async function buildDashboard(): Promise<{ db: DashboardOut; writes: numb
     recsBy.set(r.eid, [...(recsBy.get(r.eid) ?? []), rec]);
   }
   const recsOf = (id: string) => recsBy.get(id) ?? [];
+  const mealsBy = new Map<string, MealEv[]>();
+  for (const r of recRows) if (r.meal || r.skip) mealsBy.set(r.eid, [...(mealsBy.get(r.eid) ?? []),
+    { day: r.day, saved: r.saved, recId: r.id, way: r.way === "방문" || r.way === "전화" ? r.way : null, quote: r.text ?? "", amount: r.meal, skip: r.skip }]);
+  const mealsOf = (id: string) => mealsBy.get(id) ?? [];
 
   /* ---------- 긴급 ---------- */
   const emergencies: Emergency[] = emRows.map((x) => toEmergency(x));
@@ -161,7 +166,7 @@ export async function buildDashboard(): Promise<{ db: DashboardOut; writes: numb
   for (const s of sigRows) {
     const g = sigOf.get(s.eid) ?? { changes: [], falls: [], neglect: [] }; sigOf.set(s.eid, g);
     const ev: Ev = { day: s.day, saved: s.saved, recId: s.rid, way: s.way === "방문" || s.way === "전화" ? s.way : null, quote: s.quote ?? "" };
-    if (s.kind === "change") g.changes.push({ ...ev, item: s.item ?? "", dir: s.dir ?? "", cmp: s.cmp });
+    if (s.kind === "change") g.changes.push({ ...ev, item: s.item ?? "", dir: s.dir ?? "", cmp: s.cmp, state: s.state });
     else if (s.kind === "fall") g.falls.push({ ...ev, kind: s.item === "넘어짐" ? "넘어짐" : "휘청", injured: Boolean(s.injured) });
     else g.neglect.push({ ...ev, compared: s.cmp, drink: Boolean(s.injured) });
   }
@@ -170,6 +175,7 @@ export async function buildDashboard(): Promise<{ db: DashboardOut; writes: numb
   const scoreInput = (x: ElderRow): ScoreElder => ({
     id: x.사례번호, group: x.대상자군 === "중점돌봄군" ? "중점" as const : "일반" as const, start: x.서비스_개시일, resumed: resumedOf(x.사례번호), usual: x.평소,
     phq9: x.PHQ9_점수, mmse: x.MMSEDS_점수, age: x.나이, sex: x.성별, edu: x.교육연수, ...(sigOf.get(x.사례번호) ?? { changes: [], falls: [], neglect: [] }),
+    meals: mealsOf(x.사례번호), // 식사량을 0으로 돌릴 때 봐요 (양 보통 + 끼니 거름 아님 · 채은 20:59)
   });
   const ranked = scoreAll(live.map(scoreInput), today);
   for (const x of elderRows) { // 서비스중이 아닌 분도 (어르신 상세용)
