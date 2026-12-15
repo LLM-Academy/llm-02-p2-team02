@@ -31,6 +31,12 @@ const isHm = (t: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
 const toMin = (t: string) => +t.slice(0, 2) * 60 + +t.slice(3);
 const nowHm = () => { const d = new Date(); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
 const timeOf = (f: memoApi.제공칸, k: string) => { const v = f[k]?.값; return typeof v === "string" ? v : ""; };
+/** 시작·종료시간이 둘 다 있으면 소요시간 칸도 같이 채워요 (저장할 때 DB "소요분"에 들어가요 · 재훈 12/15 부탁). 하나라도 없거나 종료가 더 이르면 소요시간을 비워요 */
+const withMins = (f: memoApi.제공칸): memoApi.제공칸 => {
+  const s = timeOf(f, "시작시간"), e = timeOf(f, "종료시간"), rest = { ...f };
+  delete rest.소요시간;
+  return isHm(s) && isHm(e) && toMin(e) > toMin(s) ? { ...rest, 소요시간: { 값: `${toMin(e) - toMin(s)}분` } } : rest;
+};
 const keptOf = (f: memoApi.제공칸, log: string) => JSON.stringify([timeOf(f, "시작시간"), timeOf(f, "종료시간"), log.trim()]);
 const PROG = ["메모", "이유 묻기", "저장", "업무일지 확인"]; // 혜림 12/14: 저장 뒤 업무일지 확인 단계를 따로 둬요
 const 모름 = "모르겠어요";
@@ -129,7 +135,8 @@ export default function CaregiverApp() {
       const r = await memoApi.analyze({ 사례번호: e.id, 일자: today.iso, 방식: way, 메모: memo.trim() }, e.worker);
       if (!r.성공) { setFail(r.오류); setScr("record"); return; }
       // 종료시간: 메모에서 말하지 않았으면 메모를 남긴 지금 시각을 넣어요. 시작시간은 제공지 화면에서 직접 넣어요 (은혜 12/15)
-      const 칸 = timeOf(r.칸, "종료시간") ? r.칸 : { ...r.칸, 종료시간: { 값: nowHm() } };
+      // 메모에 시작시간만 있으면 여기서 종료시간이 생기니, 소요시간도 같이 계산해 둬요 (안 그러면 DB에 소요시간이 비어요)
+      const 칸 = timeOf(r.칸, "종료시간") ? r.칸 : withMins({ ...r.칸, 종료시간: { 값: nowHm() } });
       setRes({ rec: r.기록, ask: r.되묻기, log: r.업무일지_초안.업무내용, fields: 칸, hints: r.긴급_확인, notUrgent: [], issues: r.뺀것, hintFrom: {} });
       setScr(r.되묻기?.length ? "ask" : "confirm");
     } catch {
