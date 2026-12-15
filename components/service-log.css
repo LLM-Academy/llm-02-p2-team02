@@ -1,0 +1,34 @@
+/* 서식 제10호 한 달 표 (신은혜 12/15) — 생활지원사 "업무일지 작성하기" 화면이 써요 (components/ServiceLogSheet.tsx) */
+.f10-nav{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.f10-nav b{font-size:15px}
+.f10-t tbody.f10-row+tbody.f10-row tr:first-child td{border-top:1px solid var(--ink)}
+.f10-t tbody.f10-row td.f10-log{border-top:1px solid var(--line)}
+.f10-t td.f10-none{padding:18px 8px;color:var(--sub)}
+.f10-sum{margin:0;text-align:left;font-size:15px;line-height:1.5;white-space:pre-wrap;word-break:break-word}
+.f10-sum+.f10-cap{margin-top:10px}
+.f10-act{display:flex;justify-content:flex-end;gap:6px;margin-top:8px}
+/* 한 달 표: 서식 제10호 종이 양식과 같은 칸 배치 (은혜 12/15) */
+.f10p-no{font-size:13px;color:var(--ink);margin-bottom:-6px}
+.f10p-scroll{overflow-x:auto;background:var(--surface)}
+.f10p{border-collapse:collapse;table-layout:fixed;width:100%;min-width:530px;font-size:13px;background:var(--surface)}
+.f10p th,.f10p td{border:1px solid #4b5563;padding:8px 5px;text-align:center;vertical-align:middle;word-break:keep-all}
+.f10p th{font-weight:700;color:var(--ink);background:var(--surface)}
+.f10p th.f10p-title{background:#dedede;font-size:17px;font-weight:800;padding:11px 6px}
+.f10p td.f10p-whobox{padding:0}
+.f10p-who{display:grid;grid-template-columns:66px 1fr 66px 1fr 44px 0.5fr 44px 1.5fr}
+.f10p-who>*{padding:9px 5px;border-right:1px solid #4b5563;min-height:38px}
+.f10p-who>*:last-child{border-right:0}
+.f10p-who b{font-weight:700}
+.f10p td small{display:block;color:var(--sub);font-size:11px}
+.f10p td.f10p-log{text-align:left;vertical-align:top;padding:8px}
+.f10p td.f10p-log textarea{width:100%;min-height:70px;font-size:14px;padding:8px}
+.f10p td.f10p-log .f10-sum{font-size:14px}
+.f10p-memo{margin:6px 0 0;font-size:12.5px;line-height:1.5;color:var(--sub);white-space:pre-wrap;word-break:break-word}
+.f10p-memo b{color:var(--sub);font-weight:700;margin-right:2px}
+.f10p td.f10p-log>.f10p-memo:first-child{margin-top:0}
+.cg-shell.f10-wide{max-width:820px} /* 서식 일곱 칸이 한눈에 들어오게 이 화면만 넓혀요. 휴대폰에서는 표를 옆으로 밀어요 */
+.f10p-tag{font-size:12.5px;font-weight:700;color:var(--brand-700);margin-right:2px}
+.f10p input.f10-time{width:100%;min-width:0;padding:5px 0;text-align:center;font-size:13px;border:1px solid var(--line-strong);border-radius:6px;background:var(--surface);color:var(--ink)}
+.f10p input.f10-time::placeholder{color:var(--faint)}
+.f10p input.f10-time:focus{outline:0;box-shadow:0 0 0 3px var(--brand-100)}
+.f10p td.f10-none{padding:18px 8px;color:var(--sub)}
