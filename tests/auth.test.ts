@@ -48,6 +48,7 @@ test("on + 로그인 안 함: 화면은 /login 으로, API 는 401", () => {
   assert.equal(d.kind === "deny" && d.status, 401);
   assert.deepEqual(decide("/login", "on", null), { kind: "pass" });
   assert.deepEqual(decide("/api/login", "on", null), { kind: "pass" });
+  assert.deepEqual(decide("/api/logout", "on", null), { kind: "pass" }); // 기한이 지난 뒤 눌러도 로그인 화면으로 가요
 });
 
 test("on + 로그인: 처음 화면은 내 직군 화면으로, 다른 직군 화면은 막아요", () => {

@@ -17,6 +17,7 @@ import {
 } from "@/lib/mock";
 import type { Cause } from "@/lib/mock";
 import { mockTryMemo } from "@/lib/mock";
+import { AccountBox } from "@/components/Logout";
 import type { AgentLog, Dashboard, Elder, Emergency, EmergencyStatus, FeedbackKind, LinkRec, TodayItem } from "@/lib/types";
 import { DEMO_ANSWERS, F7, INST, WIDE, planFor, usualPlace, type Inst, type LinkKind } from "@/lib/links";
 import {
@@ -62,7 +63,7 @@ function activityTarget(entry: AgentLog) {
 const NAV = [["today", "오늘", IconGrid], ["em", "긴급", IconWarn], ["req", "확인 요청", IconSend], ["news", "중지·사후관리", IconInbox], ["cases", "사례 일정", IconCalendar], ["town", "전체 어르신", IconPeople]] as const;
 const scrollTo = (id: string) => setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }), 30);
 
-export default function SocialWorkerApp() {
+export default function SocialWorkerApp({ login = false }: { login?: boolean }) { // login: 로그인이 켜져 있으면 계정 칸·로그아웃을 보여요
   const [db, setDb] = useState<Dashboard | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [tab, setTab] = useState<Tab>("today");
@@ -203,11 +204,12 @@ export default function SocialWorkerApp() {
             <button key={k} className={tab === k ? "on" : ""} aria-current={tab === k ? "page" : undefined} onClick={() => { setTab(k); setBack(null); setCasePick(null); setCaseDraft(null); setRec(null); setBackRec(null); setLinkOf(null); }}><Ic />{n}{navCount[k] ? <span className={`nav-n ${k === "em" ? "hot" : ""}`}>{navCount[k]}</span> : null}</button>
           ))}
         </nav>
-        <hr />
+        {/* 로그인이 켜져 있으면 둘 다 이 화면으로 되돌아와서 숨겨요 */}
+        {!login && <><hr />
         <nav className="side-nav" aria-label="다른 화면">
           <Link href="/caregiver"><IconPhone />생활지원사 화면</Link>
           <Link href="/"><IconHome />처음 화면</Link>
-        </nav>
+        </nav></>}
         <div className="side-foot">
           {DEMO ? (
             <div className="side-note">
@@ -222,6 +224,7 @@ export default function SocialWorkerApp() {
               <span>어르신은 모두 가상(더미)이에요. 생활지원사가 저장한 기록이 여기로 들어와요.</span>
             </div>
           )}
+          {login && <AccountBox id="S-01" label="전담복지사" />}
         </div>
       </aside>
       <main className="dmain">
