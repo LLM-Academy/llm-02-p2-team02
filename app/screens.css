@@ -1014,6 +1014,28 @@ table.f td:first-child .ai{margin:4px 0 0;display:inline-block}
 .tm-row b { font-size: 13px; }
 .tm-row small { font-size: 11.5px; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tm-more { font-size: 12px; padding: 6px; }
+/* 카카오맵 배경 (12/14) — 점은 카카오 CustomOverlay 안의 div 예요 */
+.km-box { position: absolute; inset: 0; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); background: #F6F8FC; }
+.km-wait { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 13px; background: rgba(255, 255, 255, .9); padding: 6px 12px; border-radius: 999px; z-index: 2; pointer-events: none; }
+.tm-map .km-wait:has(+ svg) { top: 18px; transform: translateX(-50%); }
+.km-pt { position: relative; width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid #fff; box-shadow: 0 1px 3px rgba(20, 30, 60, .35); cursor: pointer; display: grid; place-items: center; font-size: 10px; font-weight: 800; color: #fff; line-height: 1; }
+.km-pt.rest { background: #8FA6EE; }
+.km-pt.stop { background: #8A93A6; width: 13px; height: 13px; }
+.km-pt.list { background: #F08A24; width: 19px; height: 19px; border-width: 2px; }
+.km-pt.em { background: var(--attn-500); width: 22px; height: 22px; border-width: 2px; }
+.km-pt.em::after { content: ""; position: absolute; inset: -9px; border-radius: 50%; background: rgba(229, 72, 77, .25); z-index: -1; animation: tm-pulse 1.6s ease-out infinite; }
+.km-pt.dim { opacity: .15; }
+.km-pt.hv { outline: 2.5px solid var(--ink); outline-offset: 1px; }
+.km-dong { font-size: 12px; font-weight: 700; color: #4A5468; background: rgba(255, 255, 255, .88); border: 1px solid rgba(79, 134, 255, .3); border-radius: 999px; padding: 2px 8px; cursor: pointer; white-space: nowrap; transform: translateY(-16px); }
+.km-dong:hover, .km-dong.on { background: var(--brand-500); border-color: var(--brand-500); color: #fff; }
+@media (prefers-reduced-motion: reduce) { .km-pt.em::after { animation: none; } }
+/* 좁은 화면 (왼쪽 메뉴가 위로 올라갈 때): 지도 위, 목록 아래. 지도 칸에 높이를 줘서 비어 보이지 않게 해요 */
+@media not ((min-width: 1101px) and (min-height: 600px)) {
+  .tm-body { grid-template-columns: minmax(0, 1fr); }
+  .tm-map { height: min(62vh, 520px); }
+  .tm-side { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); padding-top: 10px; }
+  .tm-list { max-height: 420px; }
+}
 
 /* 확인 요청에 온 답 (글 그대로 · 12/14 은혜) */
 .req.ans{background:var(--surface);border-left:4px solid var(--brand-500)}

@@ -6,7 +6,7 @@
 import { saveRecord } from "./api";
 import { mockMemo } from "./mockMemo";
 import type { TagResult } from "./tags.ts";
-import type { CheckRequest, Elder, Meal } from "./types";
+import type { CaregiverTodo, CheckRequest, Elder, Meal } from "./types";
 import type { 기록, 메모결과, 메모보내기 } from "./memoTypes";
 import { buildAsk, emptyResult, fromServerAsks, toScreen, toTagResult, urgentWords } from "./voiceLink";
 
@@ -33,6 +33,13 @@ export async function listRequests(): Promise<CheckRequest[]> {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || "확인 요청을 불러오지 못했어요.");
   return data as CheckRequest[];
+}
+/** 방문 전 알림: 맡은 어르신들의 아직 안 끝난 "다음 방문 확인" 할 일 (GET /api/caregiver-todos · 은혜 12/14) */
+export async function listTodos(): Promise<CaregiverTodo[]> {
+  const res = await fetch("/api/caregiver-todos", { cache: "no-store" });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "방문 전 알림을 불러오지 못했어요.");
+  return data as CaregiverTodo[];
 }
 /** 확인 요청에 답하기 → 남은 열린 요청 목록. 이미 답한 요청이면 409 "이미 답했거나 없는 요청이에요" */
 export async function answerRequest(elderId: string, topic: string, text: string): Promise<CheckRequest[]> {

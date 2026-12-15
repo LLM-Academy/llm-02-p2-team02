@@ -13,6 +13,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 ZIP = ROOT / "data" / "달서구_최종본_2026-12-14.zip"  # 해나 최종본 (241명 · 12/14). 예전: 달서구_더미데이터_240명_통합본_2026-12-11.zip
+# zip 이 없으면(다른 컴퓨터) 저장소에 올라 있는 같은 최종본 폴더를 읽어요. 두 곳의 파일 9개는 똑같아요 (12/14 직접 비교)
+DIR = ROOT / "scenario" / "더미데이터" / "달서구_240_최종"
 OUT = ROOT / "lib" / "demoData.json"
 TODAY = date(2026, 12, 15)
 KEEP = 16  # 어르신마다 화면에 넣는 최근 기록 수 (4주 비교가 되게 · 브라우저 저장 공간 때문에)
@@ -38,11 +40,16 @@ def last_week(x):  # 그 달 마지막 날이 들어 있는 주(월~일)인지
 # 연락된 것으로 세지 않는 기록 (채은 12/14) + 지금 더미 메모의 "받지 않" 표현
 NO_REACH = r"전화 안 받음|방문했는데 안 계심|장기부재|받지 않"
 
-z = zipfile.ZipFile(ZIP)
-E = read_zip_csv(z, "어르신_001-240.csv")
-V = read_zip_csv(z, "방문기록_001-240.csv")
-S = read_zip_csv(z, "선정조사_001-240.csv")
-P = read_zip_csv(z, "제공계획_001-240.csv")
+def read_dir_csv(_, name):
+    return list(csv.DictReader(open(DIR / name, encoding="utf-8-sig")))
+if ZIP.exists():
+    z, read_csv = zipfile.ZipFile(ZIP), read_zip_csv
+else:
+    z, read_csv = None, read_dir_csv
+E = read_csv(z, "어르신_001-240.csv")
+V = read_csv(z, "방문기록_001-240.csv")
+S = read_csv(z, "선정조사_001-240.csv")
+P = read_csv(z, "제공계획_001-240.csv")
 # 주마다 안부확인 횟수 (제공계획 "안부확인 서비스", 주기=주): 생활지원사 첫 화면 "이번 주" 세기 (혜림 12/14)
 # 사업안내 40~41쪽 제공빈도 예시 "안부확인 주 3회" · 더미는 일반 방문1+전화2 / 중점 방문2+전화1
 week_plan = collections.defaultdict(dict)
@@ -173,7 +180,7 @@ welfare = [{"name": r["기관명"], "address": "대구 " + r["주소"], "kind": 
 
 cases.sort(key=lambda c: c["iso"])
 out = {
-    "meta": {"source": ZIP.name, "iso": TODAY.isoformat(), "md": md(TODAY), "label": f"{TODAY.month}월 {TODAY.day}일 ({WD[TODAY.weekday()]})", "gu": "달서구",
+    "meta": {"source": "달서구_최종본_2026-12-14.zip", "iso": TODAY.isoformat(), "md": md(TODAY), "label": f"{TODAY.month}월 {TODAY.day}일 ({WD[TODAY.weekday()]})", "gu": "달서구",
              "count": len(elders), "records": sum(len(recs[e["사례번호"]]) for e in E)},
     "elders": elders, "emergencies": emergencies, "noContact": no_contact, "news": news, "cases": cases,
     "orgs": orgs, "welfare": welfare,
