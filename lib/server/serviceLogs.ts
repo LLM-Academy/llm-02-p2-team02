@@ -22,7 +22,9 @@ export type ServiceLogRow = {
   missed: boolean; // [못 만났어요]로 남긴 줄
 };
 export type ServiceLog = { elderId: string; month: string; rows: ServiceLogRow[] };
-export type LogDeps = { run: Run; workerId: string };
+/** workerId: 보는 사람 번호. as: 그 사람이 생활지원사인지(기본) 전담복지사인지 — 전담복지사는 자기 담당 어르신을 보기만 해요 (고쳐 저장은 생활지원사만) */
+export type LogDeps = { run: Run; workerId: string; as?: "생활지원사" | "전담복지사" };
+const OWNER = { 생활지원사: "담당_생활지원사", 전담복지사: "담당_전담복지사" } as const; // 정해진 두 값만 SQL에 들어가요
 
 const NOT_FOUND = "어르신을 찾지 못했어요.";
 const MET = "연결됨";
@@ -35,11 +37,11 @@ export function monthRange(month: unknown): [string, string] {
   return [`${month}-01`, `${next}-01`];
 }
 
-/** 이 생활지원사가 맡은 어르신인지 확인해요. 아니면 404 (다른 생활지원사의 어르신은 있는지도 알려 주지 않아요) */
+/** 이 생활지원사(또는 전담복지사)가 맡은 어르신인지 확인해요. 아니면 404 (다른 생활지원사의 어르신은 있는지도 알려 주지 않아요) */
 export async function ownElder(deps: LogDeps, elderId: unknown): Promise<string> {
   if (typeof elderId !== "string" || !/^[A-Za-z0-9-]{1,20}$/.test(elderId)) throw new UserError(NOT_FOUND, 404);
   const mine = await deps.run<{ ok: number }>(
-    `SELECT 1 AS ok FROM "어르신" WHERE "사례번호" = ?1 AND "담당_생활지원사" = ?2`, [elderId, deps.workerId]);
+    `SELECT 1 AS ok FROM "어르신" WHERE "사례번호" = ?1 AND "${OWNER[deps.as ?? "생활지원사"]}" = ?2`, [elderId, deps.workerId]);
   if (!mine.length) throw new UserError(NOT_FOUND, 404);
   return elderId;
 }
@@ -93,6 +95,7 @@ function timeOf(v: unknown, name: string): string {
 }
 
 export async function updateLog(deps: LogDeps, id: unknown, patch: LogPatch): Promise<LogSaved> {
+  if (deps.as === "전담복지사") throw new UserError("전담복지사 화면에서는 고칠 수 없어요.", 403);
   if (typeof id !== "string" || !/^[\p{L}\p{N}-]{1,64}$/u.test(id)) throw new UserError(NO_RECORD, 404);
   const [now] = await deps.run<{ start: string | null; end: string | null; text: string | null }>(
     `SELECT r."시작시간" AS start, r."종료시간" AS "end", r."업무내용_초안" AS text
