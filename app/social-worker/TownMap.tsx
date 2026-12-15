@@ -5,19 +5,20 @@
 // - 동별 점수나 동을 색칠하는 것은 하지 않아요 (project.md: 동별 위험지수 분석은 하지 않음).
 // - 배경 지도: NEXT_PUBLIC_KAKAO_MAP_KEY(카카오 JavaScript 키)가 있으면 카카오맵 위에 점을 찍어요 (12/14 혜림 요청).
 //   키가 없거나 불러오지 못하면(도메인 미등록 등) 배경 없는 그림 지도로 보여 줘요. 동 이름은 그 동 어르신 점들의 가운데에 적어요.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
 import { avatarOf, nameOf, svcOf } from "@/lib/mock";
 import type { Elder, Emergency, TodayItem } from "@/lib/types";
 
 type Kind = "em" | "list" | "stop" | "rest";
 type Props = {
+  head: ReactNode; // 제목 줄 (전체 어르신 화면과 같이 써요 · 채은 12/14)
   elders: Elder[];
   emergencies: Emergency[];
   today: TodayItem[]; // 오늘의 목록 중 아직 확인하지 않은 분 (화면 순서대로)
   dong: string | null; // 고른 동 (상세에서 돌아오면 그대로)
   onDong: (dong: string | null) => void;
-  onChoose: (id: string, dong: string) => void;
+  onChoose: (id: string) => void;
 };
 
 const KIND: Record<Kind, [string, string]> = { em: ["긴급 · 처리 전", "em"], list: ["오늘의 목록", "list"], stop: ["중지·처리 중·사후관리", "stop"], rest: ["그 밖의 어르신", "rest"] };
@@ -46,7 +47,7 @@ function loadKakao(): Promise<void> {
   return sdk;
 }
 
-export default function TownMap({ elders, emergencies, today, dong, onDong, onChoose }: Props) {
+export default function TownMap({ head, elders, emergencies, today, dong, onDong, onChoose }: Props) {
   const [only, setOnly] = useState<Kind | null>(null);
   const [hover, setHover] = useState<string | null>(null);
   const [km, setKm] = useState<"off" | "loading" | "on" | "fail">(KAKAO_KEY ? "loading" : "off");
@@ -126,7 +127,7 @@ export default function TownMap({ elders, emergencies, today, dong, onDong, onCh
       el.setAttribute("aria-label", `${nameOf(e.id)} · ${e.dong} · ${why(e)}`);
       el.onmouseenter = () => setHover(e.id);
       el.onmouseleave = () => setHover(null);
-      el.onclick = () => cb.current.onChoose(e.id, e.dong);
+      el.onclick = () => cb.current.onChoose(e.id);
       marks.current.set(e.id, el);
       put(el, e.lat!, e.lng!, order.indexOf(k2) + 1);
     }
@@ -152,14 +153,14 @@ export default function TownMap({ elders, emergencies, today, dong, onDong, onCh
   // 위치가 하나도 없으면 (실제 DB에 위도·경도 칸이 아직 없을 때 · 재훈 12/14) 지도 대신 안내만
   if (!pts.length) return (
     <div className="panel board-one tmap">
-      <div className="ph"><h3>지도로 보기</h3></div>
+      {head}
       <p className="muted" style={{ padding: "8px 16px 16px" }}>어르신 위치 정보가 아직 없어요. 위에 있는 &ldquo;어르신 찾기&rdquo;로 이름·번호·동을 찾아 주세요.</p>
     </div>
   );
   return (
     <div className="panel board-one tmap">
-      <div className="ph"><h3>지도로 보기</h3>
-        <span className="muted">어르신 위치에 지금 상태를 점으로 보여 줘요 · 위치는 더미데이터의 가짜 위치{km === "on" ? " · 배경 카카오맵" : ""} · 동별 점수는 매기지 않아요</span></div>
+      {head}
+      <span className="muted tm-note">어르신 위치에 지금 상태를 점으로 보여 줘요 · 위치는 더미데이터의 가짜 위치{km === "on" ? " · 배경 카카오맵" : ""} · 동별 점수는 매기지 않아요</span>
       <div className="tm-bar">
         <button className={`chip sm ${!only ? "on" : ""}`} onClick={() => setOnly(null)}>전체 {pts.length}명</button>
         {(["em", "list", "stop", "rest"] as Kind[]).map((k) => (
@@ -184,7 +185,7 @@ export default function TownMap({ elders, emergencies, today, dong, onDong, onCh
               const [x, y] = xy(e), k = kindOf(e), r = k === "em" ? 10 : k === "list" ? 8 : k === "stop" ? 6.5 : 5;
               return (
                 <g key={e.id} className={`tm-pt ${k} ${shown(e) ? "" : "dim"} ${hover === e.id ? "hv" : ""}`} transform={`translate(${x} ${y})`}
-                  onMouseEnter={() => setHover(e.id)} onMouseLeave={() => setHover(null)} onClick={() => onChoose(e.id, e.dong)}>
+                  onMouseEnter={() => setHover(e.id)} onMouseLeave={() => setHover(null)} onClick={() => onChoose(e.id)}>
                   {k === "em" && <circle r={18} className="pulse" />}
                   <circle r={r} />
                   {k === "list" && rank(e.id)! <= 8 && <text y={3.5} textAnchor="middle">{rank(e.id)}</text>}
@@ -198,10 +199,10 @@ export default function TownMap({ elders, emergencies, today, dong, onDong, onCh
           {hv && <div className="tm-tip"><b>{nameOf(hv.id)}</b> {hv.dong} · {why(hv)}</div>}
         </div>
         <div className="tm-side">
-          <div className="tm-side-h"><b>{dong ?? "전체"}{only ? ` · ${KIND[only][0]}` : ""}</b><span className="muted">{list.length}명 · 누르면 상세로</span></div>
+          <div className="tm-side-h"><b>{dong ?? "전체"}{only ? ` · ${KIND[only][0]}` : ""}</b><span className="muted">{list.length}명 · 누르면 어르신 기록으로</span></div>
           <div className="tm-list cscroll">
             {list.slice(0, 60).map((e) => (
-              <button key={e.id} className={`tm-row ${hover === e.id ? "hv" : ""}`} onMouseEnter={() => setHover(e.id)} onMouseLeave={() => setHover(null)} onClick={() => onChoose(e.id, e.dong)}>
+              <button key={e.id} className={`tm-row ${hover === e.id ? "hv" : ""}`} onMouseEnter={() => setHover(e.id)} onMouseLeave={() => setHover(null)} onClick={() => onChoose(e.id)}>
                 <i className={`tm-dot ${KIND[kindOf(e)][1]}`} />
                 <Image className="pf" src={avatarOf(e.id)} alt="" width={28} height={28} unoptimized />
                 <span><b>{nameOf(e.id)}</b><small>{e.dong} · {why(e)}</small></span>

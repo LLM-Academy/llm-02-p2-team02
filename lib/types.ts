@@ -153,7 +153,8 @@ export type Emergency = {
 };
 
 /** 발생·발견 정보: 생활지원사 화면에서 받지 않고 전담복지사가 채워요 (B 요구사항 A, 12/11) */
-export type EmergencyScene = { at: string; found: string; place: "" | "집 안" | "집 밖"; finder: string };
+// atDay·foundDay: "2026-12-14" (채은 12/14 "날짜 선택도"). 날짜만 알고 시각을 모르면 시각은 빈 글자
+export type EmergencyScene = { atDay?: string; at: string; foundDay?: string; found: string; place: "" | "집 안" | "집 밖"; finder: string };
 
 /** [긴급 직접 등록] 입력 */
 export type RegisterInput = { elderId: string; type: string; note: string } & EmergencyScene;
@@ -170,6 +171,9 @@ export type TodayItem = {
   up?: string; // "↑ 방금 올라옴 (09:40 기록)"의 시각 — [확인함] 누를 때까지 남아요
   fresh?: string; // "● 새로 들어옴" 시각
   back?: string; // "● 다시 들어옴 (12/11 확인함)"의 확인한 날
+  item?: string; // 이유의 항목 (예: "기분·정서") — 목록 그래프가 이 항목을 그려요
+  proof?: number; // 근거 기록이 records 의 몇 번째인지 (예시 모드)
+  tie?: { worse: number; order: number; first: string }; // 점수가 같을 때 순서 (예시 모드, score.ts 와 같은 기준)
   ai?: string; // AI 한 줄 (DB 오늘의목록 "AI한줄" JSON에서 문장만 · 25자 안팎 · 비면 숨김 · 채은 12/14)
 };
 
