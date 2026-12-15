@@ -141,8 +141,10 @@ export async function save(e: Elder, r: 기록, 업무내용: string, 물은항�
 export async function saveMissed(e: Elder, 일자: string, 방식: string, 결과: string): Promise<저장결과> {
   const text = `(못 만남 · ${방식}) ${결과}`;
   if (LIVE) {
-    const out = await saveLive(e.id, 일자, 방식, text, emptyResult(false), []);
-    return { elder: withRecord(e, 일자, null, text), ...out };
+    // [못 만났어요]: 메모와 태그 없이 안전확인 결과만 저장해요 (재훈 /api/records 의 missed). 시도할 때마다 새 기록이에요
+    const res = await post<{ where: "DB" | "파일"; unsaved: string[] }>("/api/records", { elderId: e.id, visitDate: 일자, method: 방식, missed: 결과, id: newId() });
+    if (!res.ok) throw new Error(res.error);
+    return { elder: withRecord(e, 일자, null, text), ...res.data };
   }
   const out = await saveRecord({ elderId: e.id, text, reason: null, tags: { meal: null, state: "", change: "", check: "연락이 안 됨. 1시간 뒤 다시 연락" }, worklog: "", emergency: null, way: 방식 === "전화" ? "전화" : "방문" });
   return { elder: out.elder, where: "데모", unsaved: [] };
