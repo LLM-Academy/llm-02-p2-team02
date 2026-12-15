@@ -1765,3 +1765,14 @@ mark.tn-bad { background: #FAECE7; color: #712B13; border-radius: 3px; padding: 
 .tt-oth li { border-top: 1px solid var(--line); } .tt-oth li:last-child { border-bottom: 1px solid var(--line); }
 .tt-oth button { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 8px 2px; cursor: pointer; font-size: 14px; } .tt-oth button:hover { background: #F6F5FA; } .tt-oth button:focus-visible { outline: 2px solid var(--brand-600); }
 .tt-oth i { font-style: normal; font-size: 12.5px; font-weight: 600; background: #FAECE7; color: #712B13; border-radius: 6px; padding: 2px 8px; }
+
+/* 오늘 확인할 점 다듬기 (혜림 12/15): 작은 글씨 키우기 · 누르는 곳 넓히기 · 칸 사이 여백 */
+.tt-cols h4 { font-size: 16px; } .tt-cols h4 small { margin-left: 6px; font-size: 13px; font-weight: 500; color: var(--sub); }
+.tt-recs li { padding: 12px 0; } .tt-said { font-size: 15px; line-height: 1.55; } .tt-said .tt-tags { margin-top: 6px; }
+.tt-way, .tt-full, .tt-todo small, .tt-ai, .tt-oth i, .tt-tags i, .tt-tags small, .tt-todo i, .tt-st { font-size: 13px; }
+.tt-todo li { padding: 12px 0; font-size: 15px; }
+.tt-full, .tt-more, .tt-weeks { min-height: 32px; padding: 0 6px; } .tt-recs li .tt-full { margin-top: -4px; } button.tt-st { min-height: 32px; padding: 0 10px; }
+.tt-oth button { min-height: 44px; font-size: 15px; }
+.tt-full:focus-visible, .tt-more:focus-visible, .tt-weeks:focus-visible, button.tt-st:focus-visible { outline: 2px solid var(--brand-600); outline-offset: 2px; border-radius: 6px; }
+.tt { container: tt / inline-size; } .tt-todo b, .tt-todo small, .tt-said { word-break: keep-all; overflow-wrap: anywhere; }
+@container tt (max-width: 800px) { .tt-todo li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; } .tt-todo li > i { grid-column: 1 / -1; justify-self: start; } } /* 오른쪽 칸이 열려 좁을 때: 이름표를 위로 */

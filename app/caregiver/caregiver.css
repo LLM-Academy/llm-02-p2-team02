@@ -95,10 +95,11 @@
 /* ---- PC에서 보는 휴대폰 틀 (12/11) ----
    생활지원사는 휴대폰으로 써요. PC 시연에서도 휴대폰 화면으로 보이게, 큰 휴대폰 크기(화면 440×956 CSS 픽셀,
    아이폰 16 Pro Max 기준 · 애플 공개 사양)의 틀 안에 넣어요. 창이 낮으면 높이만 줄고 안에서 스크롤돼요.
-   폭 600px 미만(진짜 휴대폰)에서는 아래 규칙이 꺼져서 틀 없이 화면 전체로 보여요. */
-@media (min-width: 600px) and (min-height: 600px) {
-  .phone-stage{min-height:100dvh;display:grid;place-items:center;padding:20px;background:radial-gradient(120% 80% at 50% 0%,var(--brand-50),var(--bg) 70%)}
-  .phone{width:464px;height:min(980px,calc(100dvh - 40px));padding:12px;border-radius:60px;background:#1B1A22;box-shadow:inset 0 0 0 2px #3B3946,0 36px 70px -24px rgba(58,28,130,.45),0 8px 20px -10px rgba(0,0,0,.3)}
+   폭 480px 미만(진짜 휴대폰)에서는 아래 규칙이 꺼져서 틀 없이 화면 전체로 보여요.
+   (12/15 혜림: 시연 영상에서 창 두 개를 나란히 놓으면 왼쪽 창이 600px보다 좁아서 600 → 480으로 낮췄어요) */
+@media (min-width: 480px) and (min-height: 600px) {
+  .phone-stage{min-height:100dvh;display:grid;place-items:center;padding:20px 12px;background:radial-gradient(120% 80% at 50% 0%,var(--brand-50),var(--bg) 70%)}
+  .phone{width:min(464px,calc(100vw - 24px));height:min(980px,calc(100dvh - 40px));padding:12px;border-radius:60px;background:#1B1A22;box-shadow:inset 0 0 0 2px #3B3946,0 36px 70px -24px rgba(58,28,130,.45),0 8px 20px -10px rgba(0,0,0,.3)}
   .phone-screen{position:relative;height:100%;display:flex;flex-direction:column;border-radius:48px;overflow:hidden;background:var(--surface)}
   .phone-screen::before{content:"";flex:none;height:44px;background:rgba(255,255,255,.94)} /* 상태 표시줄 자리 */
   .phone-screen::after{content:"";position:absolute;top:11px;left:50%;width:118px;height:32px;margin-left:-59px;border-radius:20px;background:#0B0B10} /* 카메라 자리 */

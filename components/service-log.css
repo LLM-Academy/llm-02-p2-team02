@@ -32,3 +32,47 @@
 .f10p input.f10-time::placeholder{color:var(--faint)}
 .f10p input.f10-time:focus{outline:0;box-shadow:0 0 0 3px var(--brand-100)}
 .f10p td.f10-none{padding:18px 8px;color:var(--sub)}
+
+/* 휴대폰: 하루 = 카드 한 장 (혜림 12/15). 표가 들어갈 자리가 640px보다 좁으면 카드로 바꿔요.
+   화면 폭이 아니라 자리 폭을 봐요: PC에서도 생활지원사 화면은 휴대폰 모양 틀 안에 나오기 때문이에요 */
+.f10-wide>.body{container:f10/inline-size}
+.f10p-memo-m{display:none}
+.f10-empty{color:var(--sub)}
+@container f10 (max-width:640px){
+  .f10p-scroll{overflow:visible;background:none}
+  .f10p,.f10p thead,.f10p tbody,.f10p thead tr,.f10p thead th,.f10p thead td{display:block;width:auto;min-width:0}
+  .f10p{background:none;font-size:14px}
+  .f10p colgroup,.f10p tr.f10p-cols,.f10p td.c-no,.f10p td.f10p-log>.f10p-memo{display:none}
+  .f10p thead{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--surface)}
+  .f10p th.f10p-title{border:0;background:var(--brand-50);color:var(--brand-700);font-size:16px;padding:12px 14px;text-align:left}
+  .f10p td.f10p-whobox{border:0}
+  .f10p-who{grid-template-columns:auto 1fr auto 1fr;gap:6px 10px;padding:12px 14px;text-align:left}
+  .f10p-who>*{border:0;padding:0;min-height:0}
+  .f10p-who b{color:var(--sub);font-weight:600}
+  .f10p-who>:nth-child(3),.f10p-who>:nth-child(4){display:none} /* 생년월일은 아직 빈칸이라 휴대폰에서는 숨겨요 */
+  .f10p-who>:nth-child(8){grid-column:2/-1}
+  .f10p tbody{display:grid;gap:12px;margin-top:12px}
+  .f10p tbody tr{display:block;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px}
+  .f10p tbody tr.f10p-day{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 8px}
+  .f10p tbody td{display:block;border:0;padding:0}
+  .f10p td.c-date{font-size:17px;font-weight:700;text-align:left;align-self:center}
+  .f10p td.c-date small{display:inline;margin-left:6px;font-size:12.5px;font-weight:600;color:var(--attn-600)}
+  .f10p td.c-svc{grid-column:2/-1;justify-self:end;align-self:center;font-size:13px;font-weight:600;color:var(--brand-700);background:var(--brand-50);border-radius:999px;padding:4px 10px}
+  .f10p td.c-svc:empty{display:none}
+  .f10p td.c-time{background:var(--bg);border-radius:10px;padding:8px 4px;font-size:15px;font-weight:600;min-height:56px}
+  .f10p td.c-time::before{content:attr(data-l);display:block;margin-bottom:2px;font-size:12px;font-weight:500;color:var(--sub)}
+  .f10p td.c-time:empty::after{content:"—";color:var(--faint)}
+  .f10p td.f10p-log{grid-column:1/-1;padding:0}
+  .f10p td.f10p-log .f10-sum{font-size:15px;white-space:pre-line}
+  .f10p-tag{display:block;margin-bottom:2px}
+  .f10p-memo-m{display:block;margin-top:6px}
+  .f10p-memo-m summary{display:flex;align-items:center;min-height:44px;font-size:14px;font-weight:600;color:var(--sub);cursor:pointer;list-style:none}
+  .f10p-memo-m summary::-webkit-details-marker{display:none}
+  .f10p-memo-m summary::after{content:"";width:7px;height:7px;margin:-4px 0 0 8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+  .f10p-memo-m[open] summary::after{margin-top:4px;transform:rotate(225deg)}
+  .f10p-memo-m p{margin:0;padding:10px 12px;border-radius:10px;background:var(--bg);font-size:14px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
+  .f10p td.f10p-log textarea,.f10p input.f10-time{font-size:16px} /* 16px 아래면 아이폰이 누를 때 화면을 확대해요 */
+  .f10p input.f10-time{min-height:44px}
+  .f10p td.f10p-log textarea{min-height:110px;line-height:1.5}
+  .f10p .f10-act .btn{min-height:44px;flex:1}
+}

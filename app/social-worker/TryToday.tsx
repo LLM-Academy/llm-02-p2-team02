@@ -55,8 +55,8 @@ export default function TryToday({ e, main, back, reviewed, fb, requests, onGo, 
     <div className="tt">
       {top && <div className="tt-main">
         <span className="tt-ic" aria-hidden="true">{ICON[top] ?? "•"}</span>
-        <div><h3>{NAME[top] ?? top} 관련 신호 확인 필요 <span className="tt-wk">최근 4주 · {topN}/4주</span>{back && <span className="tt-back">● {back} 검토 뒤 다시 올라왔어요</span>}</h3>
-          {topEv && <p>{topEv.r.date} {topEv.r.way ?? ""} 기록: “{clean(topEv.quote !== topEv.r.text ? topEv.quote : topEv.r.text)}” <span className="tt-ai"><i className="ai-tag">AI</i>분류 · 담당자 확인 필요</span></p>}</div>
+        <div><h3>{NAME[top] ?? top} 변화를 확인해 주세요 <span className="tt-wk">최근 4주 중 {topN}주</span>{back && <span className="tt-back">● {back} 검토 뒤 다시 올라왔어요</span>}</h3>
+          {topEv && <p>{topEv.r.date} {topEv.r.way ?? ""} 기록: “{clean(topEv.quote !== topEv.r.text ? topEv.quote : topEv.r.text)}” <span className="tt-ai"><i className="ai-tag">AI</i> 분류 · 담당자 확인 필요</span></p>}</div>
         <button className="tt-weeks" onClick={() => onWeeks(top)}>주별 근거 보기 ›</button>
       </div>}
       <div className="tt-cols">
@@ -65,11 +65,11 @@ export default function TryToday({ e, main, back, reviewed, fb, requests, onGo, 
           {fresh.length > 0 && old.length > 0 && <button className="tt-more" onClick={() => setMore(!more)}>{more ? "검토한 기록 접기 ⌃" : `검토한 기록 ${old.length}건 보기 ⌄`}</button>}
           {!recs.length && <p className="muted">최근 2주에 나빠진 기록이 없어요</p>}</section>
         <aside>
-          <section><h4>미완료 확인 · {todos.length}건</h4>
+          <section><h4>아직 안 끝난 일 · {todos.length}건</h4>
             {todos.length ? <ul className="tt-todo">{todos.map((t) => <li key={t.k}><i>{t.label}</i><div><b>{t.text}</b><small>{t.src}</small></div>{t.go ? <button className="tt-st" onClick={() => onGo(t.go!)} title={t.go === "ask" ? "확인 요청 열기" : "연계 열기"}>{t.state} ›</button> : <span className="tt-st">{t.state}</span>}</li>)}</ul>
               : <p className="muted">남은 일이 없어요</p>}</section>
-          <section><h4>다른 4주 반복 신호</h4>
-            {weeks.filter(([k]) => k !== top).length ? <ul className="tt-oth">{weeks.filter(([k]) => k !== top).map(([k, x]) => <li key={k}><button onClick={() => onWeeks(k)}><i>{NAME[k] ?? k}</i><span>{Math.min(x.n, 4)}/4주 ›</span></button></li>)}</ul>
+          <section><h4>함께 볼 변화 <small>최근 4주</small></h4>
+            {weeks.filter(([k]) => k !== top).length ? <ul className="tt-oth">{weeks.filter(([k]) => k !== top).map(([k, x]) => <li key={k}><button onClick={() => onWeeks(k)}><i>{NAME[k] ?? k}</i><span>4주 중 {Math.min(x.n, 4)}주 ›</span></button></li>)}</ul>
               : <p className="muted">없어요</p>}</section>
         </aside>
       </div>
