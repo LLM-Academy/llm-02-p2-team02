@@ -49,7 +49,7 @@ export default function ServiceLogDesk({ elders, todayIso }: { elders: Elder[]; 
     <div className="sld">
       <section className="sld-box" aria-label="어르신 목록">
         <h2>업무일지 <span className="sld-count">{elders.length}명</span></h2>
-        <input className="sld-find" value={find} onChange={(ev) => setFind(ev.target.value)} placeholder="어르신 찾기 · 이름, 번호(E-076), 동, 생활지원사(W-01)" aria-label="어르신 찾기" />
+        <input className="sld-find" value={find} onChange={(ev) => setFind(ev.target.value)} placeholder="이름, 번호, 동, 생활지원사로 찾기" aria-label="어르신 찾기" />
         <ul className="sld-list">
           {shown.map((x) => (
             <li key={x.id}><button className={x.id === who ? "on" : ""} aria-current={x.id === who ? "true" : undefined} onClick={() => { setWho(x.id); setMonth(thisMonth); }}>

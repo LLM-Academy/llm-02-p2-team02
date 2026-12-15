@@ -20,7 +20,7 @@ import { mockTryMemo } from "@/lib/mock";
 import type { AgentLog, Dashboard, Elder, Emergency, EmergencyStatus, FeedbackKind, LinkRec, TodayItem } from "@/lib/types";
 import { DEMO_ANSWERS, F7, INST, WIDE, planFor, usualPlace, type Inst, type LinkKind } from "@/lib/links";
 import {
-  IconCalendar, IconCheck, IconGrid, IconHome, IconInbox, IconPhone, IconPeople, IconPin, IconReset, IconSend, IconWarn, IconWhy,
+  IconCalendar, IconCheck, IconGrid, IconHome, IconInbox, IconPhone, IconPeople, IconReport, IconPin, IconReset, IconSend, IconWarn, IconWhy,
 } from "@/components/icons";
 import Form13Drawer from "./Form13Drawer";
 import EmergencyRegister from "./EmergencyRegister";
@@ -29,10 +29,11 @@ import { md, toWorkday } from "@/lib/workdays";
 import CaseBoard, { CASE_KINDS, DraftModal, type CasePick } from "./CaseBoard";
 import CaseRecord from "./CaseRecord";
 import TryToday from "./TryToday";
+import ServiceLogDesk from "./ServiceLogDesk";
 import { emergencySteps } from "@/lib/emergencyMemo";
 import { WorseBars } from "./MealCharts";
 
-type Tab = "today" | "em" | "req" | "news" | "town" | "cases" | "weekly";
+type Tab = "today" | "em" | "req" | "news" | "town" | "cases" | "weekly" | "logs";
 // 상세에서 펼친 칸: none = 다 접힘 · ask 확인 요청 · next 상담 준비 · link 연계 추천 · more 확인함·점수·긴급으로 올리기 · rec 지난 기록 · fam 가족·일정 · draft 재사정 초안
 type Rec = { id: string; kind: string | null; tab: Tab };
 const TRY_ID = "E-232"; // 류정식 어르신 · 새 화면 방식을 이 한 분에게만 먼저 (채은 12/15)
@@ -59,7 +60,7 @@ function activityTarget(entry: AgentLog) {
 // 왼쪽 메뉴 = 예전 탭 3개 (레이아웃: 대시보드형, 12/11)
 // 주간 요약은 이번에 만들지 않아요 (다른 화면과 겹쳐서 · 채은 12/14)
 // 채은 12/14: 한 화면에 너무 많이 모여 있어서 긴급·확인 요청·중지·사후관리를 따로 나눴어요 (옆 숫자 = 할 일)
-const NAV = [["today", "오늘", IconGrid], ["em", "긴급", IconWarn], ["req", "확인 요청", IconSend], ["news", "중지·사후관리", IconInbox], ["cases", "사례 일정", IconCalendar], ["town", "전체 어르신", IconPeople]] as const;
+const NAV = [["today", "오늘의 목록", IconGrid], ["em", "긴급 상황", IconWarn], ["req", "확인 요청", IconSend], ["news", "중지·사후관리", IconInbox], ["cases", "사례 일정", IconCalendar], ["town", "전체 어르신", IconPeople], ["logs", "업무일지", IconReport]] as const;
 const scrollTo = (id: string) => setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }), 30);
 
 export default function SocialWorkerApp() {
@@ -226,7 +227,7 @@ export default function SocialWorkerApp() {
       </aside>
       <main className="dmain">
         <header className="dtop">
-          <h1 className="sr-only">전담복지사 · 오늘</h1>
+          <h1 className="sr-only">전담복지사 · {NAV.find(([k]) => k === tab)?.[1]}</h1>
           <p className="dt-line"><b className="dt-date">{DEMO_TODAY.label}</b> <span className="muted">{DEMO ? "가상 날짜" : "오늘"}</span></p>
           {db && finder()}
           {top}
@@ -994,6 +995,9 @@ export default function SocialWorkerApp() {
           {a3Rec && a3Side(e)}
           {caseDraft && <DraftModal name={nameOf(caseDraft)} onClose={() => setCaseDraft(null)}>{draft(byId(caseDraft))}</DraftModal>}
         </div>; })()}
+
+      {/* 업무일지: 어르신 한 분의 한 달 치 서식 제10호, 보기만 (은혜 조각 12/15) */}
+      {!onRec && tab === "logs" && <ServiceLogDesk elders={db.elders} todayIso={DEMO_TODAY.iso} />}
 
       {!onRec && tab === "cases" && (
         <CaseBoard cols={caseCols} plan={plan} setPick={setCasePick}

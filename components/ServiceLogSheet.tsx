@@ -2,7 +2,7 @@
 // 서식 제10호 한 달 표 (신은혜 12/15) — 어르신 한 분의 "00월 대상자별 서비스제공결과"
 // - 생활지원사 "업무일지 작성하기"(app/caregiver/ServiceLogBook.tsx)가 써요.
 // - onSave 를 주면 줄마다 [수정하기]가 생겨요. 안 주면 보기만 해요 (나중에 전담복지사 화면에 붙일 때 쓸 수 있어요 · 수정 버튼 없음은 은혜 결정).
-// - 종이 서식과 같은 칸 배치예요. 좁은 화면에서는 표를 옆으로 밀어서 봐요.
+// - 넓은 화면: 종이 서식과 같은 칸 배치예요. 좁은 자리(640px 아래): 하루를 카드 한 장으로 보여 줘요 (service-log.css 맨 아래 · 혜림 12/15).
 // - 업무내용 칸: 위에 한 줄 요약(AI가 쓴 글 · 고칠 수 있음), 아래에 메모 원문(그대로).
 import { useState } from "react";
 import "./service-log.css";
@@ -77,7 +77,7 @@ export default function ServiceLogSheet({ elder, month, rows, error, onSave }: P
               <div className="f10p-who">
                 <b>대상자명</b><span>{elderName(elder)}</span><b>생년월일</b><span></span><b>성별</b><span>{elder.sex ?? ""}</span><b>주소</b><span>{[elder.gu, elder.dong].filter(Boolean).join(" ")}</span>
               </div></td></tr>
-            <tr><th>연번</th><th>일자</th><th>서비스명</th><th>시작시간</th><th>종료시간</th><th>소요시간</th><th>업무내용</th></tr>
+            <tr className="f10p-cols"><th>연번</th><th>일자</th><th>서비스명</th><th>시작시간</th><th>종료시간</th><th>소요시간</th><th>업무내용</th></tr>
           </thead>
           <tbody>
             {error ? <tr><td colSpan={7} className="f10-none" role="alert">{error}</td></tr>
@@ -86,17 +86,19 @@ export default function ServiceLogSheet({ elder, month, rows, error, onSave }: P
               : list.map((r, i) => {
                 const on = edit?.id === r.id;
                 return (
-                  <tr key={r.id}>
-                    <td>{i + 1}</td><td>{md(r.date)}{r.missed && <small>못 만남</small>}</td><td>{r.services.join(", ")}</td>
+                  <tr key={r.id} className="f10p-day">
+                    <td className="c-no">{i + 1}</td><td className="c-date">{md(r.date)}{r.missed && <small>못 만남</small>}</td><td className="c-svc">{r.services.join(", ")}</td>
                     {on ? <>
-                      <td><input className="f10-time" aria-label="시작시간" inputMode="numeric" placeholder="00:00" value={edit.start} onChange={(ev) => setEdit({ ...edit, start: hm(ev.target.value) })} /></td>
-                      <td><input className="f10-time" aria-label="종료시간" inputMode="numeric" placeholder="00:00" value={edit.end} onChange={(ev) => setEdit({ ...edit, end: hm(ev.target.value) })} /></td>
-                      <td>{minsOf(edit.start, edit.end) ? `${minsOf(edit.start, edit.end)}분` : ""}</td>
-                    </> : <><td>{r.start}</td><td>{r.end}</td><td>{r.minutes ? `${r.minutes}분` : ""}</td></>}
+                      <td className="c-time" data-l="시작시간"><input className="f10-time" aria-label="시작시간" inputMode="numeric" placeholder="00:00" value={edit.start} onChange={(ev) => setEdit({ ...edit, start: hm(ev.target.value) })} /></td>
+                      <td className="c-time" data-l="종료시간"><input className="f10-time" aria-label="종료시간" inputMode="numeric" placeholder="00:00" value={edit.end} onChange={(ev) => setEdit({ ...edit, end: hm(ev.target.value) })} /></td>
+                      <td className="c-time" data-l="소요시간">{minsOf(edit.start, edit.end) ? `${minsOf(edit.start, edit.end)}분` : ""}</td>
+                    </> : <><td className="c-time" data-l="시작시간">{r.start}</td><td className="c-time" data-l="종료시간">{r.end}</td><td className="c-time" data-l="소요시간">{r.minutes ? `${r.minutes}분` : ""}</td></>}
                     <td className="f10p-log">
-                      {on ? <textarea aria-label="업무내용 한 줄 요약" value={edit.text} onChange={(ev) => setEdit({ ...edit, text: ev.target.value })} />
-                        : <p className="f10-sum"><b className="f10p-tag">한 줄 요약</b> {r.text || "—"}</p>}
+                      {on ? <textarea aria-label="업무내용 한 줄 요약" placeholder="업무내용을 한 줄로 적어 주세요" value={edit.text} onChange={(ev) => setEdit({ ...edit, text: ev.target.value })} />
+                        : <p className="f10-sum"><b className="f10p-tag">한 줄 요약</b> {r.text || <span className="f10-empty">아직 비어 있어요</span>}</p>}
                       {r.memo && <p className="f10p-memo"><b>메모 원문</b> {r.memo}</p>}
+                      {/* 휴대폰: 원문은 눌러서 펼쳐요 (위 줄은 넓은 화면용) */}
+                      {r.memo && <details className="f10p-memo-m"><summary>메모 원문 보기</summary><p>{r.memo}</p></details>}
                       {on && err && <div className="srmsg" role="alert">{err}</div>}
                       {onSave && <div className="f10-act">
                         {on ? <>

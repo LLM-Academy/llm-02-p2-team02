@@ -39,7 +39,7 @@ export default function ServiceLogBook({ elders, todayIso, fresh, bar, onBack }:
     <div className="cg-shell">
       {bar("업무일지 작성하기", onBack)}
       <div className="body tint">
-        <div className="muted">어르신을 고르면 이번 달 서비스 제공 결과(서식 제10호)가 표로 나와요.</div>
+        <div className="muted">어르신을 고르면 이번 달 서식 제10호가 나와요.</div>
         {elders.map((x) => (
           <button key={x.id} className="row" onClick={() => { setWho(x.id); setMonth(thisMonth); }}>
             <Image className="row-pf" src={avatarOf(x.id)} alt="" width={40} height={40} unoptimized />
@@ -62,9 +62,10 @@ export default function ServiceLogBook({ elders, todayIso, fresh, bar, onBack }:
           <b>{month.slice(0, 4)}년 {+month.slice(5)}월</b>
           <button className="btn sm" disabled={month >= thisMonth} onClick={() => setMonth(shiftMonth(month, 1))}>다음 달 →</button>
         </div>
+        <div className="muted">업무내용과 시간만 고칠 수 있어요. 소요시간은 저절로 계산되고, 메모 원문은 그대로 남아요.</div>
         <ServiceLogSheet key={key} elder={e} month={month} rows={ready ? ready.rows : null} error={ready?.err}
           onSave={(id, patch) => memoApi.updateLog(id, patch)} />
-        <div className="muted">업무내용은 AI가 그날 메모로 쓴 글이에요. [수정하기]로 업무내용과 시간을 고칠 수 있어요. 메모 원문은 고치지 않아요.</div>
+        <div className="muted">업무내용은 AI가 그날 메모로 쓴 글이에요. 맞는지 확인하고 저장해 주세요.</div>
         <div className="muted">정부 시스템을 대체하지 않아요.{memoApi.LIVE ? "" : " 지금은 예시 화면이라 고친 내용이 화면에만 남고, 지난 예시 기록에는 업무내용·종료시간이 없어요."}</div>
       </div>
     </div>
