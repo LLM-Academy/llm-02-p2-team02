@@ -15,6 +15,7 @@ import {
   type Case, CASES, CASE_PLAN, DEMO_TODAY, ELDER_PROTECT, EMERGENCY_KINDS, FEEDBACK_WHY, MENTAL_CENTER, NEXT_ACTIONS, ORGS, STORAGE_KEY, SURVEY_Q, TOP_N, TOPICS, WELFARE,
   addDays, applyLive, avatarOf, causesOf, daysSince, draftRows, groupCandidates, guOf, untested, isNewcomer, lt, hasTags, memos, nameOf, sundayOf, svcOf,
 } from "@/lib/mock";
+import type { Cause } from "@/lib/mock";
 import { mockTryMemo } from "@/lib/mock";
 import type { AgentLog, Dashboard, Elder, Emergency, EmergencyStatus, FeedbackKind, LinkRec, TodayItem } from "@/lib/types";
 import { DEMO_ANSWERS, F7, INST, WIDE, planFor, usualPlace, type Inst, type LinkKind } from "@/lib/links";
@@ -59,7 +60,6 @@ function activityTarget(entry: AgentLog) {
 // 주간 요약은 이번에 만들지 않아요 (다른 화면과 겹쳐서 · 채은 12/14)
 // 채은 12/14: 한 화면에 너무 많이 모여 있어서 긴급·확인 요청·중지·사후관리를 따로 나눴어요 (옆 숫자 = 할 일)
 const NAV = [["today", "오늘", IconGrid], ["em", "긴급", IconWarn], ["req", "확인 요청", IconSend], ["news", "중지·사후관리", IconInbox], ["cases", "사례 일정", IconCalendar], ["town", "전체 어르신", IconPeople]] as const;
-const ymd = (d: string) => (/^\d{4}-\d{2}-\d{2}/.test(d) ? `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}` : d); // "2026-12-09" → "12/9"
 const scrollTo = (id: string) => setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }), 30);
 
 export default function SocialWorkerApp() {
@@ -696,7 +696,8 @@ export default function SocialWorkerApp() {
 
   /* ---------- F. 연계 추천 (B 요구사항 버전 2 F절: 이유 → 이어질 도움 → 카드 최대 3장 · 결정은 전담복지사) ---------- */
   const LK_LABEL: Partial<Record<LinkKind, string>> = { 생활지원: "푸드뱅크·푸드마켓", 특화: "정신건강복지센터", 사회참여: "경로당·복지관" };
-  const linkCard = (e: Elder, k: LinkKind, cause: string, memo?: string) => { // memo: 자기방임(술·약) 카드의 근거 메모 (카드에 "자기방임" 낱말은 안 써요 · 채은 12/14)
+  const linkCard = (e: Elder, k: LinkKind, why: Cause) => {
+    const cause = why.text;
     const mx = db.today.find((m) => m.elderId === e.id), gu = guOf(e);
     const place = usualPlace(e);
     // 사회참여: 같은 동 경로당 + 같은 구 복지관 (평소 다니던 종류는 빼요) · 그 밖: 같은 구 기관 + 대구 전체 1곳 기관
@@ -750,12 +751,10 @@ export default function SocialWorkerApp() {
         {other
           ? <div className="lk-f7">타 서비스 연계: ☑ 의뢰 필요 → {insts[0]?.name.split(" ")[0] ?? "공단 지사"} / 장기요양 인정 신청</div>
           : <div className="lk-f7">{F7[k]}{k === "특화" && insts[0] ? ` · 제공자 ${insts[0].name}` : ""}</div>}
-        <div className="lk-ai"><span className="ai-tag">AI</span> 목표·상세: <span className="ai">AI 문장 자리</span> <span className="muted">비서 3 연결 전 · 실패하면 &ldquo;AI 문장 없음 — 근거 기록 보기&rdquo;</span></div>
-        {memo != null
-          ? <div className="lk-ev"><b>이유:</b> {cause}<span className="q">근거 메모 &ldquo;{memo}&rdquo;</span></div>
-          : <div className="lk-ev"><b>근거:</b> {mx ? mx.reason.replace(/ \(.*\)$/, "") : "최근 기록"} · 이유: {cause}{q && <span className="q">{q.date} &ldquo;{q.text.length > 46 ? `${q.text.slice(0, 46)}…` : q.text}&rdquo;</span>}</div>}
+        {/* AI 목표·상세 문장이 들어올 자리 (비서 3 연결 뒤 · AI 꼬리표와 함께) */}
+        <div className="lk-ev"><b>근거:</b> {mx ? mx.reason.replace(/ \(.*\)$/, "") : "최근 기록"} · 이유: {cause}{why.quote ? <span className="q">{why.date} 메모 &ldquo;{why.quote}&rdquo;</span> : q && <span className="q">{q.date} &ldquo;{q.text.length > 46 ? `${q.text.slice(0, 46)}…` : q.text}&rdquo;</span>}</div>
         {other && <ul className="lk-warn"><li>어르신 동의가 필요해요 (사업안내 54쪽)</li><li>등급을 받으시면 노인맞춤돌봄과 함께 이용할 수 없어요 (사업안내 5쪽)</li>{e.group === "일반" && <li>돌봄군 전환(일반 → 중점)도 함께 검토해 보세요</li>}</ul>}
-        {k === "특화" && (memo != null || /술|음주|약을 너무|과다/.test(`${cause} ${q?.text ?? ""}`)) && <div className="lk-warn1">알코올 상담 여부는 센터에 확인</div>}
+        {k === "특화" && /술 냄새|술병|막걸리|빈 병|술을|약을 너무|과다/.test(`${cause} ${memos(e).filter((r) => daysSince(r.date) <= 28).map((r) => r.text).join(" ")}`) && <div className="lk-warn1">알코올 상담 여부는 센터에 확인</div>}
         {k === "사회참여" && (e.group === "일반"
           ? <div className="facts"><div>일반돌봄군 한도<b>월 16시간 미만</b></div><div>현재 계획<b>12시간 <span className="dm">더미</span></b></div><div>남은 여유<b>약 4시간</b></div></div>
           : <div className="alert"><small>확인 필요</small>중점돌봄군 시간 한도는 따로 확인해 주세요</div>)}
@@ -780,7 +779,7 @@ export default function SocialWorkerApp() {
             <button className="btn sm" onClick={() => setReject({ id: e.id, kind: k, why: "", etc: "" })}>거절</button></div>
         )}
         <details className="lk-more"><summary>{T ? "▸ 근거·연락처" : "▸ 더 보기 · 근거 기록 모두 · 주소 · 자료 기준일"}</summary>
-          {T && <div className="lk-in">        {other           ? <div className="lk-f7">타 서비스 연계: ☑ 의뢰 필요 → {insts[0]?.name.split(" ")[0] ?? "공단 지사"} / 장기요양 인정 신청</div>           : <div className="lk-f7">{F7[k]}{k === "특화" && insts[0] ? ` · 제공자 ${insts[0].name}` : ""}</div>}         {/* AI 목표·상세 문장이 들어올 자리 (비서 3 연결 뒤 · AI 꼬리표와 함께) */}         <div className="lk-ev"><b>근거:</b> {mx ? mx.reason.replace(/ \(.*\)$/, "") : "최근 기록"} · 이유: {cause}{memo != null ? <span className="q">근거 메모 &ldquo;{memo}&rdquo;</span> : q && <span className="q">{q.date} &ldquo;{q.text.length > 46 ? `${q.text.slice(0, 46)}…` : q.text}&rdquo;</span>}</div>         {other && <ul className="lk-warn"><li>어르신 동의가 필요해요 (사업안내 54쪽)</li><li>등급을 받으시면 노인맞춤돌봄과 함께 이용할 수 없어요 (사업안내 5쪽)</li>{e.group === "일반" && <li>돌봄군 전환(일반 → 중점)도 함께 검토해 보세요</li>}</ul>}         {k === "특화" && /술 냄새|술병|막걸리|빈 병|술을|약을 너무|과다/.test(`${cause} ${memos(e).filter((r) => daysSince(r.date) <= 28).map((r) => r.text).join(" ")}`) && <div className="lk-warn1">알코올 상담 여부는 센터에 확인</div>}         {k === "사회참여" && (e.group === "일반"           ? <div className="facts"><div>일반돌봄군 한도<b>월 16시간 미만</b></div><div>현재 계획<b>12시간 <span className="dm">더미</span></b></div><div>남은 여유<b>약 4시간</b></div></div>           : <div className="alert"><small>확인 필요</small>중점돌봄군 시간 한도는 따로 확인해 주세요</div>)}         {k === "건강지원 · 치매안심센터" && <details className="lk-more"><summary>▸ 프로그램 보기</summary><p>프로그램 목록 자료는 아직 없어요 · 안내 전 센터에 확인 ({insts[0]?.basis})</p></details>} </div>}
+          {T && <div className="lk-in">        {other           ? <div className="lk-f7">타 서비스 연계: ☑ 의뢰 필요 → {insts[0]?.name.split(" ")[0] ?? "공단 지사"} / 장기요양 인정 신청</div>           : <div className="lk-f7">{F7[k]}{k === "특화" && insts[0] ? ` · 제공자 ${insts[0].name}` : ""}</div>}         {/* AI 목표·상세 문장이 들어올 자리 (비서 3 연결 뒤 · AI 꼬리표와 함께) */}         <div className="lk-ev"><b>근거:</b> {mx ? mx.reason.replace(/ \(.*\)$/, "") : "최근 기록"} · 이유: {cause}{why.quote ? <span className="q">{why.date} 메모 &ldquo;{why.quote}&rdquo;</span> : q && <span className="q">{q.date} &ldquo;{q.text.length > 46 ? `${q.text.slice(0, 46)}…` : q.text}&rdquo;</span>}</div>         {other && <ul className="lk-warn"><li>어르신 동의가 필요해요 (사업안내 54쪽)</li><li>등급을 받으시면 노인맞춤돌봄과 함께 이용할 수 없어요 (사업안내 5쪽)</li>{e.group === "일반" && <li>돌봄군 전환(일반 → 중점)도 함께 검토해 보세요</li>}</ul>}         {k === "특화" && /술 냄새|술병|막걸리|빈 병|술을|약을 너무|과다/.test(`${cause} ${memos(e).filter((r) => daysSince(r.date) <= 28).map((r) => r.text).join(" ")}`) && <div className="lk-warn1">알코올 상담 여부는 센터에 확인</div>}         {k === "사회참여" && (e.group === "일반"           ? <div className="facts"><div>일반돌봄군 한도<b>월 16시간 미만</b></div><div>현재 계획<b>12시간 <span className="dm">더미</span></b></div><div>남은 여유<b>약 4시간</b></div></div>           : <div className="alert"><small>확인 필요</small>중점돌봄군 시간 한도는 따로 확인해 주세요</div>)}         {k === "건강지원 · 치매안심센터" && <details className="lk-more"><summary>▸ 프로그램 보기</summary><p>프로그램 목록 자료는 아직 없어요 · 안내 전 센터에 확인 ({insts[0]?.basis})</p></details>} </div>}
           <ul className="lk-recs">{recs.map((r, i) => <li key={i}>{r.date} {r.way ?? ""} &ldquo;{r.text}&rdquo;</li>)}</ul>
           <ul className="lk-insts">{all.map((o) => <li key={o.name}><b>{o.name}</b>{o.tel && ` · ${o.tel}`}{o.addr ? ` · ${o.addr}` : " · 주소 미확인 (지도 핀 없음)"}{o.basis && <small> ({o.basis})</small>}</li>)}</ul>
         </details>
@@ -794,42 +793,27 @@ export default function SocialWorkerApp() {
     const premade = Boolean(mx && mx.rank <= TOP_N && !mx.up && !mx.fresh && !mx.back && !emOpen);
     const st = premade ? "done" : made[e.id];
     const causes = causesOf(e), causeKnown = causes.length > 0, answered = causeKnown && !causes[0].quote;
-    const plans = causes.map((c) => ({ c, ...planFor(c.text) }));
+    const plans = causes.map((c) => ({ c, ...planFor(c.text) })), whyOf = (k: LinkKind) => plans.find((x) => x.kinds.includes(k))!.c;
     // 연계를 채택한 날보다 뒤에 "소량" 기록이 또 들어왔으면 = 연계 중인데 다시 나빠짐
     const lastLow = [...e.records].reverse().find((r) => r.meal === "소량")?.date;
     const linking = (e.links ?? []).filter((l) => l.state === "진행" && lastLow && lt(l.date, lastLow));
-    // 카드 고르기 (채은 12/14): ① 이유 버튼 카드 → ② 2주 이상 나빠짐 카드 (기억·인지 → 치매안심센터, 기분·정서 → 특화)
-    //   → ③ 자기방임 의심 중 술·약 때문인 분만 특화. 같은 카드는 한 장만 · 모두 합쳐 3장까지
-    const streak = (item: string) => (e.worseStreaks ?? []).find((s) => s.항목 === item && s.주 >= 2);
-    const drink = (e.neglectSignals ?? []).filter((x) => x.술약).at(-1);
-    const picks: { k: LinkKind; why: string; memo?: string }[] = [];
-    const add = (k: LinkKind, why: string, memo?: string) => { if (!picks.some((p) => p.k === k)) picks.push({ k, why, memo }); };
-    if (causeKnown) plans.forEach((x) => x.kinds.forEach((k) => add(k, x.c.text)));
-    const sMem = streak("기억·인지"), sMood = streak("기분·정서");
-    if (sMem) add("건강지원 · 치매안심센터", `기억·인지 ${sMem.주}주 연속 나빠짐`);
-    if (sMood) add("특화", `기분·정서 ${sMood.주}주 연속 나빠짐`);
-    if (drink) add("특화", `전담복지사 확인이 필요한 기록 (${ymd(drink.날짜)})`, drink.근거);
-    const usable = picks.filter((p) => !(e.rejected ?? []).includes(p.k) && !(e.links ?? []).some((l) => l.kind === p.k));
-    const special = e.special && usable.some((p) => p.k === "특화");
-    const cards = usable.filter((p) => !(special && p.k === "특화")).slice(0, 3);
-    const extra = cards.length > 0 || special; // 이유를 몰라도 2주 나빠짐·술약 카드가 있으면 보여 줘요
-    // [장기요양 추천 보기]는 거동·낙상이나 위생·일상생활이 2주 이상 나빠진 분만 (채은 12/14)
-    const ltcOk = Boolean(streak("거동·낙상") || streak("위생·일상생활"));
-    const ltcWhy = [streak("거동·낙상"), streak("위생·일상생활")].filter(Boolean).map((x) => `${x!.항목} ${x!.주}주 연속 나빠짐`).join(" · ");
-    const askBtn = <div className="lk-ask">이유를 아직 몰라요 → <button className="btn sm pri" onClick={() => { setDtab("ask"); setReqTopic(mx?.item ?? "식사량"); setReqError(""); setReqOpen(e.id); }}>확인 요청</button></div>;
+    const kinds = [...new Set(plans.flatMap((x) => x.kinds))].filter((k) => !(e.rejected ?? []).includes(k) && !(e.links ?? []).some((l) => l.kind === k));
+    const special = e.special && kinds.includes("특화");
+    const cards = kinds.filter((k) => !(special && k === "특화")).slice(0, 3);
     let body: ReactNode;
     if (!st) body = <button className="btn sm pri lk-make" onClick={() => { setMade({ ...made, [e.id]: "wait" }); setTimeout(() => setMade((m) => ({ ...m, [e.id]: "done" })), 1600); }}>연계 추천 보기</button>;
     else if (st === "wait") body = <div className="box muted lk-wait">추천을 만드는 중이에요…</div>;
     else if (linking.length) body = <div className="alert"><small>연계 중</small>연계 중인데 다시 나빠졌어요 — 연계 상황을 확인해 보세요</div>;
-    else if (!mx && !causeKnown && !extra) body = <div className="box muted">최근 평소와 달라진 기록이 없어요</div>;
-    else if (!causeKnown && !extra) body = askBtn;
+    else if (!mx && !causeKnown) body = <div className="box muted">최근 평소와 달라진 기록이 없어요</div>;
+    else if (!causeKnown) body = <div className="lk-ask">이유를 아직 몰라요 → <button className="btn sm pri" onClick={() => { setDtab("ask"); setReqTopic(mx?.item ?? "식사량"); setReqError(""); setReqOpen(e.id); }}>확인 요청</button></div>;
     else body = (
       <>
-        {!causeKnown && askBtn}
-        {causeKnown && plans.map((x) => x.action ? <div key={x.c.text} className="lk-act"><b>할 일:</b> {x.action} <span className="muted">(이유: {x.c.text} · 전담복지사가 직접 확인하는 일)</span></div>
-          : x.none ? <div key={x.c.text} className="box muted">이유 &ldquo;{x.c.text}&rdquo;는 연계로 이어지지 않는 이유예요 (채은 표)</div> : null)}
+        {!answered && <div className="lk-why"><b>메모에서 찾은 이유</b> {causes.map((c) => c.text).join(" · ")} <span className="badge gray">임시</span>
+          <button className="link" onClick={() => { setDtab("ask"); setReqTopic(mx?.item ?? "식사량"); setReqError(""); setReqOpen(e.id); }}>맞는지 확인 요청</button></div>}
+        {cards.length > 0 && <div className="lk-cards">{cards.map((k) => linkCard(e, k, whyOf(k)))}</div>}
+        {plans.map((x) => x.action ? <div key={x.c.text} className="lk-act"><b>할 일:</b> {x.action} <span className="muted">(이유: {x.c.text} · 전담복지사가 직접 확인하는 일)</span></div>
+          : x.none ? <div key={x.c.text} className="box muted">이유 &ldquo;{x.c.text}&rdquo;는 연계로 이어지지 않는 이유예요</div> : null)}
         {special && <details className="lk-line"><summary>특화지원 받는 중 — 정신건강복지센터 연계가 필요한지 특화지원 담당과 함께 살펴보세요 ▸ 더 보기</summary>{(INST[guOf(e)]?.특화 ?? []).map((o) => <p key={o.name}>{o.name} · {o.tel}</p>)}</details>}
-        {cards.length > 0 && <div className="lk-cards">{cards.map((p) => linkCard(e, p.k, p.why, p.memo))}</div>}
       </>
     );
     if (isTry(e)) {
@@ -841,13 +825,13 @@ export default function SocialWorkerApp() {
           {st === "done" && causeKnown && !linking.length ? <>
             <div className="lk2-why"><span><b>추천 근거:</b> {causes.map((c) => c.text).join(" · ")}{causes[0]?.date && ` · ${causes[0].date}`} <small>{answered ? "생활지원사 답" : "AI가 메모에서 찾음 · 임시"}</small></span>{!answered && <button className="link" onClick={toAsk}>확인 요청 ›</button>}</div>
             {cards.length > 0 && <h4 className="lk2-t">우선 검토할 후보 {cards.length}곳</h4>}
-            {cards.length > 0 ? <div className="lk-cards">{cards.map((p) => linkCard(e, p.k, p.why, p.memo))}</div> : !done.length && <p className="muted lk-none">지금 추천할 연계가 없어요</p>}
+            {cards.length > 0 ? <div className="lk-cards">{cards.map((k) => linkCard(e, k, whyOf(k)))}</div> : !done.length && <p className="muted lk-none">지금 추천할 연계가 없어요</p>}
             {plans.map((x) => x.action ? <p key={x.c.text} className="lk-act1"><b>할 일</b> {x.action}</p> : null)}
           </> : body}
           {done.length > 0 && <div className="lk-done">{(e.links ?? []).filter((l) => l.state === "진행").map((l) => (
             <div key={l.kind} className="lk-picked"><small>✓ 선택한 연계</small><b>{l.org ?? l.kind}</b><span>{l.kind} · {l.date} 선택 · 어르신 동의 후 의뢰해요</span><button className="link" onClick={() => undo(l.kind)}>되돌리기</button></div>))}
             {done.filter((d) => !(e.links ?? []).some((l) => l.kind === d.k && l.state === "진행")).map((d) => <p key={d.k}><b>{d.t.startsWith("거절") ? "✕" : "✓"}</b>{d.k} · {d.t.replace("거절함", "제외함")}<button className="link" onClick={() => undo(d.k)}>되돌리기</button></p>)}</div>}
-          {st === "done" && ltcOk && (ltc[e.id] ? <div className="lk-cards"><button className="lk2-row lk2-ltc on" onClick={() => setLtc({ ...ltc, [e.id]: false })}>장기요양 검토하기 <small>접기</small></button>{linkCard(e, "장기요양", ltcWhy)}</div>
+          {st === "done" && (ltc[e.id] ? <div className="lk-cards"><button className="lk2-row lk2-ltc on" onClick={() => setLtc({ ...ltc, [e.id]: false })}>장기요양 검토하기 <small>접기</small></button>{linkCard(e, "장기요양", causes[0] ?? { text: "전담복지사가 직접 봄" })}</div>
             : <button className="lk2-row lk2-ltc" onClick={() => setLtc({ ...ltc, [e.id]: true })}>장기요양 검토하기 <small>자동 추천에는 안 나와요</small></button>)}
           <p className="lk-foot">추천 후보예요 · 어르신 동의 후 의뢰해요 · 같은 동·구 기준</p>
         </div>
@@ -858,8 +842,8 @@ export default function SocialWorkerApp() {
         <div className="basis"><IconPin />추천은 후보예요. 의뢰는 어르신 동의를 받은 뒤 해요 · 거리가 아니라 같은 동·구 기준입니다</div>
         {e.social && <div className="lk-usual"><b>평소:</b> {e.social} <span className="muted">(상담지 사회참여)</span></div>}
         {body}
-        {st === "done" && ltcOk && (ltc[e.id]
-          ? <div className="lk-cards">{linkCard(e, "장기요양", [streak("거동·낙상"), streak("위생·일상생활")].filter(Boolean).map((x) => `${x!.항목} ${x!.주}주 연속 나빠짐`).join(" · "))}</div>
+        {st === "done" && (ltc[e.id]
+          ? <div className="lk-cards">{linkCard(e, "장기요양", causes[0] ?? { text: "전담복지사가 직접 봄" })}</div>
           : <button className="link lk-ltc" onClick={() => setLtc({ ...ltc, [e.id]: true })}>장기요양 추천 보기 (자동 추천에는 안 나와요)</button>)}
         {DEMO && causeKnown && <details className="lk-demo"><summary>시연용 · 다른 이유로 바꿔 보기</summary><div className="chips">{DEMO_ANSWERS.filter((a) => a !== "모르겠어요").map((a) => <button key={a} className="chip sm" onClick={async () => setDb(await api.answerRequest(e.id, "식사량", a))}>{a}</button>)}</div></details>}
       </div>
