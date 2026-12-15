@@ -94,14 +94,21 @@ export async function registerEmergency(body: Record<string, unknown>) {
   await ownElder(input.elderId);
   if (!EMERGENCY_TYPES.includes(input.type as string)) throw new UserError("긴급 종류를 골라 주세요.", 400);
   const time = (v: unknown) => { const t = text(v, 5); if (t && !/^\d{2}:\d{2}$/.test(t)) throw new UserError("시각 모양이 맞지 않아요.", 400); return t; };
-  const at = time(input.at), found = time(input.found), note = text(input.note, 1000), finder = text(input.finder, 60);
+  const now = nowIso(), day = todayIso(), hm = hmOf(now);
+  // 날짜: 오늘까지만. 시각만 오면(예전 화면) 오늘로 봐요. 날짜만 알면 날짜만 남겨요
+  const when = (d: unknown, t: unknown) => {
+    const dd = text(d, 10), tt = time(t);
+    if (dd && (!/^\d{4}-\d{2}-\d{2}$/.test(dd) || Number.isNaN(Date.parse(dd)))) throw new UserError("날짜 모양이 맞지 않아요.", 400);
+    if (dd && dd > day) throw new UserError("오늘보다 뒤 날짜는 고를 수 없어요.", 400);
+    return dd || tt ? `${dd || day} ${tt}`.trim() : null;
+  };
+  const at = when(input.atDay, input.at), found = when(input.foundDay, input.found), note = text(input.note, 1000), finder = text(input.finder, 60);
   const place = input.place === "집 안" || input.place === "집 밖" ? input.place : input.place ? null : "";
   if (place === null) throw new UserError("발생 장소가 맞지 않아요.", 400);
-  const now = nowIso(), day = todayIso(), hm = hmOf(now);
   const [row] = await q<{ 긴급번호: string }>(
     `INSERT INTO "긴급" ("사례번호", "종류", "내용", "등록시각", "등록자", "발생일시", "발견일시", "발생장소", "최초발견자")
      VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9) RETURNING "긴급번호"`,
     [input.elderId as string, input.type as string, `전화 보고 (${hm})${note ? ` · ${note}` : ""}`, now, SW_ID,
-      at ? `${day} ${at}` : null, found ? `${day} ${found}` : null, place || null, finder || null]);
+      at, found, place || null, finder || null]);
   return row?.긴급번호;
 }

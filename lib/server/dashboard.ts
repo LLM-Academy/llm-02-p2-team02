@@ -336,7 +336,7 @@ export function toEmergency(x: EmRow): Emergency {
   const form13 = x.서식13호 ? fromSaved(x.서식13호) : null;
   const place = x.발생장소 === "집 안" || x.발생장소 === "집 밖" ? x.발생장소 : "";
   const scene = x.등록자 || x.발생일시 || x.발견일시 || x.발생장소 || x.최초발견자
-    ? { scene: { at: (x.발생일시 ?? "").slice(11, 16), found: (x.발견일시 ?? "").slice(11, 16), place: place as "" | "집 안" | "집 밖", finder: x.최초발견자 ?? "" } } : {};
+    ? { scene: { atDay: (x.발생일시 ?? "").slice(0, 10), at: (x.발생일시 ?? "").slice(11, 16), foundDay: (x.발견일시 ?? "").slice(0, 10), found: (x.발견일시 ?? "").slice(11, 16), place: place as "" | "집 안" | "집 밖", finder: x.최초발견자 ?? "" } } : {};
   return {
     id: x.긴급번호, elderId: x.사례번호, type: EMERGENCY_TYPES.includes(x.종류) ? x.종류 : x.종류.split(";")[0], at, text: x.내용,
     status: (x.처리결과 as EmergencyStatus | null) ?? null, decidedAt: x.처리시각 ? `${md(dayOf(x.처리시각))} ${hmOf(x.처리시각)}` : "",

@@ -59,3 +59,6 @@ export const IconSend = () => (
 export const IconRooms = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" {...line} aria-hidden="true"><path d="M3 11l5-4.5 5 4.5M4.5 10v9.5h7V10M13 11.5l4-3.5 4 3.5M14 10.8V19.5h6v-8.7" /><path d="M7 19.5v-4h2v4M16 19.5v-3h2v3" /></svg>
 );
+export const IconPeople = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6" /><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.6c1.9.9 3 2.8 3 5.4" /></svg>
+);

@@ -2,17 +2,29 @@
 // [긴급 직접 등록] 창 (B 요구사항 A, 12/11)
 // 전화로 먼저 보고받은 긴급(사망·사고·종사자 안전 위협·실종·연락 두절 등)은 생활지원사 메모가 늦거나 없을 수 있어서
 // 전담복지사가 직접 카드를 만들어요. 상세의 [긴급으로 올리기]도 이 창을 어르신이 채워진 채로 열어요.
-// 발생·발견 시각, 장소, 최초 발견자는 생활지원사 화면에서 받지 않고 여기서 전담복지사가 채워요.
+// 발생·발견 날짜와 시각, 장소, 최초 발견자는 생활지원사 화면에서 받지 않고 여기서 전담복지사가 채워요.
 import { useEffect, useState } from "react";
-import { EMERGENCY_TYPES, nameOf } from "@/lib/mock";
+import { DEMO_TODAY, EMERGENCY_TYPES, nameOf } from "@/lib/mock";
 import type { Elder, RegisterInput } from "@/lib/types";
 
 type Props = { elders: Elder[]; elderId: string | null; from: string | null; onClose: () => void; onSave: (input: RegisterInput) => void };
 
 export default function EmergencyRegister({ elders, elderId, from, onClose, onSave }: Props) {
-  const [f, setF] = useState<RegisterInput>({ elderId: elderId ?? "", type: "", note: from ?? "", at: "", found: "", place: "", finder: "" });
+  const [f, setF] = useState<RegisterInput>({ elderId: elderId ?? "", type: "", note: from ?? "", atDay: "", at: "", foundDay: "", found: "", place: "", finder: "" });
   const set = <K extends keyof RegisterInput>(k: K, v: RegisterInput[K]) => setF((x) => ({ ...x, [k]: v }));
-  const ready = Boolean(f.type && f.elderId);
+  const today = DEMO_TODAY.iso, yesterday = new Date(Date.parse(today) - 864e5).toISOString().slice(0, 10);
+  const future = [f.atDay, f.foundDay].some((d) => d && d > today);
+  // 발견이 발생보다 앞이면 잘못 적은 것 (시각은 둘 다 적었을 때만 견줘요)
+  const reversed = Boolean(f.atDay && f.foundDay && (f.foundDay < f.atDay || (f.foundDay === f.atDay && f.at && f.found && f.found < f.at)));
+  const wrong = future ? "오늘보다 뒤 날짜는 고를 수 없어요" : reversed ? "발견이 발생보다 빨라요. 날짜와 시각을 다시 봐 주세요" : "";
+  const ready = Boolean(f.type && f.elderId) && !wrong;
+  // 날짜와 시각 한 묶음. 시각만 적으면 날짜는 오늘로 채워서 보여 줘요
+  const when = (id: string, title: string, dk: "atDay" | "foundDay", tk: "at" | "found") => (
+    <div className="fr" role="group" aria-label={title}><span className="flab">{title} <span className="by-sw">전담복지사가 채워요</span></span>
+      <div className="dt-q">{([["오늘", today], ["어제", yesterday], ["모름", ""]] as const).map(([k, d]) => <button key={k} type="button" aria-pressed={f[dk] === d} className={f[dk] === d ? "on" : ""} onClick={() => setF((x) => ({ ...x, [dk]: d, ...(d ? {} : { [tk]: "" }) }))}>{k}</button>)}</div>
+      <div className="dt-i"><input id={`${id}-day`} aria-label={`${title} 날짜`} type="date" max={today} value={f[dk]} onChange={(ev) => set(dk, ev.target.value)} />
+        <input id={id} aria-label={`${title} 시각`} type="time" value={f[tk]} onChange={(ev) => { const t = ev.target.value; setF((x) => ({ ...x, [tk]: t, [dk]: x[dk] || (t ? today : "") })); }} /></div></div>
+  );
 
   useEffect(() => {
     const onKey = (ev: KeyboardEvent) => { if (ev.key === "Escape") onClose(); };
@@ -35,8 +47,9 @@ export default function EmergencyRegister({ elders, elderId, from, onClose, onSa
                 <option value="">어르신을 골라요</option>
                 {elders.map((e) => <option key={e.id} value={e.id}>{nameOf(e.id)} ({e.id}) · {e.dong} · 생활지원사 {e.worker}</option>)}
               </select></div>
-            <div className="fr"><label htmlFor="reg-at">③ 발생 시각 <span className="by-sw">전담복지사가 채워요</span></label><input id="reg-at" type="time" value={f.at} onChange={(ev) => set("at", ev.target.value)} /><small>모르면 비워 둬요 · 제13호 &ldquo;전화로 물어볼 것&rdquo;에 나와요</small></div>
-            <div className="fr"><label htmlFor="reg-found">발견 시각 <span className="by-sw">전담복지사가 채워요</span></label><input id="reg-found" type="time" value={f.found} onChange={(ev) => set("found", ev.target.value)} /></div>
+            {when("reg-at", "③ 발생 일시", "atDay", "at")}
+            {when("reg-found", "발견 일시", "foundDay", "found")}
+            {wrong ? <p className="fr wide dt-err" role="alert">{wrong}</p> : <small className="fr wide dt-hint">시각을 모르면 날짜만 골라도 돼요 · 모르는 것은 제13호 &ldquo;전화로 물어볼 것&rdquo;에 나와요</small>}
             <div className="fr"><span className="flab">장소 <span className="by-sw">전담복지사가 채워요</span></span>
               <div className="rg">{(["집 안", "집 밖"] as const).map((p) => <label key={p} className="rb"><input type="radio" name="reg-place" checked={f.place === p} onChange={() => set("place", p)} />{p}</label>)}
                 <label className="rb"><input type="radio" name="reg-place" checked={f.place === ""} onChange={() => set("place", "")} />모름</label></div></div>
@@ -46,7 +59,7 @@ export default function EmergencyRegister({ elders, elderId, from, onClose, onSa
         </div>
         <div className="m-foot">
           <button className="btn" onClick={onClose}>취소</button>
-          <button className="btn pri" style={{ flex: 1 }} disabled={!ready} onClick={() => onSave(f)}>{ready ? "긴급 칸에 카드 만들기" : "종류와 어르신을 골라요"}</button>
+          <button className="btn pri" style={{ flex: 1 }} disabled={!ready} onClick={() => onSave(f)}>{ready ? "긴급 칸에 카드 만들기" : wrong ? "날짜를 다시 봐 주세요" : "종류와 어르신을 골라요"}</button>
         </div>
       </div>
     </div>
