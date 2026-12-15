@@ -13,6 +13,9 @@ export type VisitRecord = {
   text: string; // 생활지원사 메모 원문 (없으면 "")
 };
 
+/** 실제 태그 근거 한 줄 (lib/server/marks.ts) · rec = records 의 몇 번째 기록인지 */
+export type ElderMark = { rec: number; item: string; dir: "나빠짐" | "좋아짐" | "괜찮음"; quote: string; extra: string[] };
+
 /** 가상 어르신 (실제 개인정보 아님) */
 /** 이어진 나빠짐 한 줄 (재훈 lib/server/score.ts Streak 과 같은 모양) */
 export type Streak = { 항목: string; 주: number; 시작: string };
@@ -41,6 +44,7 @@ export type Elder = {
   firstYear?: number;
   survey?: string[]; // 작년 선정조사 23문항 답 (S-1~9, P-1~7, M-1~7 순서)
   worseStreaks?: Streak[]; // 2주 이상 이어진 나빠짐 (재훈 dashboard · 채은 12/14) — 연계 카드·장기요양 버튼에 써요
+  marks?: ElderMark[]; // 실제 태그 근거 (서버). 없으면 예시 모드라서 임시 태그를 써요
   neglectSignals?: NeglectSignal[]; // 자기방임 의심 신호 최근 4주 (재훈 dashboard · 채은 12/14) — 판정 아님
   tests?: Record<string, string>; // 마지막 검사일 {우울, 기억력, 낙상} "2026-08-12" · 하반기 검사 안 한 분 (채은 12/14)
   visitTodos?: { date: string; text: string; topic?: string; missed?: string }[]; // 방문 전 알림: 지난 기록에서 "다음 방문 확인"으로 남긴 할 일 (진짜 연결은 GET /api/caregiver-todos · missed: 그 뒤 확인 못 한 날)

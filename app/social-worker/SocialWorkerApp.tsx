@@ -671,7 +671,7 @@ export default function SocialWorkerApp() {
       {list.map((x) => <tr key={x.q}><td><b>{x.q}</b> {x.name}</td><td>{x.before}</td></tr>)}</tbody></table>;
     return (
       <div className="draft">
-        <div className="basis"><IconCalendar />기준: {tagged ? "11/23" : e.first ? `${e.firstYear ?? ""}${e.firstYear ? "/" : ""}${e.first}` : "첫 기록"} ~ {DEMO_TODAY.md} 기록{tagged ? " (임시 태그)" : ""} · 평소와 비교한 표시예요 · 점수는 면접 뒤 전담복지사가 매겨요</div>
+        <div className="basis"><IconCalendar />기준: {tagged && !e.marks ? "11/23" : e.marks ? "최근 4주" : e.first ? `${e.firstYear ?? ""}${e.firstYear ? "/" : ""}${e.first}` : "첫 기록"} ~ {DEMO_TODAY.md} 기록{tagged && !e.marks ? " (임시 태그)" : ""} · 평소와 비교한 표시예요 · 점수는 면접 뒤 전담복지사가 매겨요</div>
         {c && <div className="muted">재사정 {c.date}{c.overdue ? " · 기한 지남" : c.due ? ` (원래 기한 ${md(c.due)})` : ""}{c.note ? ` · ${c.note}` : ""}</div>}
         {tagged ? <>
           {!diff.length ? <div className="box">최근 4주 기록에 평소와 달라진 이야기가 없어요</div> : <table className="dr-t dr-main"><thead><tr><th>달라진 문항 {diff.length}개</th><th>작년 답</th><th>시작 기록 → 최근 기록</th><th>점수</th></tr></thead><tbody>
