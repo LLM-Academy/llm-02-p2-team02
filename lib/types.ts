@@ -35,6 +35,7 @@ export type Elder = {
   survey?: string[]; // 작년 선정조사 23문항 답 (S-1~9, P-1~7, M-1~7 순서)
   tests?: Record<string, string>; // 마지막 검사일 {우울, 기억력, 낙상} "2026-08-12" · 하반기 검사 안 한 분 (채은 12/14)
   visitTodos?: { date: string; text: string }[]; // 방문 전 알림: 지난 기록에서 "다음 방문 확인"으로 남긴 할 일 (은혜가 재훈 DB에서 꺼내 줄 자리)
+  weekPlan?: { 방문?: number; 전화?: number } | null; // 주마다 안부확인 횟수 (제공계획 · 더미 일반 방문1+전화2 / 중점 방문2+전화1) — 생활지원사 첫 화면 "이번 주"
   lat?: number | null; // 지도로 보기: 더미데이터의 가짜 위치 (위도)
   lng?: number | null; // (경도)
   samples?: { label: string; text: string }[]; // 견본 메모 (재훈 data/E-001.json)
