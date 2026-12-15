@@ -8,6 +8,7 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 import "../screens.css";
 import "./caregiver.css";
+import ServiceLogBook, { type FreshLog } from "./ServiceLogBook";
 import * as api from "@/lib/api";
 import * as memoApi from "@/lib/memoApi";
 import { DEMO_TODAY, avatarOf, lastRecord, lowStreak, usualMeal, usualMealText } from "@/lib/mock";
@@ -22,8 +23,15 @@ import { IconBack, IconCheck, IconGo, IconMic, IconWarn, IconWhy } from "@/compo
 
 type Screen = "home" | "list" | "elders" | "logs" | "record" | "loading" | "ask" | "more" | "confirm" | "log" | "history"; // home·elders·logs·log: 혜림 12/14
 // hints: 메모에 위험한 낱말이 있어 사람에게 물어볼 긴급 종류 / notUrgent: 사람이 "아니에요"라고 한 것 / issues: AI 답에서 뺀 것
-type Draft = { rec: 기록; ask: 되묻기[] | null; log: string; hints: string[]; notUrgent: string[]; issues: string[]; hintFrom: Record<string, string> }; // hintFrom: 그 낱말이 나온 말 (없으면 메모)
-type Saved = { em: boolean; where?: "DB" | "파일" | "데모"; unsaved?: string[]; missed?: string; again?: string; memoOnly?: boolean };
+type Draft = { rec: 기록; ask: 되묻기[] | null; log: string; fields: memoApi.제공칸; hints: string[]; notUrgent: string[]; issues: string[]; hintFrom: Record<string, string> }; // hintFrom: 그 낱말이 나온 말 (없으면 메모)
+type Saved = { em: boolean; where?: "DB" | "파일" | "데모"; unsaved?: string[]; missed?: string; again?: string; memoOnly?: boolean; id?: string; kept?: string }; // id: 기록번호 · kept: 마지막으로 저장한 제공지 값 (고쳤는지 비교)
+/** 제공지 시간 칸: 숫자만 받아 "1030" → "10:30" */
+const hm = (v: string) => { const d = v.replace(/\D/g, "").slice(0, 4); return d.length > 2 ? `${d.slice(0, 2)}:${d.slice(2)}` : d; };
+const isHm = (t: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
+const toMin = (t: string) => +t.slice(0, 2) * 60 + +t.slice(3);
+const nowHm = () => { const d = new Date(); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+const timeOf = (f: memoApi.제공칸, k: string) => { const v = f[k]?.값; return typeof v === "string" ? v : ""; };
+const keptOf = (f: memoApi.제공칸, log: string) => JSON.stringify([timeOf(f, "시작시간"), timeOf(f, "종료시간"), log.trim()]);
 const PROG = ["메모", "이유 묻기", "저장", "업무일지 확인"]; // 혜림 12/14: 저장 뒤 업무일지 확인 단계를 따로 둬요
 const 모름 = "모르겠어요";
 /** 이유 묻기 한 줄의 답: same = "같나요" 줄에서 [네]/[아니에요], picks = 고른 버튼, direct·text = 직접 말하기 */
@@ -51,7 +59,7 @@ export default function CaregiverApp() {
   const [histBack, setHistBack] = useState<Screen>("list"); // 어르신 페이지에서 뒤로 가면 돌아갈 곳
   const [calMonth, setCalMonth] = useState<number | null>(null); // 어르신 페이지 달력: 보는 달 (0~11, 없으면 오늘 달)
   const [calPick, setCalPick] = useState<string | null>(null); // 달력에서 고른 날 "12/8" (없으면 마지막 기록일)
-  const [logs, setLogs] = useState<{ id: string; date: string; way: string; text: string }[]>([]); // 이번에 저장한 업무일지 초안 (새로고침하면 사라져요)
+  const [logs, setLogs] = useState<FreshLog[]>([]); // 이번에 저장한 업무일지 (예시 모드의 한 달 표가 오늘 줄을 채울 때 써요 · 새로고침하면 사라져요)
   const [who, setWho] = useState<string | null>(null);
   const [way, setWay] = useState<방식 | null>(null);
   // 전화는 "만난" 게 아니라서 버튼 말을 바꿔요 (혜림 12/14): 방문 [만났어요]/[못 만났어요] · 전화 [통화했어요]/[통화 못 했어요]
@@ -120,7 +128,9 @@ export default function CaregiverApp() {
     try {
       const r = await memoApi.analyze({ 사례번호: e.id, 일자: today.iso, 방식: way, 메모: memo.trim() }, e.worker);
       if (!r.성공) { setFail(r.오류); setScr("record"); return; }
-      setRes({ rec: r.기록, ask: r.되묻기, log: r.업무일지_초안.업무내용, hints: r.긴급_확인, notUrgent: [], issues: r.뺀것, hintFrom: {} });
+      // 종료시간: 메모에서 말하지 않았으면 메모를 남긴 지금 시각을 넣어요. 시작시간은 제공지 화면에서 직접 넣어요 (은혜 12/15)
+      const 칸 = timeOf(r.칸, "종료시간") ? r.칸 : { ...r.칸, 종료시간: { 값: nowHm() } };
+      setRes({ rec: r.기록, ask: r.되묻기, log: r.업무일지_초안.업무내용, fields: 칸, hints: r.긴급_확인, notUrgent: [], issues: r.뺀것, hintFrom: {} });
       setScr(r.되묻기?.length ? "ask" : "confirm");
     } catch {
       setFail({ 종류: "AI 응답 오류", 안내: "메모를 정리하지 못했어요. 메모는 그대로 있어요." }); setScr("record");
@@ -191,11 +201,13 @@ export default function CaregiverApp() {
     setBusy(true); setSaveErr("");
     try {
       const em = res.rec.체크해야할점.some((c) => c.긴급.length);
-      const out = await memoApi.save(e, res.rec, res.log, (res.ask ?? []).map((a) => a.항목), res.notUrgent);
+      const out = await memoApi.save(e, res.rec, res.log, (res.ask ?? []).map((a) => a.항목), res.notUrgent, res.fields);
+      const log = out.업무내용 ?? res.log; // 진짜 연결이면 저장한 글(시작말 포함)을 그대로 보여 줘요
+      if (log !== res.log) setRes({ ...res, log });
       applyElder(out);
       setAgainAt((a) => { const n = { ...a }; delete n[e.id]; return n; });
-      setSaved({ em, where: out.where, unsaved: out.unsaved });
-      setLogs((l) => [{ id: e.id, date: today.iso, way: res.rec.방식, text: res.log }, ...l.filter((x) => !(x.id === e.id && x.date === today.iso))]);
+      setSaved({ em, where: out.where, unsaved: out.unsaved, id: out.id, kept: keptOf(res.fields, log) });
+      setLogs((l) => [{ id: e.id, recId: out.id, date: today.iso, way: res.rec.방식, text: log, start: timeOf(res.fields, "시작시간"), end: timeOf(res.fields, "종료시간"), memo: res.rec.메모 }, ...l.filter((x) => !(x.id === e.id && x.date === today.iso))]);
       loadTodos(); // 방금 남긴 할 일이 바로 보이게
       setScr("log"); // 4단계 업무일지 확인
     } catch (err) {
@@ -233,9 +245,6 @@ export default function CaregiverApp() {
       if (LIVE && st === 409) loadReqs(); // 이미 답했거나 없는 요청 → 목록을 새로 받아요
       setSaveErr(LIVE && err instanceof Error ? `${err.message}${st === 409 ? "" : " 다시 눌러 주세요."}` : "답을 보내지 못했어요. 다시 눌러 주세요.");
     } finally { setBusy(false); }
-  };
-  const copy = async (t: string, btn: HTMLButtonElement) => {
-    try { await navigator.clipboard.writeText(t); btn.textContent = "복사했어요"; } catch { btn.textContent = "복사 안 됨"; }
   };
 
   /* ---------- 화면 조각 ---------- */
@@ -299,7 +308,7 @@ export default function CaregiverApp() {
   /* ---------- 1. 목록 ---------- */
   /* ---------- 0. 메인 페이지 (혜림 12/14): 로그인하면 먼저 보여요 · 방문 기록 / 관리 대상 어르신 / 업무일지 초안 ---------- */
   if (scr === "home") {
-    const nToday = elders.filter((x) => done(x)).length, nLogs = logs.filter((l) => l.date === today.iso).length;
+    const nToday = elders.filter((x) => done(x)).length;
     return (
       <div className="cg-shell">
         <div className="body tint hm">
@@ -323,7 +332,7 @@ export default function CaregiverApp() {
               <b>관리 대상<br />어르신 확인하기</b><span>{elders.length}명</span><IconGo />
             </button>
             <button className="hm-tile" onClick={() => setScr("logs")}>
-              <b>업무일지 초안<br />확인하기</b><span>오늘 {nLogs}건</span><IconGo />
+              <b>업무일지<br />작성하기</b><span>어르신별 한 달 표</span><IconGo />
             </button>
           </div>
         </div>
@@ -354,30 +363,8 @@ export default function CaregiverApp() {
     </div>
   );
 
-  /* ---------- 업무일지 초안 모음 (혜림 12/14): 이번에 저장한 기록의 초안 · 복사해서 써요 ---------- */
-  if (scr === "logs") return (
-    <div className="cg-shell">
-      {appbar("업무일지 초안", () => setScr("home"))}
-      <div className="body tint">
-        {logs.length === 0 ? (
-          <div className="field"><b>아직 만든 업무일지 초안이 없어요</b>
-            <div className="muted">방문 기록을 저장하면 AI가 만든 초안이 여기 모여요. (새로고침하면 사라져요)</div>
-            <button className="btn pri" style={{ marginTop: 10 }} onClick={() => setScr("list")}>방문 기록하러 가기</button></div>
-        ) : logs.map((l) => {
-          const x = elders.find((y) => y.id === l.id);
-          return (
-            <div key={`${l.id}-${l.date}`} className="field lg-card">
-              <div className="lg-h">{x && <Image className="row-pf" src={avatarOf(x.id)} alt="" width={40} height={40} unoptimized />}
-                <span><b>{x ? label(x) : l.id}</b><small>{l.date} · {l.way}</small></span></div>
-              <p className="memo-txt">{l.text || "—"}</p>
-              <button className="btn sm" onClick={(ev) => copy(l.text, ev.currentTarget)}>업무일지 복사</button>
-            </div>
-          );
-        })}
-        <div className="muted">정부 시스템을 대체하지 않아요. 초안은 복사해서 쓰는 용도예요.</div>
-      </div>
-    </div>
-  );
+  /* ---------- 업무일지 작성하기 (은혜 12/15): 어르신별 한 달 치 서식 제10호 표 · 고쳐 저장 → ServiceLogBook.tsx ---------- */
+  if (scr === "logs") return <ServiceLogBook elders={elders} todayIso={today.iso} fresh={logs} bar={appbar} onBack={() => setScr("home")} />;
 
   if (scr === "list") {
     const n = elders.filter((x) => done(x) && !againAt[x.id]).length;
@@ -824,29 +811,69 @@ export default function CaregiverApp() {
   }
 
   /* ---------- 4. 저장 전 확인 ---------- */
-  /* ---------- 4. 업무일지 확인 (혜림 12/14): 저장한 뒤 AI 업무일지 초안을 보고 고치고 복사해요 ---------- */
+  /* ---------- 4. 업무일지 확인 (혜림 12/14 · 은혜 12/15 서식 제10호 모양): 저장한 뒤 AI가 쓴 오늘 치 한 줄을 서식 모양으로 봐요 ---------- */
   if (scr === "log" && res) {
     const setLog = (t: string) => { setRes({ ...res, log: t }); setLogs((l) => l.map((x) => (x.id === e.id && x.date === today.iso ? { ...x, text: t } : x))); };
+    // 서식 제10호 칸: 서비스명은 AI가 메모에서 채운 것. 시작·종료시간은 여기서 고칠 수 있어요 (은혜 12/15)
+    const cell = (k: string) => { const v = res.fields[k]?.값; return Array.isArray(v) ? v.join(", ") : typeof v === "string" ? v : ""; };
+    const st = cell("시작시간"), en = cell("종료시간");
+    const setTime = (k: string, v: string) => { setSaveErr(""); setRes({ ...res, fields: { ...res.fields, [k]: { 값: hm(v) } } }); };
+    const mins = isHm(st) && isHm(en) && toMin(en) > toMin(st) ? `${toMin(en) - toMin(st)}분` : "";
+    const dirty = keptOf(res.fields, res.log) !== saved?.kept;
+    const wrong = (st && !isHm(st)) || (en && !isHm(en)) ? "시간은 09:30처럼 숫자 네 개로 적어 주세요."
+      : isHm(st) && isHm(en) && toMin(en) <= toMin(st) ? "종료시간이 시작시간보다 늦어야 해요." : !res.log.trim() ? "업무내용이 비어 있어요." : "";
+    const keep = async () => {
+      if (wrong) { setSaveErr(wrong); return; }
+      setBusy(true); setSaveErr("");
+      try {
+        await memoApi.updateLog(saved?.id, { text: res.log.trim(), start: st, end: en });
+        setSaved((s) => s && { ...s, kept: keptOf(res.fields, res.log) });
+        setLogs((l) => l.map((x) => (x.id === e.id && x.date === today.iso ? { ...x, text: res.log.trim(), start: st, end: en } : x)));
+      }
+      catch (err) { setSaveErr(`저장하지 못했어요. ${err instanceof Error ? err.message + " " : ""}고친 내용은 이 화면에 남아 있어요.`); }
+      finally { setBusy(false); }
+    };
     return (
       <div className="cg-shell">
         {appbar(`업무일지 확인 · ${label(e)}`)}
         {prog(3, !asks.length)}
         <div className="body tint">
           <div className="ok"><IconCheck /><span>기록을 저장했어요{saved?.em ? " · 긴급은 전담복지사 화면 맨 위에 바로 떴어요" : ""}</span></div>
-          <div className="sec-h">업무일지 초안 <span>서식 제10호 서비스 제공지</span></div>
-          <table className="f"><tbody>
-            <tr><td>대상자</td><td>{e.name ? `${e.name} · ${e.id}` : `가상 어르신 ${e.id}`}</td></tr>
-            <tr><td>일자</td><td>{today.iso} · {res.rec.방식}</td></tr>
-            <tr><td>서비스명</td><td><span className="slot" style={{ display: "block" }}><small>AI가 메모에서 채우고 여기서 고쳐요 · 연결 전</small>—</span></td></tr>
-            <tr><td>시작·종료·소요</td><td><span className="slot" style={{ display: "block" }}><small>AI가 메모에서 채우고 여기서 고쳐요 · 연결 전</small>—</span></td></tr>
-            <tr><td>업무내용 <span className="ai">AI 초안</span></td><td>
-              <textarea aria-label="업무내용 초안" value={res.log} onChange={(ev) => setLog(ev.target.value)} /></td></tr>
-          </tbody></table>
-          <div className="muted">정부 시스템을 대체하지 않아요. 초안은 복사해서 쓰는 용도예요. 여기서 고친 글은 복사용이고, 저장한 기록은 바뀌지 않아요. 메인의 &ldquo;업무일지 초안 확인하기&rdquo;에서 다시 볼 수 있어요.</div>
+          <div className="f10">
+            <div className="f10-no">&lt;서식 제10호&gt; 노인맞춤돌봄서비스 제공지</div>
+            <div className="f10-title">{+today.iso.slice(5, 7)}월 대상자별 서비스제공결과</div>
+            <dl className="f10-who">
+              <dt>대상자명</dt><dd>{e.name ?? `가상 어르신 ${e.id}`}</dd>
+              <dt>생년월일</dt><dd>—</dd>
+              <dt>성별</dt><dd>{e.sex ?? "—"}</dd>
+              <dt>주소</dt><dd>{[e.gu, e.dong].filter(Boolean).join(" ") || "—"}</dd>
+            </dl>
+            {/* 휴대폰은 좁아서 업무내용 칸만 아래 줄로 내렸어요 (서식에서는 맨 오른쪽 칸이에요) */}
+            <table className="f10-t">
+              <thead><tr><th>연번</th><th>일자</th><th>서비스명</th><th>시작시간</th><th>종료시간</th><th>소요시간</th></tr></thead>
+              <tbody>
+                <tr><td>1</td><td>{today.md}<small>{res.rec.방식}</small></td><td>{cell("서비스명")}</td>
+                  <td><input className="f10-time" aria-label="시작시간" inputMode="numeric" placeholder="00:00" value={st} onChange={(ev) => setTime("시작시간", ev.target.value)} /></td>
+                  <td><input className="f10-time" aria-label="종료시간" inputMode="numeric" placeholder="00:00" value={en} onChange={(ev) => setTime("종료시간", ev.target.value)} /></td>
+                  <td>{mins}</td></tr>
+                <tr><th colSpan={6} className="f10-logh">업무내용 <span className="ai">AI 작성</span></th></tr>
+                {/* 위: AI가 쓴 한 줄 요약(고칠 수 있음) · 아래: 생활지원사가 남긴 메모 원문(그대로) — 은혜 12/15 */}
+                <tr><td colSpan={6} className="f10-log">
+                  <div className="f10-cap">한 줄 요약</div>
+                  <textarea aria-label="업무내용 한 줄 요약" value={res.log} onChange={(ev) => setLog(ev.target.value)} />
+                  <div className="f10-cap">메모 원문</div>
+                  <p className="f10-memo">{res.rec.메모}</p></td></tr>
+              </tbody>
+            </table>
+          </div>
+          {saveErr && <div className="srmsg" role="alert">{saveErr}</div>}
+          <div className="muted">업무내용은 AI가 오늘 메모로 썼어요. 종료시간은 메모를 남긴 시각이에요 (메모에서 시간을 말했으면 그 시간). 시작시간을 넣으면 소요시간이 계산돼요. 시간과 업무내용은 눌러서 고칠 수 있어요.</div>
+          <div className="muted">정부 시스템을 대체하지 않아요. 고친 뒤 [고친 내용 저장]을 눌러야 기록이 바뀌어요. 메인의 &ldquo;업무일지 작성하기&rdquo;에서 한 달 치를 볼 수 있어요.</div>
         </div>
         <div className="foot">
-          <button className="btn" onClick={(ev) => copy(res.log, ev.currentTarget)}>업무일지 복사</button>
-          <button className="btn pri" style={{ flex: 1.4 }} onClick={() => { setHistBack("list"); setScr("history"); }}>완료</button>
+          {dirty
+            ? <button className="btn pri" disabled={busy} onClick={keep}>{busy ? "저장하는 중…" : "고친 내용 저장"}</button>
+            : <button className="btn pri" onClick={() => { setHistBack("list"); setScr("history"); }}>완료</button>}
         </div>
       </div>
     );

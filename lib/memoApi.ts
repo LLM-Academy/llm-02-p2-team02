@@ -57,7 +57,9 @@ export async function listElders(): Promise<Elder[]> {
 }
 
 /** 성공한 결과 + 사람에게 물어볼 긴급 낱말 + AI 답에서 뺀 것 */
-export type 정리결과 = Extract<메모결과, { 성공: true }> & { 긴급_확인: string[]; 뺀것: string[] };
+/** 서식 제10호 칸 (서비스명·시작시간·종료시간). 재훈 /api/tag 의 fields 그대로예요. 메모에 없으면 그 칸이 없어요 (은혜 12/15) */
+export type 제공칸 = Record<string, { 값: string | string[] } & Record<string, unknown>>;
+export type 정리결과 = Extract<메모결과, { 성공: true }> & { 긴급_확인: string[]; 뺀것: string[]; 칸: 제공칸 };
 export type 정리실패 = Extract<메모결과, { 성공: false }>;
 
 /** 메모 → 태그·이유 묻기·업무일지 초안 */
@@ -66,9 +68,10 @@ export async function analyze(body: 메모보내기, 기록자: string): Promise
     await wait(1100);
     const r = mockMemo(body);
     if (!r.성공) return r;
-    return { ...r, 긴급_확인: urgentWords(body.메모, r.기록.체크해야할점.flatMap((c) => c.긴급)), 뺀것: [] };
+    // 예시 모드: 서비스명은 고른 방식대로만 채워요. 시간은 메모에서 읽지 않아서 비워 둬요
+    return { ...r, 긴급_확인: urgentWords(body.메모, r.기록.체크해야할점.flatMap((c) => c.긴급)), 뺀것: [], 칸: { 서비스명: { 값: [body.방식 === "전화" ? "전화 안부확인" : "방문 안부확인"] } } };
   }
-  const res = await post<{ result: TagResult; issues: string[]; urgentHints: string[]; 되묻기?: Parameters<typeof fromServerAsks>[0] }>(
+  const res = await post<{ result: TagResult; issues: string[]; urgentHints: string[]; fields?: 제공칸; 되묻기?: Parameters<typeof fromServerAsks>[0] }>(
     "/api/tag", { elderId: body.사례번호, visitDate: body.일자, method: body.방식, memo: body.메모 });
   if (!res.ok) {
     const 종류 = res.status === 429 ? "한도 초과" : res.status === 400 && res.error.includes("메모") ? "메모 없음" : "AI 응답 오류";
@@ -83,6 +86,7 @@ export async function analyze(body: 메모보내기, 기록자: string): Promise
     업무일지_초안: { 업무내용: result.업무내용 },
     긴급_확인: urgentHints,
     뺀것: issues,
+    칸: res.data.fields ?? {},
   };
 }
 
@@ -98,9 +102,31 @@ async function saveLive(elderId: string, visitDate: string, method: string, memo
   const record = result ? { elderId, visitDate, method, memo, result, notUrgent, fields } : { elderId, visitDate, method, memo, memoOnly: true };
   const body = JSON.stringify(record);
   if (last.body !== body) Object.assign(last, { body, id: newId() });
-  const res = await post<{ where: "DB" | "파일"; unsaved: string[] }>("/api/records", { ...record, id: last.id });
+  const res = await post<{ where: "DB" | "파일"; unsaved: string[]; 업무내용?: string }>("/api/records", { ...record, id: last.id });
   if (!res.ok) throw new Error(res.error);
-  return res.data;
+  return { ...res.data, id: last.id };
+}
+
+/** 서식 제10호 한 줄 (GET /api/service-logs 의 rows 한 칸 · lib/server/serviceLogs.ts 의 ServiceLogRow 와 같은 모양) */
+export type 제공줄 = { id: string; date: string; way: "방문" | "전화" | null; services: string[]; start: string; end: string; minutes: number | null; text: string; memo: string; missed: boolean };
+/** 어르신 한 분의 한 달 치 제공지 줄 (은혜 12/15). 진짜 연결에서만 불러요. 예시 모드는 화면이 가진 기록으로 만들어요 (ServiceLogBook) */
+export async function monthLog(elderId: string, month: string): Promise<제공줄[]> {
+  let res: Response;
+  try { res = await fetch(`/api/service-logs?elderId=${encodeURIComponent(elderId)}&month=${encodeURIComponent(month)}`, { cache: "no-store" }); }
+  catch { throw new Error("서버에 연결하지 못했어요. 인터넷을 확인해 주세요."); }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "서버에서 오류가 났어요.");
+  return Array.isArray(data.rows) ? data.rows : [];
+}
+
+/** 제공지 화면에서 고친 업무내용·시작시간·종료시간 저장 (은혜 12/15 · PATCH /api/service-logs). 예시 모드에서는 화면에만 남아요 */
+export async function updateLog(id: string | undefined, patch: { text?: string; start?: string; end?: string }): Promise<void> {
+  if (!LIVE) { await wait(300); return; }
+  if (!id) throw new Error("어느 기록인지 몰라서 저장하지 못했어요.");
+  try {
+    const res = await fetch("/api/service-logs", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, ...patch }) });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "서버에서 오류가 났어요.");
+  } catch (err) { throw err instanceof Error && !(err instanceof TypeError) ? err : new Error("서버에 연결하지 못했어요. 인터넷을 확인해 주세요."); }
 }
 
 const MEALS: Meal[] = ["소량", "보통", "많음"];
@@ -108,16 +134,16 @@ export const md = (iso: string) => { const [, m, d] = iso.split("-"); return `${
 /** 진짜 저장 뒤 화면 목록에 붙일 어르신 (다시 불러오지 않고 한 줄만 더해요) */
 const withRecord = (e: Elder, iso: string, meal: Meal | null, text: string): Elder => ({ ...e, records: [...e.records, { date: md(iso), meal, text }] });
 
-export type 저장결과 = { elder: Elder; where: "DB" | "파일" | "데모"; unsaved: string[] };
+export type 저장결과 = { elder: Elder; where: "DB" | "파일" | "데모"; unsaved: string[]; 업무내용?: string; id?: string }; // id: 기록번호 (고쳐 저장할 때 써요) · 업무내용: 저장한 글 (시작말 포함 · 진짜 연결일 때)
 
 /** 확인한 결과 저장. notUrgent: 사람이 "긴급 아니에요"라고 답한 종류
  *  물은항목: 이번에 이유를 물은(또는 "같나요"로 확인한) 항목들 — 데모에서는 첫 항목의 이유를 전담복지사 화면 "원인"으로 보내요 */
-export async function save(e: Elder, r: 기록, 업무내용: string, 물은항목: string[], notUrgent: string[]): Promise<저장결과> {
+export async function save(e: Elder, r: 기록, 업무내용: string, 물은항목: string[], notUrgent: string[], 칸: 제공칸 = {}): Promise<저장결과> {
   const 긴급 = r.체크해야할점.flatMap((c) => c.긴급)[0] ?? null;
   const meal = MEALS.includes(r.식사량.양.값 as Meal) ? (r.식사량.양.값 as Meal) : null;
   if (LIVE) {
     // 제13호 칸(발생·발견 시각, 발견자, 장소)은 생활지원사 화면에서 받지 않아요 → 전담복지사 화면에서 채워요 (12/11 은혜 결정)
-    const out = await saveLive(e.id, r.일자, r.방식, r.메모.trim(), toTagResult(r, 업무내용), notUrgent);
+    const out = await saveLive(e.id, r.일자, r.방식, r.메모.trim(), toTagResult(r, 업무내용), notUrgent, 칸); // 칸: 서식 제10호 서비스명·시간 (은혜 12/15)
     return { elder: withRecord(e, r.일자, meal, r.메모.trim()), ...out };
   }
   // 전담복지사 화면 "원인"은 한 줄이라, 식사량을 물었으면 식사량 이유를, 아니면 처음 물은 항목의 이유를 보내요
