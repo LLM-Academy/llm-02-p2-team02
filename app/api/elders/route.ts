@@ -7,6 +7,7 @@ import { errorResponse } from "@/lib/errors.ts";
 import { recentHistory } from "@/lib/records.ts";
 import type { Elder, Meal } from "@/lib/types";
 import { MISSED } from "@/lib/worklog.ts";
+import { WEEK_PLAN, weekPlans, type PlanRow, type WeekPlan } from "@/lib/weekPlan.ts";
 
 const MEALS: Meal[] = ["소량", "보통", "많음"];
 /** 이 화면을 쓰는 생활지원사. 로그인이 생기기 전까지는 한 분이에요 (예시 모드 화면의 DEMO_WORKER 와 같은 값, 더미데이터 W-01 담당 15명) */
@@ -30,6 +31,15 @@ async function missedOf(ids: string[], before: string): Promise<Map<string, Miss
   return by;
 }
 
+/** 주마다 안부확인 횟수 (제공계획 · lib/weekPlan.ts). DB가 없거나 줄이 없으면 그분은 null */
+async function plansOf(ids: string[]): Promise<Map<string, WeekPlan>> {
+  if (!ids.length || !hasDatabase()) return new Map();
+  return weekPlans(await runSql<PlanRow>(
+    `SELECT "사례번호", "소분류", "횟수" FROM "제공계획"
+     WHERE "사례번호" IN (SELECT value FROM json_each(?1)) AND "대분류" = ?2 AND "중분류" = ?3 AND "주기" = ?4 AND "소분류" IN (?5, ?6)`,
+    [JSON.stringify(ids), WEEK_PLAN.대분류, WEEK_PLAN.중분류, WEEK_PLAN.주기, WEEK_PLAN.방문, WEEK_PLAN.전화]));
+}
+
 export async function GET() {
   await connection(); // 열 때마다 새로 읽어요 (try 밖에 둬야 빌드 때 오류로 잡히지 않아요)
   try {
@@ -38,6 +48,7 @@ export async function GET() {
     const mine = all.filter((e) => e.생활지원사 === CAREGIVER_ID);
     const elders = mine.length ? mine : all; // DB가 없을 때의 견본은 그대로
     const missed = await missedOf(elders.map((e) => e.사례번호), tomorrow).catch((e) => { console.error("못 만난 기록을 읽지 못했어요.", e); return new Map<string, Missed[]>(); });
+    const plans = await plansOf(elders.map((e) => e.사례번호)).catch((e) => { console.error("제공계획을 읽지 못했어요.", e); return new Map<string, WeekPlan>(); });
     const out: Elder[] = [];
     // DB에 한꺼번에 많이 보내지 않게 6분씩 읽어요
     for (let i = 0; i < elders.length; i += 6) {
@@ -59,6 +70,7 @@ export async function GET() {
           lastNote: "",
           cause: null,
           yesterdayRank: null,
+          weekPlan: plans.get(e.사례번호) ?? null,
           samples: e.견본_방문.map((v) => ({ label: `견본 ${v.주}주 (${v.방문일})`, text: v.메모 })),
         };
       })));
