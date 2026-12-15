@@ -2,10 +2,9 @@
 // 어르신 기록 = 사례 일정에서 이름을 누르면 열려요 (채은 12/14: "재사정이면 1년에 관한 걸 보는 거잖아")
 // 보는 기간: 재사정 = 지난 재사정부터 / 모니터링 = 지난 모니터링부터 / 서비스 중지 = 멈춘 날부터. 없는 기간은 빈 채로 둬요
 import { useState, type CSSProperties, type ReactNode } from "react";
-import { TEMP_TAGS } from "@/lib/tempTags";
 import Image from "next/image";
 import RECORD_DATA from "@/lib/caseRecord.json"; // 해나님 최종본(12/14)에서 뽑은 날짜·점수·제공계획
-import { DEMO_TODAY, avatarOf, draftRows, hasTags, nameOf, svcOf, type Case } from "@/lib/mock";
+import { DEMO_TODAY, avatarOf, draftRows, hasTags, itemMarks, nameOf, svcOf, type Case } from "@/lib/mock";
 import type { AlertCheck, Elder, GroupCandidate } from "@/lib/types";
 import ServiceCards from "./ServiceCards";
 import { md, plus, utc, wd } from "@/lib/workdays";
@@ -112,17 +111,17 @@ export default function CaseRecord({ e, c, kindName, checked, onCheck, onBack, o
 }
 
 // 류정식 시험 (채은 12/15): 원문은 모두 남기고 읽기만 쉽게 — 항목 칩으로 골라 보기 · 방문/전화 · 태그 근거(원문 그대로)에 형광펜 · 달별로 묶고 지난 달은 접기
-// 근거는 은혜님 태그 구조의 "메모 근거"(원문 그대로) 자리. 지금은 임시 태그(lib/tempTags.ts)라서 태그 있는 분만 칠해져요
+// 근거는 은혜님 태그 구조의 "메모 근거"(원문 그대로) 자리. 실제 연결이면 서버 태그(e.marks), 예시 모드는 임시 태그라서 태그 있는 분만 칠해져요
 function TaggedNotes({ e, focus }: { e: Elder; focus?: string }) {
   const [item, setItem] = useState<string | null>(focus ?? null), [way, setWay] = useState<"방문" | "전화" | null>(null), [open, setOpen] = useState<string[]>([]);
-  const tags = TEMP_TAGS[e.id] ?? [];
+  const tags = itemMarks(e).filter((m) => e.marks || m.quote !== m.r.text); // 예시 모드의 식사량 대신 줄은 빼요
   const recs = e.records.filter((x) => x.text && !/특이사항 없음/.test(x.text)).slice(-14).reverse();
-  const tagsOf = (d: string) => tags.filter((t) => t[0] === d && t[2] !== "괜찮음");
-  const items = [...new Set(tags.filter((t) => t[2] === "나빠짐").map((t) => t[1]))].map((k) => [k, recs.filter((r) => tagsOf(r.date).some((t) => t[1] === k && t[2] === "나빠짐")).length] as const).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
-  const shown = recs.filter((r) => (!item || tagsOf(r.date).some((t) => t[1] === item && t[2] === "나빠짐")) && (!way || r.way === way));
+  const tagsOf = (r: (typeof recs)[number]) => tags.filter((t) => t.r === r && t.dir !== "괜찮음");
+  const items = [...new Set(tags.filter((t) => t.dir === "나빠짐").map((t) => t.item))].map((k) => [k, recs.filter((r) => tagsOf(r).some((t) => t.item === k && t.dir === "나빠짐")).length] as const).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
+  const shown = recs.filter((r) => (!item || tagsOf(r).some((t) => t.item === item && t.dir === "나빠짐")) && (!way || r.way === way));
   const months = [...new Set(shown.map((r) => r.date.split("/")[0]))];
   const paint = (text: string, ts: typeof tags) => {
-    const marks = ts.map((t) => ({ q: t[3], i: text.indexOf(t[3]), bad: t[2] === "나빠짐" })).filter((m) => m.i >= 0).sort((a, b) => a.i - b.i);
+    const marks = ts.map((t) => ({ q: t.quote, i: text.indexOf(t.quote), bad: t.dir === "나빠짐" })).filter((m) => m.i >= 0 && m.q !== text).sort((a, b) => a.i - b.i);
     const out: ReactNode[] = []; let at = 0;
     marks.forEach((m, k) => { if (m.i < at) return; out.push(text.slice(at, m.i), <mark key={k} className={m.bad ? "tn-bad" : "tn-good"}>{m.q}</mark>); at = m.i + m.q.length; });
     out.push(text.slice(at)); return out;
@@ -138,9 +137,9 @@ function TaggedNotes({ e, focus }: { e: Elder; focus?: string }) {
       {months.map((m, mi) => {
         const rs = shown.filter((r) => r.date.split("/")[0] === m), isOpen = mi === 0 || Boolean(item || way) || open.includes(m);
         return <div key={m} className="tn-m"><button className="tn-mh" aria-expanded={isOpen} onClick={() => mi > 0 && !item && !way && setOpen(isOpen ? open.filter((x) => x !== m) : [...open, m])}>{m}월 <small>{rs.length}건</small>{mi > 0 && !item && !way && <i>{isOpen ? "⌃" : "⌄"}</i>}</button>
-          {isOpen && rs.map((r, i) => <p key={r.date + i} className="cr-n tn-r"><b>{r.date}</b>{r.way && <span className="tn-way">{r.way}</span>}<span>{paint(r.text!, tagsOf(r.date))}</span></p>)}</div>;
+          {isOpen && rs.map((r, i) => <p key={r.date + i} className="cr-n tn-r"><b>{r.date}</b>{r.way && <span className="tn-way">{r.way}</span>}<span>{paint(r.text!, tagsOf(r))}</span></p>)}</div>;
       })}
-      {tags.length > 0 && <p className="tn-foot"><mark className="tn-bad">칠한 말</mark> = AI가 메모에서 찾은 근거 · 임시 태그 · 원문은 그대로예요</p>}
+      {tags.length > 0 && <p className="tn-foot"><mark className="tn-bad">칠한 말</mark> = AI가 메모에서 찾은 근거{!e.marks && " · 임시 태그"} · 원문은 그대로예요</p>}
     </section>
   );
 }

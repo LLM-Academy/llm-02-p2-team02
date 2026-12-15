@@ -56,7 +56,7 @@ export type Decision =
   | { kind: "redirect"; to: string }
   | { kind: "deny"; status: number; message: string };
 
-const OPEN = ["/login", "/api/login"];
+const OPEN = ["/login", "/api/login", "/api/logout"];
 const under = (path: string, base: string) => path === base || path.startsWith(`${base}/`);
 
 /** 주소 하나를 들여보낼지 정해요. who: 쿠키로 확인한 계정 (없으면 null) */

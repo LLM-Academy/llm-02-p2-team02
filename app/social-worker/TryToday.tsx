@@ -30,7 +30,7 @@ export default function TryToday({ e, main, back, reviewed, fb, requests, onGo, 
     ...requests.map((q) => ({ k: `q${q.topic}`, label: "확인 요청", text: `${q.topic} 답 기다림`, src: `${q.date} 보냄`, state: "답 전", go: "ask" as const })),
     ...(e.visitTodos ?? []).map((t, i) => ({ k: `v${i}`, label: "다음 방문", text: t.text, src: `${t.date} 기록`, state: "확인 전" })),
     // 채은 12/15 "값이 올라왔다고 가정하고": 생활지원사가 12/10 메모("약 나흘 치 남음")에서 다음 방문 확인을 남겼다고 가정한 한 건 (시연용)
-    ...(!(e.visitTodos ?? []).length ? [{ k: "demo", label: "다음 방문", text: "약이 며칠 치 남았는지 다시 확인", src: "12/10 기록 · “약 나흘 치 남음” · 가정", state: "확인 전", go: "ask" as const }] : []),
+    ...(!e.marks && !(e.visitTodos ?? []).length ? [{ k: "demo", label: "다음 방문", text: "약이 며칠 치 남았는지 다시 확인", src: "12/10 기록 · “약 나흘 치 남음” · 가정", state: "확인 전", go: "ask" as const }] : []),
     ...live.flatMap((l) => { const after = marks.filter((m) => daysSince(m.r.date) < daysSince(l.date)); return after.length ? [{ k: `l${l.date}`, label: "연계 중", text: `${l.org ?? l.kind} 연계 뒤에도 나빠짐 기록`, src: `${l.date} 연계 · ${[...new Set(after.map((m) => m.item))].join("·")}`, state: "확인 전", go: "link" as const }] : []; }),
   ];
   // 최근 2주: 기록 한 건 = 한 줄 (원문 조각 그대로 + 항목 칩)
@@ -60,7 +60,7 @@ export default function TryToday({ e, main, back, reviewed, fb, requests, onGo, 
         <button className="tt-weeks" onClick={() => onWeeks(top)}>주별 근거 보기 ›</button>
       </div>}
       <div className="tt-cols">
-        <section><h4>최근 2주 기록 · {recs.length}건 <small>{reviewed ? (fresh.length ? `${reviewed} 검토 뒤 새로 ${fresh.length}건` : `${reviewed} 검토 뒤 새 기록 없음`) : "12/2~12/15"} · 임시 태그</small></h4>
+        <section><h4>최근 2주 기록 · {recs.length}건 <small>{reviewed ? (fresh.length ? `${reviewed} 검토 뒤 새로 ${fresh.length}건` : `${reviewed} 검토 뒤 새 기록 없음`) : `최근 ${SPAN}일`}{!e.marks && " · 임시 태그"}</small></h4>
           <ul className="tt-recs">{shown.map(row)}</ul>
           {fresh.length > 0 && old.length > 0 && <button className="tt-more" onClick={() => setMore(!more)}>{more ? "검토한 기록 접기 ⌃" : `검토한 기록 ${old.length}건 보기 ⌄`}</button>}
           {!recs.length && <p className="muted">최근 2주에 나빠진 기록이 없어요</p>}</section>

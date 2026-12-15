@@ -2,6 +2,7 @@
 // lib/mock.ts 의 seedDashboard 가 돌려주는 것과 같은 모양이에요. 읽기는 한 번에 8번(나란히), 쓰기는 "오늘의목록"의 바뀐 줄만.
 import type { AgentLog, CheckRequest, Dashboard, Elder, Emergency, EmergencyStatus, Feedback, FeedbackKind, Form13, LinkRec, Meal, News, NoContact, ServiceStatus } from "@/lib/types";
 import { syncToday, toItem, type Rec, type Stored } from "./ranking.ts";
+import { elderMarks, type OkEv } from "./marks.ts";
 import { neglectSignals, scoreAll, SCORE, worseStreaks, type ChangeEv, type Ev, type FallEv, type MealEv, type NeglectEv, type NeglectSignal, type ScoreElder, type Streak } from "./score.ts";
 import {
   addDaysIso, dayOf, EMERGENCY_TYPES, hmOf, md, MEALS, MISSED, mondayOf, NOTE_AFTER, NOTE_NO_CONTACT, NOTE_TOPICS, q, SW_ID, todayIso, TOP_N,
@@ -24,7 +25,7 @@ type ElderRow = {
 };
 /** 오늘의 목록 신호 (변화한점 나빠짐·좋아짐 · 상태 낙상 · 체크할점 신호) 한 줄 */
 // neglect 줄은 cmp = 비교한_기록, injured = 같은 기록 복약·음주 "나쁨"
-type SigRow = { kind: "change" | "fall" | "neglect"; eid: string; day: string; rid: string; way: string | null; saved: string; quote: string | null;
+type SigRow = { kind: "change" | "fall" | "neglect" | "ok"; eid: string; day: string; rid: string; way: string | null; saved: string; quote: string | null;
   item: string | null; dir: string | null; cmp: string | null; injured: number; state: string | null };
 /** 지도로 보기 위치 (혜림 화면 Elder.lat · Elder.lng). 값이 없으면 null */
 type Geo = { lat: number | null; lng: number | null };
@@ -100,7 +101,11 @@ export async function buildDashboard(): Promise<{ db: DashboardOut; writes: numb
       SELECT 'neglect', x."사례번호", x."일자", x."기록번호", r."방식", r."저장시각", coalesce(nullif(x."근거", ''), r."메모"), NULL, NULL, x."비교한_기록",
         EXISTS (SELECT 1 FROM "상태" s WHERE s."기록번호" = x."기록번호" AND s."소분류" = '복약·음주' AND s."값" = '나쁨'), NULL
       FROM "체크할점" x ${scope} JOIN "방문기록" r ON r."기록번호" = x."기록번호"
-      WHERE x."일자" BETWEEN ?2 AND ?3 AND x."신호" = ?4`, [SW_ID, sigFrom, today, SCORE.neglect]),
+      WHERE x."일자" BETWEEN ?2 AND ?3 AND x."신호" = ?4
+      UNION ALL
+      SELECT 'ok', x."사례번호", x."일자", x."기록번호", r."방식", r."저장시각", coalesce(nullif(x."근거", ''), r."메모"), x."소분류", NULL, NULL, 0, x."값"
+      FROM "상태" x ${scope} JOIN "방문기록" r ON r."기록번호" = x."기록번호"
+      WHERE x."일자" BETWEEN ?2 AND ?3 AND x."값" = '양호'`, [SW_ID, sigFrom, today, SCORE.neglect]), // ok = 상태 양호: 점수에는 안 쓰고 어르신 상세 근거로만 보내요
   ]);
 
   /* ---------- 기록 ---------- */
@@ -163,9 +168,11 @@ export async function buildDashboard(): Promise<{ db: DashboardOut; writes: numb
   /* ---------- 오늘의 목록 (서비스중인 분만 계산 · 바뀐 줄만 저장) ---------- */
   const live = elderRows.filter((x) => x.서비스상태 === "서비스중");
   const sigOf = new Map<string, { changes: ChangeEv[]; falls: FallEv[]; neglect: NeglectEv[] }>();
+  const oksOf = new Map<string, OkEv[]>();
   for (const s of sigRows) {
-    const g = sigOf.get(s.eid) ?? { changes: [], falls: [], neglect: [] }; sigOf.set(s.eid, g);
     const ev: Ev = { day: s.day, saved: s.saved, recId: s.rid, way: s.way === "방문" || s.way === "전화" ? s.way : null, quote: s.quote ?? "" };
+    if (s.kind === "ok") { oksOf.set(s.eid, [...(oksOf.get(s.eid) ?? []), { ...ev, item: s.item ?? "" }]); continue; }
+    const g = sigOf.get(s.eid) ?? { changes: [], falls: [], neglect: [] }; sigOf.set(s.eid, g);
     if (s.kind === "change") g.changes.push({ ...ev, item: s.item ?? "", dir: s.dir ?? "", cmp: s.cmp, state: s.state });
     else if (s.kind === "fall") g.falls.push({ ...ev, kind: s.item === "넘어짐" ? "넘어짐" : "휘청", injured: Boolean(s.injured) });
     else g.neglect.push({ ...ev, compared: s.cmp, drink: Boolean(s.injured) });
@@ -181,6 +188,7 @@ export async function buildDashboard(): Promise<{ db: DashboardOut; writes: numb
   for (const x of elderRows) { // 서비스중이 아닌 분도 (어르신 상세용)
     const e = byId.get(x.사례번호)!;
     e.worseStreaks = worseStreaks(scoreInput(x), today);
+    e.marks = elderMarks(recsOf(x.사례번호).slice(-KEEP).map((r) => r.id), { ...(sigOf.get(x.사례번호) ?? { changes: [], falls: [], neglect: [] }), oks: oksOf.get(x.사례번호) });
     e.neglectSignals = neglectSignals(sigOf.get(x.사례번호)?.neglect ?? [], today);
   }
   const lastSignal = new Map(ranked.map((r) => [r.elderId, r.lastSaved]));

@@ -170,10 +170,11 @@ export function mealSignal(e: Elder, seen: Seen = () => true) {
 }
 /* ---------- 여러 항목 (임시 태그가 붙은 10명) ---------- */
 export type ItemMark = { r: VisitRecord; item: string; dir: "나빠짐" | "좋아짐" | "괜찮음"; quote: string; extra: string[] };
-export const hasTags = (e: Elder) => Boolean(TEMP_TAGS[e.id]);
+export const hasTags = (e: Elder) => e.marks ? e.marks.length > 0 : Boolean(TEMP_TAGS[e.id]); // marks = 서버가 준 실제 태그 (재훈 12/15)
 const isoOf = (md: string) => { const t = toDate(md); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`; };
 /** 기록마다 붙은 항목. 시연 중 새로 저장한 기록은 태그가 없어서 식사량만 봐요 */
 export function itemMarks(e: Elder, seen: Seen = () => true): ItemMark[] {
+  if (e.marks) return e.marks.flatMap((m): ItemMark[] => { const r = e.records[m.rec]; return r && seen(r) ? [{ r, item: m.item, dir: m.dir, quote: m.quote, extra: m.extra }] : []; });
   const tags = TEMP_TAGS[e.id] ?? [];
   return e.records.filter(seen).flatMap((r) => {
     const mine = tags.filter((t) => t[0] === r.date && r.text.includes(t[3])).map(([, item, dir, quote, ...extra]): ItemMark => ({ r, item, dir, quote, extra }));
@@ -196,8 +197,8 @@ const scoredOf = (e: Elder, seen?: Seen): Scored | null => scoreElder(scoreInput
 export function worseWeeks(e: Elder): Record<string, { n: number; since: string }> {
   if (!hasTags(e)) { const m = mealSignal(e); return m ? { 식사량: { n: m.weeks, since: m.since } } : {}; }
   const out: Record<string, { n: number; since: string }> = {};
-  for (const m of itemMarks(e)) if (daysSince(m.r.date) <= 27) { if (m.dir === "나빠짐") out[m.item] ??= { n: 1, since: m.r.date }; else if (m.dir === "좋아짐") delete out[m.item]; }
-  for (const x of worseStreaks(scoreInput(e), DEMO_TODAY.iso)) out[x.항목] = { n: x.주, since: x.시작.split("-").slice(1).map(Number).join("/") }; // 2주부터는 서버 계산 그대로
+  for (const m of itemMarks(e)) if (daysSince(m.r.date) <= 27 && m.item !== "자기방임 의심") { if (m.dir === "나빠짐") out[m.item] ??= { n: 1, since: m.r.date }; else if (m.dir === "좋아짐") delete out[m.item]; }
+  for (const x of e.marks ? e.worseStreaks ?? [] : worseStreaks(scoreInput(e), DEMO_TODAY.iso)) out[x.항목] = { n: x.주, since: x.시작.split("-").slice(1).map(Number).join("/") }; // 2주부터는 서버 계산 그대로
   return out;
 }
 const itemOfReason = (t: string) => /^(휘청|넘어|4주 안)/.test(t) ? "거동·낙상" : TOPICS.find((x) => t.startsWith(x)) ?? "복약·음주";
@@ -324,7 +325,7 @@ export const SURVEY_Q: [string, string][] = [
 /** 달라진 이유: 생활지원사 답이 있으면 그 답, 없으면 메모에서 찾은 이유 (임시) */
 export type Cause = { text: string; date?: string; quote?: string };
 export const causesOf = (e: Elder): Cause[] => e.cause && e.cause !== "모르겠어요" ? [{ text: e.cause }]
-  : (TEMP_CAUSES[e.id] ?? []).map(([text, date, quote]) => ({ text, date, quote }));
+  : e.marks ? [] : (TEMP_CAUSES[e.id] ?? []).map(([text, date, quote]) => ({ text, date, quote }));
 /** 재사정 초안 (UI-11-1): 문항마다 최근 4주 기록을 모아 표시 하나. 점수는 매기지 않아요 */
 export function draftRows(e: Elder) {
   const all = itemMarks(e).filter((m) => m.quote !== m.r.text).map((m) => ({ ...m, q: questionOf(m.item, m.quote) }));
