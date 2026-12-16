@@ -857,7 +857,8 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
     const why = (item: string, n: number): Cause => { const m = itemMarks(e).filter((x) => x.item === item && x.dir === "나빠짐").at(-1); return { text: `${item} ${worseSpan(n)}`, ...(m ? { date: m.r.date, quote: m.quote } : {}) }; };
     const picks = new Map<LinkKind, Cause>();
     const add = (k: LinkKind, c: Cause) => { if (!picks.has(k)) picks.set(k, c); };
-    for (const k of asked) add(k, plans.find((x) => x.kinds.includes(k))!.c);
+    // 같은 카드로 가는 이유가 여러 개면 카드는 한 장, 이유는 같이 적어요 (메모에서 찾은 이유는 근거 글이 하나라 첫 이유만)
+    for (const k of asked) { const same = plans.filter((x) => x.kinds.includes(k)).map((x) => x.c); add(k, same[0].quote ? same[0] : { ...same[0], text: same.map((c) => c.text).join(", ") }); }
     const sMem = streak("기억·인지"), sMood = streak("기분·정서");
     if (sMem) add("건강지원 · 치매안심센터", why("기억·인지", sMem.주));
     if (sMood) add("특화", why("기분·정서", sMood.주));

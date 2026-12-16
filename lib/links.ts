@@ -65,7 +65,16 @@ const LTC = ["다리에 힘이 없으셨대요", "움직이기 힘드시대요"]
 export const DEMO_ANSWERS = ["돈이 부족해 보여요", "미끄러웠대요", "씹기 힘들대요", "깜빡하세요", "기분이 처져 보여요", "가실 곳·만날 분이 없어졌대요", "입맛이 없대요", "모르겠어요"];
 
 export type Plan = { kinds: LinkKind[]; action?: string; none?: boolean; unknown?: boolean };
-/** 이유(원인) 한 줄 → 이어질 도움. 최대 3가지 (카드 기준) */
+const BUTTONS = new Set([...MAP.flatMap(([, btns]) => btns), ...LTC]);
+/** 여러 이유가 쉼표로 이어진 한 줄("돈이 부족해 보여요, 입맛이 없대요")을 이유 버튼 이름대로 나눠요 (채은 12/14 부탁).
+ *  버튼 이름이 하나도 없으면 직접 말한 글이라 쉼표가 있어도 나누지 않고, 섞여 있으면 남은 글은 한 덩어리로 맨 뒤에 둬요 */
+export function splitCause(cause: string): string[] {
+  const parts = cause.split(/[,;]/).map((x) => x.trim()).filter(Boolean), known = parts.filter((x) => BUTTONS.has(x));
+  if (!known.length) return cause.trim() ? [cause.trim()] : [];
+  const rest = parts.filter((x) => !BUTTONS.has(x) && x !== "모르겠어요" && x !== "모름").join(", ");
+  return [...new Set(known), ...(rest ? [rest] : [])];
+}
+/** 이유(원인) 하나 → 이어질 도움 (여러 이유면 splitCause 로 나눠서 하나씩) */
 export function planFor(cause: string | null): Plan {
   if (!cause || cause === "모르겠어요") return { kinds: [], unknown: true };
   if (LTC.includes(cause)) return { kinds: [], action: "제공계획 변경 검토 (장기요양은 [장기요양 추천 보기]를 누를 때만)" };

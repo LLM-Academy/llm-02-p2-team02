@@ -12,7 +12,7 @@ export async function GET(request: Request) {
     const p = new URL(request.url).searchParams;
     const kind = p.get("kind"), cause = (p.get("cause") ?? "").trim();
     if (!isLinkKind(kind)) throw new UserError("연계 종류가 맞지 않아요.", 400);
-    if (cause.length > 100) throw new UserError("이유가 너무 길어요.", 400);
+    if (cause.length > 300) throw new UserError("이유가 너무 길어요.", 400);
     return Response.json(await linkText(p.get("elderId") ?? "", kind, cause || "전담복지사가 직접 봄", linkDeps), { headers: { "Cache-Control": "no-store" } });
   } catch (e) {
     return errorResponse(e);

@@ -10,6 +10,7 @@ import {
 } from "./sw.ts";
 import { fromSaved } from "./emergency.ts";
 import { kindOfLink } from "./links.ts";
+import { pickCause } from "./cause.ts";
 import { AI_SET } from "./aiCore.ts";
 import { lineDeps } from "./aiDb.ts";
 import { lineRecord, refreshAiLines } from "./aiLine.ts";
@@ -37,7 +38,7 @@ type FbRow = { 피드백번호: string; 날짜: string; 사례번호: string; �
 type ReqRow = { 요청번호: string; 사례번호: string; 주제: string; 메모: string | null; 요청시각: string; 상태: "열림" | "닫힘"; 답변: string | null; 답변시각: string | null };
 type LinkRow = { 사례번호: string; 연계종류: string; 기관명: string | null; 추천내용: string | null; 거절이유: string | null; 상태: string; 결정시각: string | null; 추천시각: string };
 type AlertRow = { 피드백번호: string; 날짜: string; 사례번호: string; 종류: FeedbackKind; 알림: string; 저장시각: string };
-type CauseRow = { 사례번호: string; 일자: string; 이유: string | null; 이유_원문: string | null };
+type CauseRow = { 사례번호: string; 기록번호: string | null; 일자: string; 이유: string | null; 이유_원문: string | null };
 type ReportRow = { 사례번호: string; 일자: string; 할_일: string | null; 근거: string | null };
 type EmRow = EmergencyRow & { rd: string | null; rt: string | null; compared: string | null };
 
@@ -76,7 +77,7 @@ export async function buildDashboard(): Promise<{ db: DashboardOut; writes: numb
         coalesce(x."거절이유", CASE WHEN x."상태" = '거절' THEN x."근거" END) AS "거절이유", x."상태", x."결정시각", x."추천시각"
       FROM "연계" x ${scope} WHERE x."상태" IN ('승인', '거절') ORDER BY x."추천시각"`, [SW_ID]),
     // 원인: 생활지원사가 이유 버튼으로 답한 식사량 이유 (가장 최근 것)
-    q<CauseRow>(`SELECT x."사례번호", x."일자", x."이유", x."이유_원문" FROM "변화한점" x ${scope}
+    q<CauseRow>(`SELECT x."사례번호", x."기록번호", x."일자", x."이유", x."이유_원문" FROM "변화한점" x ${scope}
       WHERE x."항목" = '식사량' AND x."이유" IS NOT NULL AND x."일자" >= ?2 ORDER BY x."일자"`, [SW_ID, since]),
     // 체크해야 할 점 중 "전담복지사 보고" (긴급은 아닌 것) 최근 4주
     q<ReportRow>(`SELECT x."사례번호", x."일자", x."할_일", x."근거" FROM "체크할점" x ${scope}
@@ -132,8 +133,12 @@ export async function buildDashboard(): Promise<{ db: DashboardOut; writes: numb
   const closedNotes = reqRows.filter((r) => r.상태 === "닫힘");
   const lastNote = (id: string, topic: string) => closedNotes.filter((r) => r.사례번호 === id && r.주제 === topic).at(-1);
   const causeOf = new Map<string, string>();
-  for (const c of causeRows) causeOf.set(c.사례번호, c.이유 === "모름" ? "모르겠어요" : c.이유 === "기타" ? c.이유_원문 || "기타" : c.이유!.split(";")[0]);
-  for (const r of closedNotes) if (r.답변 && !NOTE_TOPICS.includes(r.주제) && r.주제 === "식사량") causeOf.set(r.사례번호, r.답변); // 확인 요청에 온 답이 더 최근이면 그것
+  // 변화한점의 이유와 확인 요청 답(식사량만) 중 더 최근 것 (규칙은 cause.ts). 저장시각은 위에서 읽은 기록에서 찾아서 DB를 더 읽지 않아요
+  const savedAt = new Map(recRows.map((r) => [r.id, r.saved])), mealNotes = closedNotes.filter((r) => r.주제 === "식사량");
+  for (const id of new Set([...causeRows, ...mealNotes].map((r) => r.사례번호))) {
+    const cause = pickCause(causeRows.filter((c) => c.사례번호 === id).map((c) => ({ ...c, 저장시각: savedAt.get(c.기록번호 ?? "") })), mealNotes.filter((r) => r.사례번호 === id), dayOf);
+    if (cause) causeOf.set(id, cause);
+  }
 
   const elders: (Elder & Geo & More)[] = elderRows.map((x) => {
     const recs = recsOf(x.사례번호), visits = recs.filter((r) => r.way === "방문" && r.log);

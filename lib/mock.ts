@@ -12,6 +12,7 @@ import CASE_DATA from "./caseData.json";
 import CASE_PLAN_DATA from "./casePlan.json";
 // 임시 태그 10명 (비서 1 결과가 오면 바꿔요) · 점수는 서버와 같은 계산(score.ts)을 그대로 써요
 import { TEMP_CAUSES, TEMP_TAGS, questionOf } from "./tempTags.ts";
+import { splitCause } from "./links.ts";
 import { compareScored, scoreElder, worseSpan, worseStreaks, type ChangeEv, type Ev, type FallEv, type ScoreElder, type Scored } from "./server/score.ts";
 
 type DemoElder = Elder & { avatar: string };
@@ -324,7 +325,7 @@ export const SURVEY_Q: [string, string][] = [
 ];
 /** 달라진 이유: 생활지원사 답이 있으면 그 답, 없으면 메모에서 찾은 이유 (임시) */
 export type Cause = { text: string; date?: string; quote?: string };
-export const causesOf = (e: Elder): Cause[] => e.cause && e.cause !== "모르겠어요" ? [{ text: e.cause }]
+export const causesOf = (e: Elder): Cause[] => e.cause && e.cause !== "모르겠어요" ? splitCause(e.cause).map((text) => ({ text }))
   : e.marks ? [] : (TEMP_CAUSES[e.id] ?? []).map(([text, date, quote]) => ({ text, date, quote }));
 /** 재사정 초안 (UI-11-1): 문항마다 최근 4주 기록을 모아 표시 하나. 점수는 매기지 않아요 */
 export function draftRows(e: Elder) {
@@ -432,7 +433,7 @@ export function mockSaveRecord(input: SaveRecordInput) {
   // 방문 전 알림: 이번 기록의 "다음 방문 확인" 할 일로 바꿔 둬요 (다음에 이 어르신을 고르면 메모 위에 보여요)
   if (input.todos) e.visitTodos = input.todos.map((text) => ({ date: DEMO_TODAY.md, text }));
   if (input.reason) {
-    e.cause = input.reason;
+    if (input.reason !== "모르겠어요" || !e.cause) e.cause = input.reason; // "모르겠어요"는 이미 아는 이유를 덮지 않아요 (채은 12/14)
     // 확인 요청 버튼 자리에는 그 항목의 "가장 최근 이유"를 보여 줘요 (방문 때 "이번에도 같나요?"에서 바뀔 수 있어서)
     db.answers = { ...(db.answers ?? {}), [`${e.id}|식사량`]: { date: DEMO_TODAY.md, text: input.reason } };
     delete db.requests[`${e.id}|식사량`];
