@@ -66,7 +66,7 @@ npm run dev
 | 전담복지사: DB의 진짜 기록으로 오늘의 목록 | 예시 데이터 | Cloudflare D1 키 셋 + `NEXT_PUBLIC_USE_MOCK=false` |
 | 지도로 보기의 배경 지도 | 기본 그림 지도 | `NEXT_PUBLIC_KAKAO_MAP_KEY` |
 
-- D1에 표를 만드는 SQL은 `음성_에이전트/db/`에 있어요.
+- D1에 표를 만드는 SQL은 `db/`에 있어요.
 - D1 무료 요금제는 **하루 쓰기 10만 줄**이 계정 전체 한도예요. 큰 데이터를 한꺼번에 넣으면 그날 저장이 막혀요.
 
 ### 시험

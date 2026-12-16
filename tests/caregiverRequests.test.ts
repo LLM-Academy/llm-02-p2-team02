@@ -13,7 +13,7 @@ const { DatabaseSync } = (await import(SQLITE)) as { DatabaseSync: new (path: st
 const NOW = "2026-12-14T05:00:00.000Z";
 const NOTES = ["연락 안 됨", "퇴원 후 상황"]; // lib/server/sw.ts NOTE_TOPICS
 
-/** 표 모양은 재훈 님 음성_에이전트/db/전체_표.sql 과 같아요 (어르신은 쓰는 칸만) */
+/** 표 모양은 재훈 님 db/전체_표.sql 과 같아요 (어르신은 쓰는 칸만) */
 function fakeDb() {
   const db = new DatabaseSync(":memory:");
   db.exec(`

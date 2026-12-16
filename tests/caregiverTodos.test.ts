@@ -1,6 +1,6 @@
 // 방문 전 알림 시험 — 가짜 DB(node:sqlite, 메모리), 지어낸 어르신
 // 실행: node --test tests/caregiverTodos.test.ts
-// "남은할일" 보기는 재훈 님 음성_에이전트/db/태그_표.sql 과 똑같이 만들어요 (표는 쓰는 칸만)
+// "남은할일" 보기는 재훈 님 db/태그_표.sql 과 똑같이 만들어요 (표는 쓰는 칸만)
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { mergeMissed, openTodos, type Run, type TodoDeps } from "../lib/server/caregiverTodos.ts";

@@ -1,6 +1,6 @@
 // 방문 전 알림 (신은혜 12/14 요청 · 만든 사람 권혜림) — 생활지원사가 맡은 어르신들의 아직 안 끝난 "다음 방문 확인" 할 일
 // - 주소: GET /api/caregiver-todos → CaregiverTodo[] (app/api/caregiver-todos/route.ts)
-// - 재료는 DB의 "남은할일" 보기예요 (음성_에이전트/db/태그_표.sql). 언제 끝나는지는 그 보기가 정해요 (태그 구조.md 4절).
+// - 재료는 DB의 "남은할일" 보기예요 (db/태그_표.sql). 언제 끝나는지는 그 보기가 정해요 (태그 구조.md 4절).
 // - 규칙은 음성_에이전트/lib/todos.ts 의 mergeMissed 그대로예요 (PR #6, 12/14 신은혜 결정). 오래된 할 일도 숨기지 않아요.
 // - AI는 부르지 않아요. DB만 읽어요.
 // DB를 부르는 함수(run)는 밖에서 받아요 → 시험에서는 가짜 DB를 끼워요 (tests/caregiverTodos.test.ts)
