@@ -1,6 +1,6 @@
 "use client";
 // 전담복지사 화면 (PC). 시연 데모 v4를 옮겼어요. 기준: 정채은(B) 요구사항 버전 1 (12/11)
-// 배치 (12/14 채은 의견, 로컬 사본): 맨 위 AI 브리핑 한 줄 / 긴급 칸 / 왼쪽 오늘의 목록 8명 / 오른쪽 고른 어르신 / 맨 아래 소식·일정 한 줄
+// 배치 (12/14 채은 의견, 로컬 사본): 맨 위 AI 브리핑 한 줄 / 긴급 칸 / 왼쪽 오늘의 목록 10명 / 오른쪽 고른 어르신 / 맨 아래 소식·일정 한 줄
 // A 긴급 칸 / B 오늘의 목록 / C 중지·사후관리 소식 / 일정 요약 한 줄 / D 어르신 상세 / F 연계 추천 / G 사례 일정 / 제13호 초안 (E 주간 요약은 뺌 · 12/14)
 import { Fragment, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -62,6 +62,7 @@ function activityTarget(entry: AgentLog) {
 // 왼쪽 메뉴 = 예전 탭 3개 (레이아웃: 대시보드형, 12/11)
 // 주간 요약은 이번에 만들지 않아요 (다른 화면과 겹쳐서 · 채은 12/14)
 // 채은 12/14: 한 화면에 너무 많이 모여 있어서 긴급·확인 요청·중지·사후관리를 따로 나눴어요 (옆 숫자 = 할 일)
+const LIST_N = 10; // 오늘의 목록 첫 화면에 보여 주는 인원 (혜림 12/16). AI 글을 미리 만드는 인원 TOP_N(8명)과는 따로예요
 const NAV = [["today", "오늘의 목록", IconGrid], ["em", "긴급 상황", IconWarn], ["req", "확인 요청", IconSend], ["news", "중지·사후관리", IconInbox], ["cases", "사례 일정", IconCalendar], ["town", "전체 어르신", IconPeople], ["logs", "업무일지", IconReport]] as const;
 const NAV_GROUP: Partial<Record<Tab, string>> = { req: "돌봄 관리", town: "어르신 기록" }; // 이 메뉴 바로 위에 묶음 제목이 붙어요
 const ymd = (d: string) => (/^\d{4}-\d{2}-\d{2}/.test(d) ? `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}` : d); // "2026-12-09" → "12/9"
@@ -306,7 +307,7 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
     }
     if (target === "em") setTab("em");
     if (target === "news") setTab("news");
-    if (target === "rank" && (shownRank[id] ?? 0) > TOP_N) setMore(true);
+    if (target === "rank" && (shownRank[id] ?? 0) > LIST_N) setMore(true);
     later(() => {
       const node = document.getElementById(`activity-${target}-${id}`)
         ?? document.getElementById(target === "em" ? "em" : target === "news" ? "activity-news" : "activity-detail");
@@ -414,7 +415,7 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
     return <ul className="emx-steps" aria-label="신고 순서 · 메모에 적힌 것">{emergencySteps(x.text).map(({ name, state }) => <li key={name} className={state === "했음" ? "on" : state === "확인" ? "ask" : ""}><i>{state === "했음" ? "✓" : state === "확인" ? "!" : "?"}</i>{name}{state !== "했음" && <small>{state === "확인" ? x.registrar ? "적은 내용을 읽어 보세요" : "메모를 읽어 보세요" : x.registrar ? "적은 내용에 없음" : "메모에 없음"}</small>}</li>)}</ul>;
   };
 
-  /* ---------- B. 오늘의 목록 (버전 2: 기록이 들어올 때마다 그 어르신만 다시 계산 · 첫 화면 8명 + [더 보기]) ---------- */
+  /* ---------- B. 오늘의 목록 (버전 2: 기록이 들어올 때마다 그 어르신만 다시 계산 · 첫 화면 10명 + [더 보기]) ---------- */
   // 한 줄 = 순위 · 이름 · 이유 한 줄 (채은 12/14 "정보가 너무 많아서" → 막대·날짜는 뺌). 근거·AI 한 줄·버튼 3개는 오른쪽 상세로 옮겼어요
   const shortReason = (t: string) => t.replace(/ \(.*$/, "");
   // "식사량 최근 4주 중 3주 나빠짐" → "식사량이 최근 4주 중 3주 나빠졌어요" (그 밖의 이유는 글 그대로)
@@ -989,16 +990,16 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
         </section>
 
         <div className={`wb ${(triToday ? triList : listOpen) && !a3Today ? "" : "shut"} ${a3Today ? "a3" : ""} ${triToday ? "tri" : ""}`}>
-          {/* 왼쪽: 오늘의 목록 8명 */}
+          {/* 왼쪽: 오늘의 목록 10명 */}
           {(triToday ? triList : listOpen) && !a3Today ? (
           <div className="panel wb-list" id="todaylist">
             <div className="wl-h"><h3>오늘의 목록 <small>{active.length}명</small></h3><button className="wl-fold" onClick={() => { setListOpen(false); setTriList(false); }} aria-label="오늘의 목록 접기" title="접기">‹</button>{highlights.at(-1) ? <span className="wl-live" role="status">{highlights.at(-1)!.elderId ? `${nameOf(highlights.at(-1)!.elderId!)}의 ` : ""}새 기록 반영 중</span> : <span className="muted">{db.builtAt} 기준</span>}</div>
               <div className={`wl-rows ${more ? "more" : ""}`}>
                 {db.noContact.filter((n) => n.tries.length >= 2 && !n.done && svcOf(byId(n.elderId)) === "서비스중").map(ncRow)}
-                {active.length ? (more ? active : active.slice(0, TOP_N)).map((x, i) => <div key={x.elderId} className="li-wrap" style={{ ["--i" as string]: i + 1 }}>{liRow(x, i + 1)}</div>) : <div className="box muted">{db.today.length ? "모두 확인했어요" : `평소와 달라진 기록이 있는 분이 없어요 (${(db.builtAt.split(" ")[1] ?? "").replace(":", "시 ")}분 기준)`}</div>}
+                {active.length ? (more ? active : active.slice(0, LIST_N)).map((x, i) => <div key={x.elderId} className="li-wrap" style={{ ["--i" as string]: i + 1 }}>{liRow(x, i + 1)}</div>) : <div className="box muted">{db.today.length ? "모두 확인했어요" : `평소와 달라진 기록이 있는 분이 없어요 (${(db.builtAt.split(" ")[1] ?? "").replace(":", "시 ")}분 기준)`}</div>}
                 {more && done.map((x) => liRow(x))}
               </div>
-              {(active.length > TOP_N || done.length > 0) && <button className="more-btn" onClick={() => setMore(!more)}>{more ? "▲ 위 8명만 보기" : `▼ 더 보기${active.length > TOP_N ? ` (${active.length - TOP_N}명 더)` : ""}${done.length ? ` · 확인함·제외 ${done.length}명` : ""}`}</button>}
+              {(active.length > LIST_N || done.length > 0) && <button className="more-btn" onClick={() => setMore(!more)}>{more ? `▲ 위 ${LIST_N}명만 보기` : `▼ 더 보기${active.length > LIST_N ? ` (${active.length - LIST_N}명 더)` : ""}${done.length ? ` · 확인함·제외 ${done.length}명` : ""}`}</button>}
           </div>
           ) : <button className="panel wb-shut" onClick={() => { setListOpen(true); setLinkOf(null); }} aria-label="오늘의 목록 펼치기"><span aria-hidden="true">›</span><b>오늘의 목록 {active.length}</b></button>}
 
