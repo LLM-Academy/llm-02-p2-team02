@@ -2,142 +2,142 @@
  "s1": [
   {
    "text": "생활지원사는 하루 다섯 시간 일해요.",
-   "audio": "voice/1ebb22e6db26.mp3",
-   "dur": 3.65
+   "audio": "voice_clova/s1_1.mp3",
+   "dur": 3.53
   },
   {
    "text": "대구의 한 생활지원사는 하루 평균 네 집을 다닌다고 해요.",
-   "audio": "voice/d7378bd8d7f9.mp3",
-   "dur": 4.94
+   "audio": "voice_clova/s1_2.mp3",
+   "dur": 4.68
   },
   {
    "text": "방문이 끝나면, 그날 본 것을 기록으로 남겨요.",
-   "audio": "voice/0112dd4f0277.mp3",
-   "dur": 4.34
+   "audio": "voice_clova/s1_3.mp3",
+   "dur": 4.01
   },
   {
    "text": "같은 내용을 전화로 다시 전하고, 전담복지사는 그 말을 또 받아 적어요.",
-   "audio": "voice/3bfc73167e0d.mp3",
-   "dur": 6.1
+   "audio": "voice_clova/s1_4.mp3",
+   "dur": 5.74
   },
   {
    "text": "그렇게 전담복지사 한 명이 챙기는 어르신은 약 이백사십 명이에요.",
-   "audio": "voice/9db26af3ed21.mp3",
-   "dur": 5.33
+   "audio": "voice_clova/s1_5.mp3",
+   "dur": 5.54
   }
  ],
  "s2": [
   {
    "text": "오늘 생활지원사는 배끝분 어르신 댁을 다녀왔어요.",
-   "audio": "voice/cec52a626df4.mp3",
-   "dur": 4.75
+   "audio": "voice_clova/s2_1.mp3",
+   "dur": 4.37
   },
   {
    "text": "요즘 어르신 식사량이 조금씩 줄고 있어요.",
-   "audio": "voice/c388849045fc.mp3",
-   "dur": 3.89
+   "audio": "voice_clova/s2_2.mp3",
+   "dur": 3.86
   }
  ],
  "s3": [
   {
    "text": "방문을 마치고, 휴대폰에 삼십 초 동안 말해요.",
-   "audio": "voice/63982014ebb1.mp3",
-   "dur": 4.34
+   "audio": "voice_clova/s3_1.mp3",
+   "dur": 4.27
   },
   {
    "text": "AI가 메모를 정리하고, 빠진 이유가 있으면 한 번 더 물어요.",
-   "audio": "voice/55f5f01b847c.mp3",
-   "dur": 5.38
+   "audio": "voice_clova/s3_2.mp3",
+   "dur": 5.02
   },
   {
    "text": "정리한 내용마다, 근거가 된 말을 함께 보여 줘요.",
-   "audio": "voice/7acf6205638f.mp3",
-   "dur": 4.44
+   "audio": "voice_clova/s3_3.mp3",
+   "dur": 4.54
   },
   {
    "text": "확인하고 저장하면, 업무일지 초안이 만들어져요.",
-   "audio": "voice/f2271507a745.mp3",
-   "dur": 4.51
+   "audio": "voice_clova/s3_4.mp3",
+   "dur": 4.01
   }
  ],
  "s4": [
   {
    "text": "저장하는 순간, 전담복지사 화면에 바로 도착해요.",
-   "audio": "voice/676d1ddf64e9.mp3",
-   "dur": 4.75
+   "audio": "voice_clova/s4_1.mp3",
+   "dur": 4.49
   },
   {
    "text": "전화로 다시 전하지 않아도 돼요.",
-   "audio": "voice/1a805eecce14.mp3",
-   "dur": 3.17
+   "audio": "voice_clova/s4_2.mp3",
+   "dur": 2.78
   }
  ],
  "s5": [
   {
    "text": "넘어졌다는 메모는 규칙에 따라 긴급으로 맨 위에 올라와요.",
-   "audio": "voice/9ade55ac3dd6.mp3",
-   "dur": 5.04
+   "audio": "voice_clova/s5_1.mp3",
+   "dur": 5.09
   },
   {
    "text": "보고 기한과 특이사항 보고서 초안도 함께 준비돼요.",
-   "audio": "voice/d18007a32ec7.mp3",
-   "dur": 4.46
+   "audio": "voice_clova/s5_2.mp3",
+   "dur": 4.37
   },
   {
    "text": "신고와 전화는 사람이 먼저 해요.",
-   "audio": "voice/2355bc465404.mp3",
-   "dur": 3.19
+   "audio": "voice_clova/s5_3.mp3",
+   "dur": 2.88
   }
  ],
  "s6": [
   {
    "text": "기록이 쌓이면 변화가 보여요.",
-   "audio": "voice/4df09c54f7f4.mp3",
-   "dur": 3.0
+   "audio": "voice_clova/s6_1.mp3",
+   "dur": 3.19
   },
   {
    "text": "배끝분 어르신은 최근 사 주 중 삼 주, 식사량이 나빠졌어요.",
-   "audio": "voice/23567e5257e4.mp3",
-   "dur": 5.45
+   "audio": "voice_clova/s6_2.mp3",
+   "dur": 5.47
   },
   {
    "text": "근거와 함께 연계할 기관이나 정책을 제안하고,",
-   "audio": "voice/34dad20f71ee.mp3",
-   "dur": 4.18
+   "audio": "voice_clova/s6_3.mp3",
+   "dur": 3.62
   },
   {
    "text": "결정은 전담복지사가 해요.",
-   "audio": "voice/51611d2481c5.mp3",
-   "dur": 3.0
+   "audio": "voice_clova/s6_4.mp3",
+   "dur": 2.42
   }
  ],
  "s7": [
   {
    "text": "이제 생활지원사는 방문 뒤 말하고 확인만 하면 돼요.",
-   "audio": "voice/9196b231f523.mp3",
-   "dur": 4.46
+   "audio": "voice_clova/s7_1.mp3",
+   "dur": 4.42
   },
   {
    "text": "전담복지사는 다시 적지 않고, 쌓인 변화를 근거와 함께 봐요.",
-   "audio": "voice/2aea15ced55f.mp3",
-   "dur": 5.71
+   "audio": "voice_clova/s7_2.mp3",
+   "dur": 5.57
   },
   {
    "text": "나빠지는 신호를 더 일찍 알아차려, 먼저 챙겨 드릴 수 있어요.",
-   "audio": "voice/dff076328fd9.mp3",
-   "dur": 5.28
+   "audio": "voice_clova/s7_3.mp3",
+   "dur": 4.87
   },
   {
    "text": "담당자가 바뀌어도 쌓인 기록이 이어져, 인수인계도 한결 쉬워져요.",
-   "audio": "voice/6dbd901fbdd3.mp3",
-   "dur": 5.57
+   "audio": "voice_clova/s7_4.mp3",
+   "dur": 5.42
   }
  ],
  "s8": [
   {
    "text": "기록은 가볍게, 돌봄은 깊게.",
-   "audio": "voice/50a4927dd147.mp3",
-   "dur": 3.62
+   "audio": "voice_clova/s8_1.mp3",
+   "dur": 3.19
   }
  ]
 }
