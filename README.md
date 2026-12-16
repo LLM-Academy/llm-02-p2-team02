@@ -179,13 +179,19 @@ Vercel 무료(Hobby) 플랜을 써요. 팀 저장소는 학원 조직 소유라 
 3. **합치기**: Pull Request로 올려 자동 시험과 빌드를 확인한 뒤 `main`에 합쳤어요.
 4. **고치기**: 멘토링과 화면 점검에서 나온 의견으로 다시 고쳤어요.
 
-| 팀원 | 맡은 일 |
-|---|---|
-| 정채은 | 비서 2(오늘의 목록 · 점수 기준), 최종 발표 |
-| 신은혜 | 비서 1(메모 정리 · 태그 규칙), 업무일지 |
-| 권혜림 | 화면 디자인(UI · UX) |
-| 이재훈 | DB, 배포, 로그인, 근거 데이터, 인터뷰 |
-| 지해나 | 시나리오, 더미데이터, 발표 내용 |
+### 팀원별로 한 일
+
+깃허브 커밋과 Pull Request(PR) 기록으로 정리했어요 (2026-12-16 기준).
+
+| 팀원 | 맡은 일 | 한 일 | PR |
+|---|---|---|---|
+| **정채은** | 비서 2(오늘의 목록 · 연계 추천) 기획, 최종 발표 | 비서 2 기획 문서 0~11단계, 오늘의 목록 점수표, 연계 추천 규칙, 비서 2가 쓰는 프롬프트, 화면 요구사항, 전담복지사 화면 12/15 작업, 경로당 같은 사회참여 자료 모으기 | [10번](https://github.com/LLM-Academy/llm-02-p2-team02/pull/10) |
+| **신은혜** | 비서 1(메모 정리 · 태그 규칙), 업무일지 | 메모를 나누는 태그 규칙과 비서 1 문서, 방문 전 알림, 확인 요청을 주고받는 통로, 한 달 업무일지(서식 제10호) 쓰기와 전담복지사용 보기 화면, 기술 스택 제안 | [6번](https://github.com/LLM-Academy/llm-02-p2-team02/pull/6), [7번](https://github.com/LLM-Academy/llm-02-p2-team02/pull/7), [9번](https://github.com/LLM-Academy/llm-02-p2-team02/pull/9) |
+| **권혜림** | 화면 디자인(UI · UX)과 화면 개발 | Next.js 첫 뼈대, 생활지원사 · 전담복지사 화면, 로그인 화면, 아우리 캐릭터와 색감, 팀원 작업을 화면에 합치기, 간트차트 · WBS | [3번](https://github.com/LLM-Academy/llm-02-p2-team02/pull/3), [11번](https://github.com/LLM-Academy/llm-02-p2-team02/pull/11), [12번](https://github.com/LLM-Academy/llm-02-p2-team02/pull/12) |
+| **이재훈** | DB, 배포, 로그인, 오류 수정, 인터뷰 | DB(Cloudflare D1) 구성과 화면 연결, 음성 인식과 메모 정리 AI 서버, 오늘의 목록 점수 계산 코드, 로그인, 제13호 초안, 태그 시험 136건, 현장 인터뷰와 경쟁사 · 수익구조 조사, 최종본 합치기와 배포 | [2번](https://github.com/LLM-Academy/llm-02-p2-team02/pull/2), [5번](https://github.com/LLM-Academy/llm-02-p2-team02/pull/5), [14번](https://github.com/LLM-Academy/llm-02-p2-team02/pull/14), [16번](https://github.com/LLM-Academy/llm-02-p2-team02/pull/16), [19번](https://github.com/LLM-Academy/llm-02-p2-team02/pull/19) 등 |
+| **지해나** | 시나리오, 더미데이터, 발표 내용 | 사업안내 요약과 대구 독거노인 통계, 가상 어르신 241명 데이터와 만드는 규칙, 중간발표 자료, 최종 발표 대본과 슬라이드, 시연 영상 | [1번](https://github.com/LLM-Academy/llm-02-p2-team02/pull/1), [4번](https://github.com/LLM-Academy/llm-02-p2-team02/pull/4), [8번](https://github.com/LLM-Academy/llm-02-p2-team02/pull/8) |
+
+PR 12번의 화면은 14번에 함께 담아 `main`에 합쳤어요.
 
 ---
 
