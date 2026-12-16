@@ -57,6 +57,8 @@ export type Decision =
   | { kind: "deny"; status: number; message: string };
 
 const OPEN = ["/login", "/api/login", "/api/logout"];
+/** 생활지원사 화면이 쓰는 API. 여기 없는 /api/* 는 모두 전담복지사 것으로 봐요 → 새 API를 만들면 생활지원사에게는 저절로 막혀요 */
+const CAREGIVER_API = ["/api/caregiver-requests", "/api/caregiver-todos", "/api/elders", "/api/records", "/api/tag", "/api/transcribe", "/api/service-logs"];
 const under = (path: string, base: string) => path === base || path.startsWith(`${base}/`);
 
 /** 주소 하나를 들여보낼지 정해요. who: 쿠키로 확인한 계정 (없으면 null) */
@@ -68,5 +70,7 @@ export function decide(path: string, mode: "off" | "on" | "half", who: Account |
   if (path === "/") return { kind: "redirect", to: who.home };
   const other = ACCOUNTS.find((a) => a.role !== who.role && under(path, a.home));
   if (other) return { kind: "redirect", to: who.home }; // 다른 직군 화면은 내 화면으로 돌려보내요
+  if (under(path, "/api") && (CAREGIVER_API.includes(path) ? "caregiver" : "social-worker") !== who.role)
+    return { kind: "deny", status: 403, message: "이 계정으로는 볼 수 없는 자료예요." }; // 화면뿐 아니라 자료 주소도 직군별로 막아요 (12/16)
   return { kind: "pass" };
 }

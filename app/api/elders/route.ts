@@ -49,7 +49,7 @@ export async function GET() {
     const tomorrow = new Date(Date.now() + 9 * 3_600_000 + 86_400_000).toISOString().slice(0, 10); // 오늘 기록까지 넣으려고 "내일보다 앞" (한국 날짜 기준)
     const all = await listElders();
     const mine = all.filter((e) => e.생활지원사 === CAREGIVER_ID);
-    const elders = mine.length ? mine : all; // DB가 없을 때의 견본은 그대로
+    const elders = hasDatabase() ? mine : all; // DB가 없을 때의 견본은 그대로
     const missed = await missedOf(elders.map((e) => e.사례번호), tomorrow).catch((e) => { console.error("못 만난 기록을 읽지 못했어요.", e); return new Map<string, Missed[]>(); });
     const plans = await plansOf(elders.map((e) => e.사례번호)).catch((e) => { console.error("제공계획을 읽지 못했어요.", e); return new Map<string, WeekPlan>(); });
     const out: Elder[] = [];
@@ -62,7 +62,8 @@ export async function GET() {
           name: e.이름,
           worker: e.생활지원사,
           group: e.돌봄군 === "중점돌봄군" ? "중점" : "일반",
-          dong: "",
+          dong: e.동 ?? "",
+          ...(e.구 && { gu: e.구 }), ...(e.나이 && { age: e.나이 }), ...(e.성별 && { sex: e.성별 }),
           records: [
             ...history.map((h) => {
               const 양 = (h.태그 as { 식사량?: Record<string, { 값?: string }> } | undefined)?.식사량?.양?.값;

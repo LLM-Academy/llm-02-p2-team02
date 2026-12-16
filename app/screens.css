@@ -2240,3 +2240,4 @@ body:has(.dash) :is(.btn.pri, .chip.on, .hok, .pause-btn.pause-go, .acts3 button
 /* 숫자 칸이 서로 겹치지 않게: 좁은 창에서는 두 줄로 나뉘어요 */
 @media (min-width: 641px) and (max-width: 1100px) { .brf-t button { flex: 1 1 auto; min-width: max-content; padding-inline: 14px; gap: 8px; } }
 @media (min-width: 641px) and (max-width: 1100px) { .dash .dhead { flex-wrap: wrap; } .dash .dhead > div:not(.dh-r) { flex: 1 1 180px; min-width: 180px; } .dash .dh-r { width: 100%; } } /* 어르신 이름이 한 글자씩 세로로 깨지던 것 */
+.load-warn { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; padding: 10px 16px; border: 1px solid #EFB4BE; border-radius: 12px; background: var(--attn-50); color: var(--attn-600); font-size: 16px; }

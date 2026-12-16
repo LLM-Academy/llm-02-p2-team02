@@ -54,6 +54,7 @@ const NC_WHO = ["보호자", "이웃", "경로당", "관리사무소", "기타"]
 const REJECT_WHY = ["어르신이 원하지 않으심", "이미 받고 계심", "기록과 맞지 않음", "기타"];
 // 비서 이름 (쉬운 말 + 원래 이름)
 const WHO: Record<AgentLog["who"], [string, string]> = { "01": ["비서 1 · 기록 정리", "Agent 01"], "02": ["비서 2 · 우선순위", "Agent 02"], "03": ["비서 3 · 연계", "Agent 03"], 사람: ["전담복지사", "사람"] };
+const WATCH_MS = 15_000; // 설정값: 새 긴급이 들어왔는지 물어보는 간격 (15초 · 화면이 보일 때만)
 const REREAD_MS = 60_000; // 설정값: 창으로 돌아왔을 때 다시 읽는 가장 짧은 간격 (1분). 새 기록·순위를 빨리 보이게 하면서 DB 읽기 한도를 아껴요
 const REVEAL_MS = 900; // 새 활동 줄이 하나씩 나타나는 간격
 function activityTarget(entry: AgentLog) {
@@ -202,8 +203,15 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
     const onStorage = (ev: StorageEvent) => { if (ev.key === STORAGE_KEY) load(); };
     // 창으로 돌아올 때: 마지막으로 읽은 뒤 REREAD_MS(1분)가 지났을 때만 다시 읽어요 (DB 읽기 한도 · 12/16). 저장·처리한 뒤에는 바로 새로 읽어요
     const onFocus = () => { if (Date.now() - readAt.current < REREAD_MS) return; readAt.current = Date.now(); load(); };
+    // 화면을 켜 두기만 해도 새 긴급이 떠요: 가벼운 확인만 하다가, 새로 들어온 것이 있을 때만 전체를 다시 읽어요 (12/16)
+    let last: string | null = null;
+    const watch = () => {
+      if (api.USE_MOCK || document.hidden) return;
+      api.latestEmergency().then((at) => { if (last !== null && at > last) { readAt.current = Date.now(); load(); } if (last === null || at > last) last = at; }).catch(() => {}); // 못 물어봐도 다음 차례에 다시 해요
+    };
+    watch(); const watching = window.setInterval(watch, WATCH_MS);
     window.addEventListener("storage", onStorage); window.addEventListener("focus", onFocus);
-    return () => { window.removeEventListener("storage", onStorage); window.removeEventListener("focus", onFocus); };
+    return () => { window.clearInterval(watching); window.removeEventListener("storage", onStorage); window.removeEventListener("focus", onFocus); };
   }, []);
 
   const resetDemo = async () => {
@@ -277,7 +285,7 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
       <main className="dmain">
         <header className="dtop">
           <h1 className="sr-only">전담복지사 · {NAV.find(([k]) => k === tab)?.[1]}</h1>
-          <p className="dt-line"><span className="muted">{DEMO ? "가상 날짜" : "오늘"}</span> <b className="dt-date">{DEMO_TODAY.label}</b></p>
+          <p className="dt-line"><span className="muted">{DEMO ? "가상 날짜" : "오늘"}</span> <b className="dt-date">{db || DEMO ? DEMO_TODAY.label : "…"}</b></p>
           {db && finder()}
           {top}
         </header>
@@ -317,7 +325,8 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
     );
   }
 
-  if (loadError) return shell(
+  // 이미 보던 화면이 있으면 그대로 두고 위에 안내만 띄워요 (적던 창이 사라지지 않게)
+  if (loadError && !db) return shell(
     <div className="panel"><b>화면을 불러오지 못했어요</b><span className="muted">인터넷 연결을 확인해 주세요. 새로 들어온 긴급이 안 보일 수 있어요.</span>
       <button className="btn sm pri" style={{ alignSelf: "flex-start" }} onClick={load}>다시 불러오기</button></div>
   );
@@ -641,7 +650,7 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
   const linkGo = (e: Elder, onClick: () => void) => linkOf !== e.id && e.records.length > 0 && <LinkGo key={e.id} fresh={newLinks.includes(e.id)} onClick={() => { onClick(); setNewLinks((ids) => ids.filter((id) => id !== e.id)); }} />;
   const detail = (e: Elder) => {
     const hasRecords = e.records.length > 0, wide = !listOpen && linkOf !== e.id;
-    const mx = db.today.find((m) => m.elderId === e.id), em = db.emergencies.find((z) => z.elderId === e.id && z.status !== "오분류");
+    const mx = db.today.find((m) => m.elderId === e.id), em = db.emergencies.find((z) => z.elderId === e.id && !z.status);
     const one = (body: ReactNode) => (linkOf === e.id ? linkPage(e) : body);
     return (
       <div id="activity-detail" className={`panel det ${highlightFor(e.id, "record")}`}>
@@ -899,6 +908,7 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
   );
   return shell(
     <>
+      {loadError && <div className="load-warn" role="alert"><span><b>새로 읽지 못했어요.</b> 새로 들어온 긴급이 안 보일 수 있어요.</span><button className="link" onClick={load}>다시 읽기</button></div>}
       <div className="activity-notices" aria-live="polite" aria-relevant="additions">
         {notices.map((entry) => <button key={entry.id} className={`activity-notice w${entry.who}`} title={entry.text} onClick={() => openActivity(entry)}>
           <b>{WHO[entry.who][1]}</b><span>{entry.text}</span><span aria-hidden="true">›</span>

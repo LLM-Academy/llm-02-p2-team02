@@ -18,6 +18,8 @@ type Props = { elders: Elder[]; todayIso: string; fresh: FreshLog[]; bar: (title
 
 export default function ServiceLogBook({ elders, todayIso, fresh, bar, onBack }: Props) {
   const thisMonth = todayIso.slice(0, 7);
+  const [editing, setEditing] = useState(false);
+  const leave = (go: () => void) => { if (!editing || window.confirm("고치던 업무일지를 아직 저장하지 않았어요. 저장하지 않고 나갈까요?")) go(); };
   const [who, setWho] = useState<string | null>(null);
   const [month, setMonth] = useState(thisMonth);
   const [got, setGot] = useState<{ key: string; rows: LogRow[]; err: string } | null>(null);
@@ -55,16 +57,16 @@ export default function ServiceLogBook({ elders, todayIso, fresh, bar, onBack }:
   const ready = got?.key === key ? got : null;
   return (
     <div className="cg-shell f10-wide">
-      {bar(`업무일지 작성하기 · ${elderName(e)}`, () => setWho(null))}
+      {bar(`업무일지 작성하기 · ${elderName(e)}`, () => leave(() => setWho(null)))}
       <div className="body tint">
         <div className="f10-nav">
-          <button className="btn sm" onClick={() => setMonth(shiftMonth(month, -1))}>← 지난달</button>
+          <button className="btn sm" onClick={() => leave(() => setMonth(shiftMonth(month, -1)))}>← 지난달</button>
           <b>{month.slice(0, 4)}년 {+month.slice(5)}월</b>
-          <button className="btn sm" disabled={month >= thisMonth} onClick={() => setMonth(shiftMonth(month, 1))}>다음 달 →</button>
+          <button className="btn sm" disabled={month >= thisMonth} onClick={() => leave(() => setMonth(shiftMonth(month, 1)))}>다음 달 →</button>
         </div>
         <div className="muted">업무내용과 시간만 고칠 수 있어요. 소요시간은 저절로 계산되고, 메모 원문은 그대로 남아요.</div>
         <ServiceLogSheet key={key} elder={e} month={month} rows={ready ? ready.rows : null} error={ready?.err}
-          onSave={(id, patch) => memoApi.updateLog(id, patch)} />
+          onSave={(id, patch) => memoApi.updateLog(id, patch)} onEditing={setEditing} />
         <div className="muted">업무내용은 AI가 그날 메모로 쓴 글이에요. 맞는지 확인하고 저장해 주세요.</div>
         <div className="muted">정부 시스템을 대체하지 않아요.{memoApi.LIVE ? "" : " 지금은 예시 화면이라 고친 내용이 화면에만 남고, 지난 예시 기록에는 업무내용·종료시간이 없어요."}</div>
       </div>
