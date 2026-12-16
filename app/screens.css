@@ -1155,6 +1155,8 @@ table.f td:first-child .ai{margin:4px 0 0;display:inline-block}
 .wl-h h3 small { font-size: 14px; color: var(--brand-600); margin-left: 3px; }
 .wl-h .muted { font-size: 12.5px; }
 .wl-rows { display: flex; flex-direction: column; gap: 4px; }
+.wl-long { flex: none; display: flex; flex-wrap: wrap; gap: 2px 10px; margin: 0; padding: 4px 6px; font-size: 13.5px; color: var(--sub); }
+.wl-long b { color: var(--ink); }
 .lr { border: 1px solid transparent; border-bottom-color: var(--line); border-radius: 8px; }
 .lr.on { border-color: var(--brand-500); background: var(--brand-50); }
 .lr.dim { opacity: .6; }

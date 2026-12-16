@@ -13,7 +13,7 @@ import * as api from "@/lib/api";
 import { SERVICE, SERVICE_TIP } from "@/lib/brand";
 import {
   type Case, CASES, CASE_PLAN, DEMO_TODAY, ELDER_PROTECT, EMERGENCY_KINDS, FEEDBACK_WHY, MENTAL_CENTER, NEXT_ACTIONS, ORGS, STORAGE_KEY, SURVEY_Q, TOP_N, TOPICS, WELFARE,
-  addDays, applyLive, avatarOf, causesOf, daysSince, draftRows, groupCandidates, guOf, untested, isNewcomer, lt, hasTags, itemMarks, memos, nameOf, sundayOf, svcOf,
+  addDays, applyLive, avatarOf, causesOf, daysSince, draftRows, groupCandidates, guOf, untested, worseWeeks, isNewcomer, lt, hasTags, itemMarks, memos, nameOf, sundayOf, svcOf,
 } from "@/lib/mock";
 import type { Cause } from "@/lib/mock";
 import { worseSpan } from "@/lib/server/score";
@@ -34,6 +34,7 @@ import TryToday from "./TryToday";
 import ServiceLogDesk from "./ServiceLogDesk";
 import { emergencySteps } from "@/lib/emergencyMemo";
 import { countTypes, sortEmergencies } from "@/lib/emergencyOrder";
+import { LONG, longRunners } from "@/lib/longRunners";
 import { WorseBars } from "./MealCharts";
 
 type Tab = "today" | "em" | "req" | "news" | "town" | "cases" | "weekly" | "logs";
@@ -491,6 +492,8 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
   const active = inList.filter((x) => !out(x.elderId));
   const done = inList.filter((x) => out(x.elderId));
   const shownRank: Record<string, number> = Object.fromEntries(active.map((x, i) => [x.elderId, i + 1]));
+  // "오래 이어진 분" 줄: 첫 화면 8명 밖이면서 한 항목이 4주 연속 나빠진 분 (채은 2단계 2-12). worseStreaks는 서버가 준 값, 예시 모드는 같은 계산(mock.ts)
+  const longs = longRunners(active.map((x) => x.elderId), TOP_N, (id) => { const e = byId(id); return e.worseStreaks ?? Object.entries(worseWeeks(e)).map(([항목, v]) => ({ 항목, 주: v.n })); });
   // 맨 위 고정: 연락 안 됨 2회 (1시간 뒤 다시 시도도 실패). [간접 확인됨]을 누르거나 연락이 되면 내려가요
   const ncRow = (n: Dashboard["noContact"][number]) => (
     <div key={`nc-${n.elderId}`} id={`activity-contact-${n.elderId}`} className={`li nc ${sel === n.elderId ? "on" : ""}${highlightFor(n.elderId, "contact")}`}>
@@ -1026,6 +1029,7 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
                 {active.length ? (more ? active : active.slice(0, TOP_N)).map((x, i) => <div key={x.elderId} className="li-wrap" style={{ ["--i" as string]: i + 1 }}>{liRow(x, i + 1)}</div>) : <div className="box muted">{db.today.length ? "모두 확인했어요" : `평소와 달라진 기록이 있는 분이 없어요 (${(db.builtAt.split(" ")[1] ?? "").replace(":", "시 ")}분 기준)`}</div>}
                 {more && done.map((x) => liRow(x))}
               </div>
+              {longs.length > 0 && <p className="wl-long"><b>오래 이어진 분:</b>{longs.map((x) => <span key={x.id}><button className="link" onClick={() => choose(x.id)}>{nameOf(x.id)}</button> {x.items.join(", ")} ({LONG.weeks}주 연속)</span>)}</p>}
               {(active.length > TOP_N || done.length > 0) && <button className="more-btn" onClick={() => setMore(!more)}>{more ? "▲ 위 8명만 보기" : `▼ 더 보기${active.length > TOP_N ? ` (${active.length - TOP_N}명 더)` : ""}${done.length ? ` · 확인함·제외 ${done.length}명` : ""}`}</button>}
           </div>
           ) : <button className="panel wb-shut" onClick={() => { setListOpen(true); setLinkOf(null); }} aria-label="오늘의 목록 펼치기"><span aria-hidden="true">›</span><b>오늘의 목록 {active.length}</b></button>}
