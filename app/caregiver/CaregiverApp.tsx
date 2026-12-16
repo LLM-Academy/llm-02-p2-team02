@@ -5,7 +5,7 @@
 // 혜림 답 (12/11): 확인 후 저장 / 식사량·상태 값과 업무일지만 고침 / 제10호 서비스명·시간은 AI가 메모에서 채우고 화면에서 고침 (12/14 은혜 확정 · 부를 주소는 재훈 확인 중이라 아직 빈자리) · 제13호 4칸은 12/14 뺌 (전담복지사 화면에서 채워요)
 // 진짜 연결 (12/11): .env.local 에 NEXT_PUBLIC_CAREGIVER_LIVE=true → 재훈 음성 에이전트 (녹음→Deepgram, 태그→제미나이, 저장→D1/records). lib/memoApi.ts
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import "../screens.css";
 import "./caregiver.css";
 import ServiceLogBook, { type FreshLog } from "./ServiceLogBook";
@@ -19,9 +19,9 @@ import type { 기록, 끼니값, 되묻기, 방식, 상태값, 상태항목, 양
 import { useRecorder } from "@/lib/useRecorder";
 import { useSpeech } from "@/lib/useSpeech";
 import { reasonButtons, urgentRow } from "@/lib/voiceLink";
-import { IconBack, IconCheck, IconGo, IconMic, IconWarn, IconWhy } from "@/components/icons";
+import { IconBack, IconCheck, IconGo, IconMic, IconPencil, IconWarn, IconWhy } from "@/components/icons";
 
-type Screen = "home" | "list" | "elders" | "logs" | "record" | "loading" | "ask" | "more" | "confirm" | "log" | "history"; // home·elders·logs·log: 혜림 12/14
+type Screen = "home" | "list" | "elders" | "logs" | "record" | "loading" | "ask" | "more" | "confirm" | "log" | "complete" | "history"; // home·elders·logs·log: 혜림 12/14
 // hints: 메모에 위험한 낱말이 있어 사람에게 물어볼 긴급 종류 / notUrgent: 사람이 "아니에요"라고 한 것 / issues: AI 답에서 뺀 것
 type Draft = { rec: 기록; ask: 되묻기[] | null; log: string; fields: memoApi.제공칸; hints: string[]; notUrgent: string[]; issues: string[]; hintFrom: Record<string, string> }; // hintFrom: 그 낱말이 나온 말 (없으면 메모)
 type Saved = { em: boolean; where?: "DB" | "파일" | "데모"; unsaved?: string[]; missed?: string; again?: string; memoOnly?: boolean; id?: string; kept?: string }; // id: 기록번호 · kept: 마지막으로 저장한 제공지 값 (고쳤는지 비교)
@@ -62,6 +62,7 @@ export default function CaregiverApp() {
   const [elders, setElders] = useState<Elder[] | null>(null);
   const [loadError, setLoadError] = useState("");
   const [scr, setScr] = useState<Screen>("home"); // 혜림 12/14: 메인 페이지부터
+  const completionCheck = useRef<HTMLSpanElement>(null);
   const [histBack, setHistBack] = useState<Screen>("list"); // 어르신 페이지에서 뒤로 가면 돌아갈 곳
   const [calMonth, setCalMonth] = useState<number | null>(null); // 어르신 페이지 달력: 보는 달 (0~11, 없으면 오늘 달)
   const [calPick, setCalPick] = useState<string | null>(null); // 달력에서 고른 날 "12/8" (없으면 마지막 기록일)
@@ -115,16 +116,39 @@ export default function CaregiverApp() {
     .then((x) => { if (LIVE) setToday(getToday()); setElders(x); setLoadError(""); })
     .catch((err) => setLoadError(LIVE && err instanceof Error ? err.message : "어르신 목록을 불러오지 못했어요. 인터넷 연결을 확인해 주세요."));
   useEffect(() => { load(); loadReqs(); loadTodos(); }, []);
+  useEffect(() => {
+    if (!LIVE) return;
+    const nextDay = new Date();
+    nextDay.setHours(24, 0, 0, 0);
+    const timer = window.setTimeout(() => setToday(getToday()), nextDay.getTime() - Date.now());
+    return () => window.clearTimeout(timer);
+  }, [today.iso]);
   useEffect(() => { sp.stop(); window.scrollTo(0, 0); }, [scr]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (scr !== "complete") return;
+    let active = true;
+    let timer: number | undefined;
+    const animations = completionCheck.current?.getAnimations() ?? [];
+    void Promise.allSettled(animations.map((animation) => animation.finished)).then(() => {
+      if (!active) return;
+      timer = window.setTimeout(() => {
+        setHistBack("list");
+        setScr("history");
+      }, 2000);
+    });
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [scr]);
 
   const e = elders?.find((x) => x.id === who) ?? null;
 
   /* ---------- 동작 ---------- */
-  const pick = (id: string, viewOnly = false) => { // viewOnly: 지난 날짜를 보고 있을 때는 기록 보기로
-    const el = elders!.find((x) => x.id === id)!;
+  const pick = (id: string, screen: "history" | "record") => {
     setWho(id); setSaved(null); setMemo(""); setWay(null); setRes(null); setFail(null); setMet(null); setMissedPick(""); setSaveErr(""); sp.setError("");
     setCalMonth(null); setCalPick(null); setHistBack(scr === "elders" ? "elders" : "list");
-    setScr(viewOnly || (done(el) && !againAt[id] && !reqs.some((r) => r.elderId === id)) ? "history" : "record");
+    setScr(screen);
   };
   const applyElder = (out: { elder: Elder }) => setElders((list) => list!.map((x) => (x.id === who ? out.elder : x)));
 
@@ -276,14 +300,27 @@ export default function CaregiverApp() {
       })}
     </ol>
   );
-  // 말하기 버튼 + "듣고 있어요" 애니메이션 (12/14 혜림 요청): 버튼 뒤로 파동 3겹이 퍼지고, 보라~분홍 빛이 숨 쉬듯 커졌다 작아져요.
-  // 목소리 크기에 맞추는 것은 하지 않았어요: 녹음 코드(useRecorder·useSpeech)를 고치거나 마이크를 한 번 더 열어야 해서, 안드로이드에서 음성 인식과 부딪힐 수 있어요
   const clock = `${Math.floor(sp.seconds / 60)}:${String(sp.seconds % 60).padStart(2, "0")}`;
   const micBtn = (base: string, onText: (t: string) => void, sm = false) => (
     <span className={`mic-ring ${sm ? "sm" : ""} ${sp.listening ? "on" : ""}`}>
-      <span className="mic-fx" aria-hidden="true"><i /><i /><i /></span>
-      <button className={`mic ${sm ? "sm" : ""} ${sp.listening ? "recording" : ""}`} aria-label={sp.listening ? "말하기 멈추기" : "말하기 시작"}
-        disabled={sp.sending} onClick={() => (sp.listening ? sp.stop() : sp.start(base, onText))}><IconMic /></button>
+      {sm && <span className="mic-fx" aria-hidden="true"><i /><i /><i /></span>}
+      <button type="button" className={`mic ${sm ? "sm" : "mic-character"} ${sp.listening ? "recording" : ""}`}
+        aria-label={sp.listening ? "말하기 멈추기" : "말하기 시작"}
+        disabled={sp.sending} onClick={() => (sp.listening ? sp.stop() : sp.start(base, onText))}>
+        {sm ? <IconMic /> : (
+          <>
+            {sp.listening && (
+              <span className="mic-aurora" aria-hidden="true">
+                <i /><i /><i /><i /><i />
+              </span>
+            )}
+            <picture className="mic-character-art">
+              <source srcSet="/ai-bot-still.webp" media="(prefers-reduced-motion: reduce)" />
+              <Image src={sp.listening ? "/ai-bot.webp" : "/ai-bot-still.webp"} alt="" width={148} height={148} unoptimized />
+            </picture>
+          </>
+        )}
+      </button>
     </span>
   );
   const micBig = (base: string, onText: (t: string) => void) => !sp.supported ? null : (
@@ -317,8 +354,8 @@ export default function CaregiverApp() {
   if (scr === "home") {
     const nToday = elders.filter((x) => done(x)).length;
     return (
-      <div className="cg-shell">
-        <div className="body tint hm">
+      <div className="cg-shell cg-glass home-shell">
+        <div className="body hm">
           <div className="hm-hi"><b>{WORKER_NAME} 생활지원사님</b><span>안녕하세요</span></div>
           <section className="hm-hero">
             <div className="hm-tx">
@@ -326,11 +363,19 @@ export default function CaregiverApp() {
               <b>오늘도 어르신 곁에서,<br />기록은 AI가 도와요</b>
               <span>담당 어르신 {elders.length}명</span>
             </div>
-            {/* AI봇 (혜림 12/15): 움직임 줄이기를 켠 기기에서는 멈춘 그림이 나와요 */}
-            <picture className="hm-bot">
-              <source srcSet="/ai-bot-still.webp" media="(prefers-reduced-motion: reduce)" />
-              <img src="/ai-bot.webp" alt="" width={148} height={148} />
-            </picture>
+            <div className="hm-visual" aria-hidden="true">
+              <picture className="hm-bot">
+                <source srcSet="/ai-bot-still.webp" media="(prefers-reduced-motion: reduce)" />
+                <Image src="/ai-bot.webp" alt="" width={148} height={148} unoptimized />
+              </picture>
+              {elders.length > 0 && (
+                <div className="hm-avatars">
+                  {elders.slice(0, 3).map((elder) => (
+                    <Image key={elder.id} src={avatarOf(elder.id)} alt="" width={74} height={74} unoptimized />
+                  ))}
+                </div>
+              )}
+            </div>
           </section>
           <div className="hm-h">무엇을 할까요?</div>
           <div className="hm-grid">
@@ -360,7 +405,7 @@ export default function CaregiverApp() {
         <div className="muted">{elders.length}명 · 누르면 어르신 페이지(식사 통계·기록 달력)가 열려요</div>
         <div className="el-grid">
           {elders.map((x) => (
-            <button key={x.id} className="el-card" onClick={() => pick(x.id, true)}>
+            <button key={x.id} className="el-card" onClick={() => pick(x.id, "history")}>
               <Image src={avatarOf(x.id)} alt="" width={64} height={64} unoptimized />
               <b>{x.name ?? `가상 어르신 ${x.id}`}</b>
               <span>{[x.age && `${x.age}세`, x.sex, x.dong].filter(Boolean).join(" · ")}</span>
@@ -376,35 +421,31 @@ export default function CaregiverApp() {
   if (scr === "logs") return <ServiceLogBook elders={elders} todayIso={today.iso} fresh={logs} bar={appbar} onBack={() => setScr("home")} />;
 
   if (scr === "list") {
-    const n = elders.filter((x) => done(x) && !againAt[x.id]).length;
-    // 주간 날짜 줄 (혜림 12/14): 월~일 · 오늘까지만 고를 수 있어요 · 지난 날을 고르면 그 날 기록만 보여요
+    // 선택한 주의 월요일부터 선택한 날짜까지 방문 기록을 집계해요.
     const base = new Date(`${today.iso}T00:00:00`), pickIso = day ?? today.iso, picked = new Date(`${pickIso}T00:00:00`);
     const iso = (t: Date) => t.toLocaleDateString("sv-SE"), mdOf = (t: Date) => `${t.getMonth() + 1}/${t.getDate()}`;
     const mon = new Date(picked); mon.setDate(picked.getDate() - ((picked.getDay() + 6) % 7));
     const week = Array.from({ length: 7 }, (_, i) => { const t = new Date(mon); t.setDate(mon.getDate() + i); return t; });
     const shift = (k: number) => { const t = new Date(picked); t.setDate(picked.getDate() + 7 * k); setDay(iso(t > base ? base : t)); };
     const isToday = pickIso === today.iso, pmd = mdOf(picked);
-    const recOn = (x: Elder, md: string) => [...x.records].reverse().find((r) => r.date === md);
-    const nDay = elders.filter((x) => recOn(x, pmd)).length;
-    // 이번 주 안부확인 (혜림 12/14): 매일 모두가 아니라 제공계획대로 주마다 (사업안내 40~41쪽 제공빈도 예시 "안부확인 주 3회" · 방문/전화 나눈 횟수는 어르신별 제공계획)
-    // 은혜 12/14: 감시·압박처럼 보이지 않게 "참고" 표시로 — "남은"·"끝" 같은 말을 쓰지 않아요
-    // 더미 제공계획: 일반 방문 1 + 전화 2 / 중점 방문 2 + 전화 1. 못 만난 기록은 세지 않아요
-    const thisMon = new Date(base); thisMon.setDate(base.getDate() - ((base.getDay() + 6) % 7));
-    const weekMd = new Set(Array.from({ length: ((base.getDay() + 6) % 7) + 1 }, (_, i) => { const t = new Date(thisMon); t.setDate(thisMon.getDate() + i); return mdOf(t); }));
-    const NO_REACH = /못 만남|전화 안 받음|방문했는데 안 계심|장기부재|받지 않/;
-    const weekOf = (x: Elder) => {
-      const rs = x.records.filter((r) => weekMd.has(r.date) && !NO_REACH.test(r.text));
-      const got = { 방문: rs.filter((r) => r.way !== "전화").length, 전화: rs.filter((r) => r.way === "전화").length };
-      const plan = x.weekPlan ? { 방문: x.weekPlan.방문 ?? 0, 전화: x.weekPlan.전화 ?? 0 } : null;
-      const left = plan ? Math.max(0, plan.방문 - got.방문) + Math.max(0, plan.전화 - got.전화) : done(x) ? 0 : 1;
-      const did = plan ? Math.min(got.방문, plan.방문) + Math.min(got.전화, plan.전화) : 0;
-      return { got, plan, left, did };
+    const recOn = (x: Elder, t: Date) => {
+      const dateIso = iso(t), dateMd = mdOf(t);
+      return x.records.findLast((r) => r.date === dateIso || r.date === dateMd);
     };
-    const hasPlan = elders.some((x) => x.weekPlan);
-    const wk = Object.fromEntries(elders.map((x) => [x.id, weekOf(x)]));
-    const wkDid = elders.reduce((a, x) => a + wk[x.id].did, 0), wkAll = elders.reduce((a, x) => a + (wk[x.id].plan ? wk[x.id].plan!.방문 + wk[x.id].plan!.전화 : 0), 0);
-    const order = elders.map((x, i) => ({ x, no: i + 1 }));
-    const todo = order.filter(({ x }) => wk[x.id].left > 0 || againAt[x.id]), fin = order.filter(({ x }) => !(wk[x.id].left > 0 || againAt[x.id]));
+    const weekDates = new Set(week.filter((t) => t <= picked).flatMap((t) => [iso(t), mdOf(t)]));
+    const missed = /못 만남|전화 안 받음|방문했는데 안 계심|장기부재|받지 않/;
+    const order = elders.map((x, i) => {
+      const records = x.records.filter((r) => weekDates.has(r.date) && !missed.test(r.text));
+      const planned = x.weekPlan;
+      const calls = records.filter((r) => r.way === "전화").length;
+      const visits = records.length - calls;
+      const visitsComplete = visits >= (planned?.방문 ?? (planned ? 0 : 1));
+      return { x, no: i + 1, planned, calls, visits, visitsComplete };
+    });
+    const hasPlan = order.some(({ planned }) => planned);
+    const completed = order.filter(({ visitsComplete }) => visitsComplete);
+    const pending = order.filter(({ visitsComplete }) => !visitsComplete);
+    const weekComplete = completed.length;
     const oldest = new Date(base); oldest.setDate(base.getDate() - 28); // 4주 전까지 (화면에 넣은 기록 범위)
     return (
       <div className="cg-shell">
@@ -418,7 +459,7 @@ export default function CaregiverApp() {
             </div>
             <div className="wk-days" role="tablist">
               {week.map((t) => {
-                const k = iso(t), future = t > base, has = elders.some((x) => recOn(x, mdOf(t)));
+                const k = iso(t), future = t > base, has = elders.some((x) => recOn(x, t));
                 return (
                   <button key={k} role="tab" aria-selected={k === pickIso} className={`${k === pickIso ? "on" : ""} ${k === today.iso ? "today" : ""}`} disabled={future || t < oldest} onClick={() => setDay(k === today.iso ? null : k)}>
                     <span>{"월화수목금토일"[(t.getDay() + 6) % 7]}</span><b>{String(t.getDate()).padStart(2, "0")}</b><i className={has ? "has" : ""} aria-hidden="true" />
@@ -426,39 +467,42 @@ export default function CaregiverApp() {
                 );
               })}
             </div>
-            {isToday && hasPlan
-              ? <><div className="wk-p"><span>이번 주 안부확인 <small className="ref">참고</small></span><b>{wkDid} / {wkAll}회</b></div>
-                <div className="wk-pb"><i style={{ width: `${(wkDid / Math.max(1, wkAll)) * 100}%` }} /></div>
-                <div className="wk-p sub"><span>오늘 기록</span><b>{n}명</b></div>
-                <div className="wk-note">제공계획을 잊지 않게 보여 주는 참고 숫자예요. 어르신 사정에 따라 달라져도 괜찮아요.</div></>
-              : <><div className="wk-p"><span>{isToday ? "오늘 기록" : `${pmd} 기록`}</span><b>{nDay} / {elders.length}명</b></div>
-                <div className="wk-pb"><i style={{ width: `${(nDay / Math.max(1, elders.length)) * 100}%` }} /></div></>}
+            <div className="wk-p"><span>이번주 확인할 어르신</span><b aria-live="polite">{weekComplete} / {order.length}명</b></div>
+            <div className="wk-pb" role="progressbar" aria-label="이번주 확인할 어르신" aria-valuetext={`${order.length}명 중 ${weekComplete}명 완료`} aria-valuenow={weekComplete} aria-valuemax={Math.max(1, order.length)}>
+              <i style={{ width: `${(weekComplete / Math.max(1, order.length)) * 100}%` }} />
+            </div>
+            <div className="wk-note">{mdOf(week[0])}~{mdOf(week[6])} · 선택한 날짜까지 주간 계획 방문을 마친 어르신을 세어요.</div>
           </section>
           <div className="wk-title"><b>{isToday ? (hasPlan ? `담당 어르신 ${elders.length}명` : "오늘 방문 일정") : `${pmd} 방문 기록`}</b>{!isToday && <button className="link" onClick={() => setDay(null)}>오늘로</button>}</div>
           {elders.length === 0 && <div className="field"><b>아직 담당 어르신이 없어요</b><div className="muted">배정이 끝나면 이 목록에 보여요.</div></div>}
           {(() => {
-            const row = ({ x, no }: { x: Elder; no: number }) => {
-              const last = lastRecord(x), again = againAt[x.id], w = wk[x.id];
-              const d = isToday ? done(x) : Boolean(recOn(x, pmd)), r = isToday ? last : recOn(x, pmd);
-              const weekLine = w.plan ? `계획 방문 ${w.got.방문}/${w.plan.방문} · 전화 ${w.got.전화}/${w.plan.전화}` : null;
+            const row = ({ x, no, planned, visits, calls, visitsComplete }: (typeof order)[number]) => {
+              const r = recOn(x, picked), again = isToday ? againAt[x.id] : null;
+              const hasRequest = isToday && reqs.some((q) => q.elderId === x.id);
+              const entry = isToday && (!visitsComplete || again || hasRequest) ? "record" : "history";
+              const weekLine = planned ? `계획 방문 ${visits}/${planned.방문 ?? 0} · 전화 ${calls}/${planned.전화 ?? 0}` : null;
+              const recordLine = r ? `${r.date} ${r.way ?? ""} · 식사 ${r.meal ?? "—"}` : isToday ? "아직 기록이 없어요" : "이 날 기록 없음";
               return (
-                <button key={x.id} className={`row ${isToday ? (w.left === 0 && !again ? "done" : "") : d ? "done" : ""}`} onClick={() => pick(x.id, !isToday)}>
+                <button key={x.id} className={`row ${visitsComplete ? "done" : ""}`} onClick={() => pick(x.id, entry)}>
                   <span className="no">{no}</span>
                   <Image className="row-pf" src={avatarOf(x.id)} alt="" width={44} height={44} unoptimized />
-                  <span className="tx"><span className="nm">{x.name ?? `가상 어르신 ${x.id}`}</span>
-                    <span className="muted">{isToday && weekLine ? weekLine : r ? `${r.date} ${r.way ?? ""} · 식사 ${r.meal ?? "—"}` : isToday ? "아직 기록이 없어요" : "이 날 기록 없음"}</span></span>
-                  {isToday && reqs.some((q) => q.elderId === x.id) && <span className="badge req">확인 요청</span>}
-                  {isToday
-                    ? (again ? <span className="badge again">다시 연락 {again}</span> : d ? <span className="badge ok">✓ 오늘</span> : w.left === 0 ? <span className="badge gray">계획만큼 했어요</span> : <span className="go">기록 <IconGo /></span>)
-                    : (d ? <span className="badge ok">✓ 기록</span> : <span className="badge gray">없음</span>)}
+                  <span className="tx">
+                    <span className="nm">{x.name ?? `가상 어르신 ${x.id}`}</span>
+                    <span className="muted">{weekLine ?? recordLine}</span>
+                    {!isToday && weekLine && <span className="muted">{recordLine}</span>}
+                    {hasRequest && <span className="badge req">확인 요청</span>}
+                    {again && <span className="badge again">다시 연락 {again}</span>}
+                  </span>
+                  <span className={`badge wk-status ${visitsComplete ? "ok" : "pending"}`}>
+                    {visitsComplete ? <><IconCheck />완료</> : <><IconPencil />기록하기</>}
+                  </span>
                 </button>
               );
             };
-            if (!isToday || !hasPlan) return order.map(row);
             return (<>
-              {todo.map(row)}
-              {fin.length > 0 && <div className="wk-title"><b className="soft">이번 주 계획만큼 연락한 분 {fin.length}명</b></div>}
-              {fin.map(row)}
+              {pending.map(row)}
+              {completed.length > 0 && <div className="wk-title"><b className="soft">이번 주 계획 방문을 마친 분 {completed.length}명</b></div>}
+              {completed.map(row)}
             </>);
           })()}
           <p className="muted">{LIVE ? "가상 어르신 · 재훈 음성 에이전트 DB/견본" : `가상 생활지원사 ${DEMO_WORKER} 담당 ${elders.length}명 (해나 달서구 더미데이터)`} · 실제는 평균 약 15명 (사업안내 76·78쪽)</p>
@@ -472,7 +516,7 @@ export default function CaregiverApp() {
   /* ---------- 2. 첫 화면: 방식 + [만났어요]/[못 만났어요] → 메모 또는 안전확인 결과 (12/11 은혜 결정) ---------- */
   const todos = todosOf(e);
   if (scr === "record") return (
-    <div className="cg-shell">
+    <div className="cg-shell cg-glass record-shell">
       {appbar(label(e), () => (met === null ? setScr("list") : (setMet(null), setMissedPick(""), setSaveErr(""))))}
       {prog(0)}
       <div className="body">
@@ -545,7 +589,7 @@ export default function CaregiverApp() {
         )}
 
         {met === true && (
-          <>
+          <div className="record-entry">
             <div className="prompt">{way === "전화" ? "전화를 마쳤으면" : "방문을 마쳤으면"} 오늘 들은 것·본 것을 {sp.supported ? "말하거나 " : ""}적어 주세요</div>
             {micBig(memo, setMemo)}
             <div className="srmsg" role="status">{sp.error}</div>
@@ -581,7 +625,7 @@ export default function CaregiverApp() {
                 ))}
               </div>
             </details>
-          </>
+          </div>
         )}
       </div>
       {met !== null && (
@@ -600,7 +644,11 @@ export default function CaregiverApp() {
     <div className="cg-shell">
       {appbar(label(e))}
       {prog(0)}
-      <div className="body"><div className="loading"><div className="spin" />
+      <div className="body"><div className="loading" role="status">
+        <picture className="loading-character">
+          <source srcSet="/ai-bot-still.webp" media="(prefers-reduced-motion: reduce)" />
+          <Image src="/ai-bot.webp" alt="" width={128} height={128} unoptimized />
+        </picture>
         <b>AI가 메모를 정리하고 있어요</b>
         <div className="lsteps"><span>글 → 태그</span>›<span>업무일지 초안</span></div>
         <span className="muted">{LIVE ? "보통 몇 초면 끝나요 · 제미나이" : "시연용 예시 결과예요"}</span></div></div>
@@ -759,19 +807,19 @@ export default function CaregiverApp() {
   if (scr === "ask" && asks.length) {
     const left = asks.filter((a) => !answered(a)).length;
     return (
-      <div className="cg-shell">
+      <div className="cg-shell cg-glass record-shell reason-shell">
         {appbar(`이유 묻기 · ${label(e)}`, () => setScr("record"))}
         {prog(1)}
-        <div className="body tint">
+        <div className="body">
           <div className="quote">메모: &ldquo;{res.rec.메모}&rdquo;</div>
-          <div className="muted">{asks.length}가지를 여쭤봐요 · 다 고른 뒤 맨 아래 버튼을 눌러요</div>
+          <div className="muted ask-guide">{asks.length}가지를 여쭤봐요 · 다 고른 뒤 맨 아래 버튼을 눌러요</div>
           {sp.error && <div className="srmsg" role="status">{sp.error}</div>}
           {asks.map((a, i) => {
             const x = ansOf(a.항목);
             return (
               <section key={a.항목} className={`ask-item ${answered(a) ? "done" : ""}`} aria-label={`${i + 1}. ${a.항목}`}>
                 <div className="askq"><span className="ai-av">{i + 1}</span><div><div className="bub">{a.질문}</div>
-                  <div className="muted" style={{ marginTop: 5 }}>{a.항목}{a.종류 === "이유" ? ` · ${a.여러_개_선택 ? "여러 개 골라도 돼요" : "하나만 골라요"}` : " · 지난 이유 확인"}</div>
+                  <div className="muted ask-meta">{a.항목}{a.종류 === "이유" ? ` · ${a.여러_개_선택 ? "여러 개 골라도 돼요" : "하나만 골라요"}` : " · 지난 이유 확인"}</div>
                   {a.종류 === "같나요" && a.지난_이유_원문 && <div className="ev">지난번 말씀 · &ldquo;{a.지난_이유_원문}&rdquo;</div>}</div></div>
                 {a.종류 === "같나요" ? (
                   <>
@@ -797,19 +845,19 @@ export default function CaregiverApp() {
   if (scr === "more" && moreQ.length) {
     const { 항목, b, q } = moreQ[0];
     return (
-      <div className="cg-shell">
+      <div className="cg-shell cg-glass record-shell reason-shell followup-shell">
         {appbar(`한마디 더 · ${label(e)}`, () => setScr("ask"))}
         {prog(1)}
-        <div className="body tint">
-          <div className="askq"><span className="ai-av">AI</span><div><div className="bub">{q}</div>
-            <div className="muted" style={{ marginTop: 5 }}>{항목} · [{b}]를 골라서 한 번 더 여쭤요 · 급한 일일 수 있어서요</div></div></div>
-          {micBig(moreText, setMoreText)}
+        <div className="body">
+          <div className="askq followup-question"><span className="ai-av">AI</span><div><div className="bub">{q}</div>
+            <div className="muted ask-meta">{항목} · [{b}]를 골라서 한 번 더 여쭤요 · 급한 일일 수 있어서요</div></div></div>
+          {sp.supported && <div className="followup-recorder">{micBig(moreText, setMoreText)}</div>}
           <div className="srmsg" role="status">{sp.error}</div>
           <div className="field">
             <label className="lab" htmlFor="moreTxt">어르신이 하신 말씀</label>
             <textarea id="moreTxt" value={moreText} onChange={(ev) => setMoreText(ev.target.value)} placeholder={b === "아프대요" ? "예: 어제부터 배가 아파서 일어나지도 못하신대요" : "예: 며칠째 반찬이 없대요"} />
           </div>
-          <div className="muted">건너뛰면 [{b}]만 저장하고 긴급으로는 올리지 않아요.</div>
+          <div className="muted ask-guide">건너뛰면 [{b}]만 저장하고 긴급으로는 올리지 않아요.</div>
         </div>
         <div className="foot">
           <button className="btn" onClick={() => moreNext(true)}>건너뛰기</button>
@@ -882,7 +930,30 @@ export default function CaregiverApp() {
         <div className="foot">
           {dirty
             ? <button className="btn pri" disabled={busy} onClick={keep}>{busy ? "저장하는 중…" : "고친 내용 저장"}</button>
-            : <button className="btn pri" onClick={() => { setHistBack("list"); setScr("history"); }}>완료</button>}
+            : <button className="btn pri" onClick={() => setScr("complete")}>완료</button>}
+        </div>
+      </div>
+    );
+  }
+
+  if (scr === "complete") {
+    return (
+      <div className="cg-shell cg-glass complete-shell">
+        {appbar("기록 완료", () => setScr("list"))}
+        <div className="body complete-body">
+          <div className="complete-visual" aria-hidden="true">
+            <Image className="complete-bot" src="/ai-bot-still.webp" alt="" width={128} height={128} unoptimized />
+            <div className="complete-splash">
+              <i /><i /><i /><i /><i /><i /><i /><i />
+            </div>
+            <span className="complete-check" ref={completionCheck}><IconCheck /></span>
+          </div>
+          <h1>기록을 완료하였어요!</h1>
+          <p>{label(e)}의 {res.rec.방식} 기록을 저장했어요.</p>
+        </div>
+        <div className="foot">
+          <button className="btn" onClick={() => { setHistBack("list"); setScr("history"); }}>기록 보기</button>
+          <button className="btn pri" onClick={() => setScr("list")}>방문 기록으로</button>
         </div>
       </div>
     );

@@ -132,7 +132,10 @@ export async function updateLog(id: string | undefined, patch: { text?: string; 
 const MEALS: Meal[] = ["소량", "보통", "많음"];
 export const md = (iso: string) => { const [, m, d] = iso.split("-"); return `${+m}/${+d}`; };
 /** 진짜 저장 뒤 화면 목록에 붙일 어르신 (다시 불러오지 않고 한 줄만 더해요) */
-const withRecord = (e: Elder, iso: string, meal: Meal | null, text: string): Elder => ({ ...e, records: [...e.records, { date: md(iso), meal, text }] });
+const withRecord = (e: Elder, iso: string, way: string, meal: Meal | null, text: string): Elder => ({
+  ...e,
+  records: [...e.records, { date: md(iso), meal, text, ...(way === "방문" || way === "전화" ? { way } : {}) }],
+});
 
 export type 저장결과 = { elder: Elder; where: "DB" | "파일" | "데모"; unsaved: string[]; 업무내용?: string; id?: string }; // id: 기록번호 (고쳐 저장할 때 써요) · 업무내용: 저장한 글 (시작말 포함 · 진짜 연결일 때)
 
@@ -144,7 +147,7 @@ export async function save(e: Elder, r: 기록, 업무내용: string, 물은항�
   if (LIVE) {
     // 제13호 칸(발생·발견 시각, 발견자, 장소)은 생활지원사 화면에서 받지 않아요 → 전담복지사 화면에서 채워요 (12/11 은혜 결정)
     const out = await saveLive(e.id, r.일자, r.방식, r.메모.trim(), toTagResult(r, 업무내용), notUrgent, 칸); // 칸: 서식 제10호 서비스명·시간 (은혜 12/15)
-    return { elder: withRecord(e, r.일자, meal, r.메모.trim()), ...out };
+    return { elder: withRecord(e, r.일자, r.방식, meal, r.메모.trim()), ...out };
   }
   // 전담복지사 화면 "원인"은 한 줄이라, 식사량을 물었으면 식사량 이유를, 아니면 처음 물은 항목의 이유를 보내요
   const 고른항목 = 물은항목.includes("식사량") ? "식사량" : 물은항목[0];
@@ -177,7 +180,7 @@ export async function saveMissed(e: Elder, 일자: string, 방식: string, 결�
     // [못 만났어요]: 메모와 태그 없이 안전확인 결과만 저장해요 (재훈 /api/records 의 missed). 시도할 때마다 새 기록이에요
     const res = await post<{ where: "DB" | "파일"; unsaved: string[] }>("/api/records", { elderId: e.id, visitDate: 일자, method: 방식, missed: 결과, id: newId() });
     if (!res.ok) throw new Error(res.error);
-    return { elder: withRecord(e, 일자, null, text), ...res.data };
+    return { elder: withRecord(e, 일자, 방식, null, text), ...res.data };
   }
   const out = await saveRecord({ elderId: e.id, text, reason: null, tags: { meal: null, state: "", change: "", check: "연락이 안 됨. 1시간 뒤 다시 연락" }, worklog: "", emergency: null, way: 방식 === "전화" ? "전화" : "방문" });
   return { elder: out.elder, where: "데모", unsaved: [] };
@@ -187,7 +190,7 @@ export async function saveMissed(e: Elder, 일자: string, 방식: string, 결�
 export async function saveMemoOnly(e: Elder, 일자: string, 방식: string, 메모: string): Promise<저장결과> {
   if (LIVE) {
     const out = await saveLive(e.id, 일자, 방식, 메모.trim(), null, []);
-    return { elder: withRecord(e, 일자, null, 메모.trim()), ...out };
+    return { elder: withRecord(e, 일자, 방식, null, 메모.trim()), ...out };
   }
   const out = await saveRecord({ elderId: e.id, text: `${메모.trim()} (${방식} · AI 정리 전)`, reason: null, tags: { meal: null, state: "", change: "", check: "" }, worklog: "", emergency: null, way: 방식 === "전화" ? "전화" : "방문" });
   return { elder: out.elder, where: "데모", unsaved: [] };

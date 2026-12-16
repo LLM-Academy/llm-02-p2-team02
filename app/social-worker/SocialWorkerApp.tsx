@@ -338,8 +338,18 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
     return (
       <article key={x.id} className="emx" aria-label={`긴급 ${x.type} ${nameOf(x.elderId)}`}>
         <div className="emx-who">
-          <Image src={avatarOf(x.elderId)} alt="" width={56} height={56} unoptimized />
-          <div><span className="em-type">{x.type}</span><button className="em-who" onClick={() => openRec(x.elderId)}>{nameOf(x.elderId)}</button><small>{x.at} · 생활지원사 {e.worker}</small>{x.scene?.atDay && <small className="emx-at">발생 {x.scene.atDay.split("-").slice(1).map(Number).join("/")} {x.scene.at}</small>}{emBadges(x)}</div>
+          <div className="emx-identity">
+            <Image src={avatarOf(x.elderId)} alt="" width={84} height={84} unoptimized />
+            <span className="em-type">{x.type}</span>
+            <button className="em-who" onClick={() => openRec(x.elderId)}>{nameOf(x.elderId)}</button>
+            <small>{x.at} · 생활지원사 {e.worker}</small>
+          </div>
+          {(x.scene?.atDay || x.registrar || x.direct || x.isNew) && (
+            <div className="emx-meta">
+              {x.scene?.atDay && <small className="emx-at">발생 {x.scene.atDay.split("-").slice(1).map(Number).join("/")} {x.scene.at}</small>}
+              {emBadges(x)}
+            </div>
+          )}
         </div>
         <div className="emx-what">
           <p>{emLead(x)}</p>
@@ -1051,18 +1061,21 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
 
       {alertEm && (() => {
         const x = db.emergencies.find((z) => z.id === alertEm); if (!x) return null;
-        const why = db.log.find((l) => l.em === x.id && l.who === "02"), day = x.at.split(" ")[0];
         return (
           <div className="em-alert-back" onClick={() => setAlertEm(null)}>
             <div className="em-alert" role="alertdialog" aria-label={`방금 들어온 긴급 ${x.type}`} onClick={(ev) => ev.stopPropagation()}>
-              <div className="ea-top"><IconWarn /><b>방금 들어온 긴급</b><span className="muted">{x.at} · 생활지원사 {byId(x.elderId).worker}</span></div>
-              <div className="ea-who"><Image className="pf" src={avatarOf(x.elderId)} alt="" width={72} height={72} unoptimized /><div><span className="em-type">⚠ {x.type}</span><b>{nameOf(x.elderId)}</b><p>&ldquo;{x.text}&rdquo;</p></div></div>
-              <ol className="ea-chain">
-                <li><span className="who w01">{WHO["01"][0]}</span>생활지원사 메모를 정리했어요</li>
-                <li><span className="who w02">{WHO["02"][0]}</span>{why ? why.text.replace(`${nameOf(x.elderId)} · `, "") : "긴급으로 분류했어요"}</li>
-                <li><span className="who w사람">{WHO["사람"][0]}</span>처리 결과는 사람이 골라요 · 유선 {addDays(day, 1)}까지 · 서류 {addDays(day, 3)}까지</li>
-              </ol>
-              <p className="ea-law">시스템은 신고·보고를 대신하지 않습니다 · 현장 119·112 → 기관 유선 보고 → 보호자 연락</p>
+              <div className="ea-who">
+                <Image className="pf" src={avatarOf(x.elderId)} alt="" width={104} height={104} unoptimized />
+                <h2>{nameOf(x.elderId)}</h2>
+              </div>
+              <dl className="ea-details">
+                <div className="ea-reason">
+                  <dt>사유</dt>
+                  <dd><b>{x.type}</b><p>{x.text}</p></dd>
+                </div>
+                <div><dt>시간</dt><dd>{x.at}</dd></div>
+                <div><dt>담당 생활지원사</dt><dd>{byId(x.elderId).worker}</dd></div>
+              </dl>
               <div className="ea-acts"><button className="btn sm" onClick={() => setAlertEm(null)}>나중에</button>
                 <button className="btn sm pri" onClick={() => { setAlertEm(null); choose(x.elderId); setTab("em"); }}>지금 확인하기</button></div>
             </div>
