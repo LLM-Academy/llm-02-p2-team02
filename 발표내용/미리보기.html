@@ -340,6 +340,7 @@ details ul{padding-left:20px}
 details.check{background:var(--warn-l);border-color:#f0dcb4}
 details.check summary{color:var(--warn)}
 @media print{body{background:#fff;padding:0}.slide{box-shadow:none;border:1px solid var(--line);break-inside:avoid}details{break-inside:avoid}}
+.big3{display:flex;gap:1.3cqw}.big3 .b{flex:1;background:#fff;border:1px solid var(--line);border-radius:1cqw;padding:1cqw 1.3cqw}.big3 .n{font-size:3cqw;font-weight:800;color:var(--accent-d);line-height:1.1}.big3 .t{font-size:1.25cqw}.big3 .arrow{align-self:center;font-size:2cqw;color:var(--ink3)}
 </style>
 </head>
 <body>
@@ -351,7 +352,7 @@ details.check summary{color:var(--warn)}
 </header>
 
 <nav class="toc">
-  <span>1 표지</span><span>2 목차</span><a href="#ch1">1·2 표지·목차</a><a href="#ch3">3 문제 정의</a><a href="#ch4">4 서비스 소개</a><a href="#ch5">5 워크플로우</a><a href="#ch6">6 아키텍처</a><a href="#ch7">7 에이전트</a><a href="#ch8">8 기존 서비스와 차이</a><span>9 검증 근거</span><a href="#ch9">9 검증 근거</a><a href="#ch10">10 협업 과정</a><a href="#ch11">11 기대효과·한계</a>
+  <a href="#ch1">1·2 표지·목차</a><a href="#ch3">3 문제 정의</a><a href="#ch4">4 서비스 소개</a><a href="#ch5">5 워크플로우</a><a href="#ch6">6 아키텍처</a><a href="#ch7">7 에이전트</a><a href="#ch8">8 기존 서비스와 차이</a><a href="#ch9">9 검증 근거</a><a href="#ch10">10 협업 과정</a><a href="#ch11">11 기대효과·한계</a>
 </nav>
 
 <!-- ===================== 3장 ===================== -->
@@ -509,42 +510,51 @@ details.check summary{color:var(--warn)}
 </details>
 
 <!-- ---------- 3-3 ---------- -->
-<div class="page-label">3-3쪽. 현장에서는 방문 뒤에 적고, 들은 것을 다시 적는다 <span class="badge ok">확정</span></div>
+<div class="page-label">3-3쪽. 답한 세 기관 중 두 곳이 "기록이 가장 번거롭다" <span class="badge ok">확정 (2026-12-14 고침)</span></div>
 <div class="slide-box">
 <section class="slide">
   <div class="tag">3 · 문제 정의 — 현장 목소리</div>
-  <h3>생활지원사는 방문이 끝난 뒤 <em>차 안과 집에서 기록</em>하고, 전담복지사는 전화로 들은 내용을 <em>다시 적어요</em></h3>
+  <h3>답한 세 기관 중 두 곳이 <em>"기록이 가장 번거롭다"</em>고 했어요</h3>
   <div class="body">
+    <div class="big3">
+      <div class="b"><div class="n">12곳</div><div class="t">대구 수행기관에 연락했어요</div></div><div class="arrow">→</div>
+      <div class="b"><div class="n">3곳 · 4명</div><div class="t">답을 받았어요 (서면 2곳, 전화 1곳)</div></div><div class="arrow">→</div>
+      <div class="b"><div class="n">2곳</div><div class="t">가장 번거로운 일로 "기록"을 꼽았어요. 1곳은 "오래 걸리지 않는다"</div></div>
+    </div>
     <div class="row">
       <div class="card">
         <h4>생활지원사 (기관 A)</h4>
         <div class="quote"><b>언제, 어디서</b>"점심시간 차 안, 휴게공간에서 주로 함. 귀가 후 집에서 기록"</div>
         <div class="quote"><b>얼마나</b>"대상자 3~5명을 작성하려면 20~30분 걸림"</div>
-        <div class="quote"><b>가장 번거로운 일</b>"기록하는데 시간이 많이 걸려 번거로움"</div>
       </div>
       <div class="card">
         <h4>전담복지사 (기관 A)</h4>
-        <div class="quote"><b>보고받는 방법</b>"전화, 업무일지 모니터링, 직접 면담 순"</div>
         <div class="quote"><b>가장 번거로운 일</b>"보고받은 내용을 그대로 다시 기록해야 하는 일"</div>
+      </div>
+      <div class="card">
+        <h4>전담사회복지사 (기관 C)</h4>
+        <div class="quote"><b>어디에, 얼마나</b>"두 곳에 나누어 기록", "평균적으로 2시간 정도"</div>
+        <div class="quote"><b>가장 번거로운 일</b>"기록업무가 손이 많이 가고 어렵습니다"</div>
       </div>
     </div>
     <div class="row small-row">
-      <div class="card"><p><b>다른 기관의 답 (기관 B)</b> · "그렇게 오래 걸리지 않습니다. 보고 체계가 잘 돼 있어서" → 기관마다 달라요</p></div>
-      <div class="card"><p><b>연구</b> · 전담복지사가 외근과 기록을 함께 하느라 야근하고 주말에도 기록한다는 진술 (G시 4명 면접)</p></div>
+      <div class="card"><p><b>다르게 답한 곳 (기관 B)</b> · "그렇게 오래 걸리지 않습니다. 보고 체계가 잘 돼 있어서" → 기관마다 달라요. 우리는 기록이 부담인 현장을 겨냥해요</p></div>
     </div>
   </div>
-  <div class="src">대구 수행기관 12곳에 연락, 2곳에서 3명이 답함 · 출처 · 대구 소재 기관 A 서면 인터뷰, 기관 B 전화 인터뷰 (2026-12-09) · 김지혜 외(2024), 산업융합연구 22(8)</div>
+  <div class="src">대구 수행기관 12곳에 연락, 3곳에서 4명이 답함 · 출처 · 대구 소재 기관 A 서면 인터뷰, 기관 B 전화 인터뷰 (2026-12-09), 기관 C 서면(메일) 인터뷰 (2026-12-11) · 받은 사람: 재훈</div>
 </section>
 </div>
 <details><summary>발표 대본</summary>
-  <p>"대구의 수행기관 12곳에 연락해 2곳에서 세 분의 답을 받았어요. 기관 A의 생활지원사는 기록을 점심시간 차 안이나 퇴근 후 집에서 한다고 했어요. 어르신 서너 분을 적는 데 20~30분이 걸리고, 그게 가장 번거롭다고 했어요. 같은 기관의 전담복지사는 전화로 보고받은 내용을 그대로 다시 적는 일이 가장 번거롭다고 답했어요. 기관 B는 오래 걸리지 않는다고 했어요. 기관마다 다르다는 뜻이에요. 저희는 기록이 부담인 현장에서, 말 한 번으로 기록과 보고가 같이 끝나게 하려고 해요."</p>
+  <p>"대구의 수행기관 12곳에 연락해 3곳에서 네 분의 답을 받았어요. 그중 두 곳이 가장 번거로운 일로 기록을 꼽았어요. 기관 A의 생활지원사는 기록을 점심시간 차 안이나 퇴근 후 집에서 한다고 했어요. 어르신 서너 분을 적는 데 20~30분이 걸린다고 했어요. 같은 기관의 전담복지사는 전화로 보고받은 내용을 그대로 다시 적는 일이 가장 번거롭다고 답했어요. 기관 C에서는 두 곳에 나누어 기록하고, 기록과 보고에 하루 평균 2시간쯤 쓴다고 답했어요. 기관 B는 오래 걸리지 않는다고 했어요. 기관마다 다르다는 뜻이에요. 저희는 기록이 부담인 현장에서, 말 한 번으로 기록과 보고가 같이 끝나게 하려고 해요."</p>
 </details>
 <details class="check"><summary>확인 필요</summary>
   <ul>
-    <li>응답 수는 파일 기준 3명이에요. 4명이라는 기억도 있어 재훈에게 확인이 필요해요.</li>
-    <li>핵심 문제 문장은 기관 A 두 사람의 답이에요. 표본이 적다는 질문이 나올 수 있어요.</li>
+    <li>"2곳이 기록을 꼽았다"는 기관 A와 기관 C의 답을 직접 센 것이에요.</li>
+    <li>기관 C의 "2시간"은 한 분이 어림해 답한 값이에요. 잰 값이 아니에요. 이분이 말한 부담은 상담지 직접 입력과 신규·재사정 서류예요. "우리가 이 2시간을 줄인다"고 말하지 않아요.</li>
+    <li>기관 C의 직책은 재훈이 "전담상담사"로 알려 줬고, 해나의 결정으로 화면에는 "전담사회복지사"로 적어요 (2026-12-14).</li>
+    <li>기관 C는 이미 두 곳(정부 시스템, 업무관리 프로그램)에 입력해요. "세 번째 입력 창이 되지 않나요?"라는 질문이 나올 수 있어요 (11장 한계).</li>
     <li>"차 안과 집"이 근무시간 밖인지는 답에 없어요. "무급으로 일한다"는 말은 쓰지 않아요.</li>
-    <li>생활지원사가 기록에 쓰는 시간을 잰 전국 통계는 찾지 못했어요 (2026-12-11 검색).</li>
+    <li>연구(김지혜 외 2024) 칸은 화면에서 뺐어요. 근거자료.md 1-8에 남아 있어요.</li>
   </ul>
 </details>
 
@@ -857,13 +867,13 @@ Object.keys(DATA).forEach(function(id){
   <div class="body">
     <div class="vt">
       <div class="hh">질문</div><div class="hh">어떻게 확인했나</div><div class="hh">결과</div>
-      <div class="q">① 문제가 진짜 있나요?</div><div>대구 수행기관 12곳에 연락해 현장에 물었어요</div><div><b>2곳, 3명이 답했어요.</b> 한 곳은 "기록이 가장 번거롭다", 다른 한 곳은 "오래 걸리지 않는다"</div>
+      <div class="q">① 문제가 진짜 있나요?</div><div>대구 수행기관 12곳에 연락해 현장에 물었어요</div><div><b>3곳, 4명이 답했어요.</b> 두 곳은 "기록이 가장 번거롭다", 한 곳은 "오래 걸리지 않는다"</div>
       <div class="q">② AI가 없는 말을 지어내지 않나요?</div><div>AI가 쓴 내용을 메모와 맞춰 보는 자동 시험을 만들었어요 <small>(62개, 직접 셈)</small></div><div><b>메모에 근거가 없으면 "확인 필요"로 표시해요.</b> 실제로 AI가 말하지 않은 시각을 채운 적이 있어서 넣은 장치예요</div>
-      <div class="q">③ 시험에 쓴 데이터는 믿을 만한가요?</div><div>가상 어르신 240명, 기록 8,616건을 네 가지 방법으로 확인했어요</div><div><b>자동 검사 105개 통과, DB 187,048칸 중 다른 칸 0개.</b> 다른 AI의 검사에서 나온 문제도 고쳤어요</div>
+      <div class="q">③ 시험에 쓴 데이터는 믿을 만한가요?</div><div>가상 어르신 240명의 기록을 다섯 가지 방법으로 확인했어요 <small>(프로그램 검사, 원문 대조, 검사를 검사하기, 읽어 보기, 교차 검증)</small></div><div><b>240명 모두 프로그램으로 검사했어요. 검사 69개에서 진짜 걸린 것 0개</b> (일부러 둔 예외 3개). 틀린 값 8가지를 일부러 심어 검사가 잡는지도 시험했어요. 세 분의 기록 95건은 AI 둘이 따로 읽어 서로 놓친 것을 잡았어요</div>
     </div>
-    <div class="no"><b>아직 확인하지 못한 것</b> · 실제 AI를 돌린 정확도 숫자 · 기록 시간이 줄었는지</div>
+    <div class="no"><b>아직 확인하지 못한 것</b> · 실제 AI를 돌린 정확도 숫자 · 기록 시간이 줄었는지 · 고친 데이터를 저장소(DB)에 넣은 뒤 다시 맞춰 보기 · 메모 내용이 초안에 빠지지 않았는지는 세 분의 기록만 봤어요</div>
   </div>
-  <div class="src">출처 · 인터뷰: 이재훈 브랜치 interview/ · 자동 시험: 이재훈 브랜치 음성_에이전트/tests/ (직접 셈) · 데이터 검증: 재훈 "더미데이터를 어떻게 검증했나요?" 2026-12-11 (교차 검증 수치는 통합 전 v2 기준) · 모두 가상 데이터예요</div>
+  <div class="src">출처 · 인터뷰: 이재훈 브랜치 interview/ · 자동 시험: 이재훈 브랜치 음성_에이전트/tests/ (직접 셈) · 데이터 검증: scenario/더미데이터/달서구_240_최종/검사결과.md, scenario/검증_배우기/ (2026-12-14 오전 11시 기준, 직접 실행) · 모두 가상 데이터예요</div>
 </section>
 </div>
 <details class="check"><summary>확인 필요</summary>
@@ -895,7 +905,7 @@ Object.keys(DATA).forEach(function(id){
         <div class="lb">12/11까지 만든 것</div><ul><li>생활지원사 화면, 전담복지사 화면</li><li>12/10·12/11 시연용 화면</li><li>화면과 AI가 주고받을 내용의 약속 초안</li></ul>
         <div class="to"><b>넘겨준 것</b> 시연 화면 → 발표 7장의 실제 화면 (해나)</div></div>
       <div class="rdc"><div class="nm">재훈</div><div class="jb">DB · 배포 · 인터뷰 · 근거 자료</div>
-        <div class="lb">12/11까지 만든 것</div><ul><li>기관 12곳에 연락, 2곳 3명 인터뷰</li><li>음성 메모를 처리하는 프로그램과 자동 시험</li><li>비슷한 서비스 조사</li><li>가상 데이터 검증, DB에 넣기</li></ul>
+        <div class="lb">12/11까지 만든 것</div><ul><li>기관 12곳에 연락, 3곳 4명 인터뷰</li><li>음성 메모를 처리하는 프로그램과 자동 시험</li><li>비슷한 서비스 조사</li><li>가상 데이터 검증, DB에 넣기</li></ul>
         <div class="to"><b>넘겨준 것</b> 인터뷰 결과 → 주 목표 변경 (팀), 발표 3장 (해나)</div></div>
       <div class="rdc"><div class="nm">해나</div><div class="jb">가상 어르신 데이터 · 발표 내용</div>
         <div class="lb">12/11까지 만든 것</div><ul><li>가상 데이터를 만드는 규칙, 견본 어르신 이야기</li><li>달서구 가상 어르신 데이터</li><li>기준 문서와 팀 규칙 정리 (PR 2건)</li><li>발표 내용 (3·4·5·7·8장)</li></ul>
