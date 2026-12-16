@@ -217,7 +217,7 @@
 }
 .hm-hero {
   --hm-bot-size: 132px;
-  --hm-avatar-size: calc(var(--hm-bot-size) / 2);
+  --hm-avatar-size: calc(var(--hm-bot-size) * .45); /* 어르신 사진 10% 줄임 (혜림 12/16) */
   position: relative;
   overflow: hidden;
   display: flex;
@@ -239,15 +239,27 @@
   height: var(--hm-bot-size);
 }
 .hm-bot {
+  position: relative;
+  z-index: 1; /* 아우리가 어르신 사진 앞에 있어요 */
   display: block;
   width: 100%;
   height: 100%;
-  filter: drop-shadow(0 8px 10px rgb(58 28 130 / 24%));
 }
-.hm-bot img { display: block; width: 100%; height: 100%; }
+/* 아우리 모양이 바뀌어도 그림자는 늘 같은 자리, 같은 모양 (혜림 12/16). 모양을 따라가는 그림자는 얼룩져 보였어요 */
+.hm-bot::before {
+  content: "";
+  position: absolute;
+  left: 24%;
+  right: 24%;
+  bottom: 1%;
+  height: 11%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(91 61 158 / 26%), transparent);
+}
+.hm-bot img { position: relative; display: block; width: 100%; height: 100%; }
 .hm-avatars {
   position: absolute;
-  right: 58%;
+  right: 78%; /* 아우리와 살짝만 겹치게 */
   bottom: 2px;
   display: flex;
 }

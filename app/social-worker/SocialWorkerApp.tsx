@@ -90,9 +90,8 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
   const [dtab, setDtab] = useState<DTab>("none");
   const [modal, setModal] = useState<string | null>(null);
   // 채은 12/15: 오늘의 목록 접기 · 이름 줄 ⋯ 메뉴 · 비서 3 연계 추천 창
-  const [listOpen, setListOpen] = useState(true);
-  const [triList, setTriList] = useState(false);
-  const [revisit, setRevisit] = useState<string | null>(null); // 류정식 시험: [검토 완료] → 다시 볼 날 고르기 // 류정식 시험: 처음부터 목록 접힘, [‹ 목록]을 눌렀을 때만 펼침 (채은 12/15)
+  const [listOpen, setListOpen] = useState(true); // 처음에는 목록 + 상세. [확대]를 누르면 목록을 접고 상세를 넓게 (혜림 12/16)
+  const [revisit, setRevisit] = useState<string | null>(null); // 류정식 시험: [검토 완료] → 다시 볼 날 고르기
   const [menuOf, setMenuOf] = useState<string | null>(null);
   const [recFocus, setRecFocus] = useState<string | null>(null); // 류정식 시험: [주별 근거 보기] → 기록 탭을 그 항목 칩이 켜진 채로
   // 채은 12/15: ⋯ 메뉴·다시 볼 날 창은 바깥 빈 곳을 누르거나 Esc를 누르면 닫혀요
@@ -292,7 +291,7 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
   if (!db) return shell(<div className="panel"><div className="loading"><div className="spin" /><span className="muted">오늘의 목록과 긴급을 불러오고 있어요</span></div></div>);
 
   const byId = (id: string) => db.elders.find((x) => x.id === id)!;
-  const choose = (id: string) => { setSel(id); setReqOpen(null); setReqError(""); setDtab("none"); setTab("today"); setBack(tab === "today" ? null : tab); setBackRec(rec?.tab === tab ? rec : null); setRec(null); setFbOpen(null); setMenuOf(null); setMidTab("why"); setSideTab(id === TRY_ID ? "ask" : "link"); if (id === TRY_ID) { setTriList(false); setLinkOf(null); } setLinkOf((l) => (l === id ? l : null)); if (innerWidth < 1101) scrollTo("activity-detail"); };
+  const choose = (id: string) => { setSel(id); setReqOpen(null); setReqError(""); setDtab("none"); setTab("today"); setBack(tab === "today" ? null : tab); setBackRec(rec?.tab === tab ? rec : null); setRec(null); setFbOpen(null); setMenuOf(null); setMidTab("why"); setSideTab(id === TRY_ID ? "ask" : "link"); if (id === TRY_ID) setLinkOf(null); setLinkOf((l) => (l === id ? l : null)); if (innerWidth < 1101) scrollTo("activity-detail"); };
   const openRec = (id: string, kind: string | null = null) => { setCaseDraft(null); setRec({ id, kind, tab }); };
   function openActivity(entry: AgentLog) {
     const id = entry.elderId;
@@ -644,15 +643,15 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
     </>;
   };
   const detail = (e: Elder) => {
-    const hasRecords = e.records.length > 0;
+    const hasRecords = e.records.length > 0, wide = !listOpen && linkOf !== e.id;
     const mx = db.today.find((m) => m.elderId === e.id), em = db.emergencies.find((z) => z.elderId === e.id && z.status !== "오분류");
     const TABS = [["ask", "확인 요청"], ["next", "상담 준비"], ["link", "연계 추천"]] as const;
     const toggle = (k: DTab) => { setDtab(dtab === k ? "none" : k); if (k === "link") setNewLinks((ids) => ids.filter((id) => id !== e.id)); };
     return (
       <div id="activity-detail" className={`panel det ${highlightFor(e.id, "record")}`}>
         {backRec ? <button className="det-back" onClick={() => { setTab(backRec.tab); setRec(backRec); setBackRec(null); setBack(null); }}>← {nameOf(backRec.id)} 기록으로 돌아가기</button> : back && <button className="det-back" onClick={() => { setTab(back); setBack(null); }}>← {NAV.find(([k]) => k === back)?.[1] ?? "앞 화면"} 화면으로 돌아가기</button>}
-        <div className="dhead">{isTry(e) && (!triList || linkOf === e.id) && <button className="to-list" onClick={() => { setTriList(true); setListOpen(true); setLinkOf(null); }}>‹ 목록 {inList.length}</button>}<Image className="av av-img" src={avatarOf(e.id)} alt="" width={48} height={48} unoptimized /><div>{isTry(e) && triList ? <button className="dname" title="꽉 찬 화면으로 보기" onClick={() => { setTriList(false); setLinkOf(null); }}>{nameOf(e.id)}</button> : <b>{nameOf(e.id)}</b>}<span className="muted" title={`${e.id} · ${guOf(e)} · 담당 생활지원사 ${e.worker}`}>{e.age ? `${e.age}세 ${e.sex ?? ""} · ` : ""}{e.dong}{e.group === "중점" ? " · 중점돌봄군" : ""} · 생활지원사 {e.worker}</span>{isTry(e) && (e.links ?? []).filter((l) => l.state === "진행").map((l) => <button key={l.kind} className="lk-now" onClick={() => openSide(e, "link")} title="연계 추천 탭에서 보기">✓ 연계 중 <b>{l.org ?? l.kind}</b> · {l.date} 선택</button>)}</div>
-          <div style={{ marginLeft: "auto", display: "flex", gap: 6, flexWrap: "wrap" }}>{svcOf(e) !== "서비스중" && <span className="badge brand">{svcOf(e)}{e.svcNote ? ` · ${e.svcNote}` : ""}</span>}{em && <span className="badge attn">긴급 처리 중</span>}{headActs(e, mx)}</div></div>
+        <div className="dhead">{isTry(e) && (!listOpen || linkOf === e.id) && <button className="to-list" onClick={() => { setListOpen(true); setLinkOf(null); }}>‹ 목록 {inList.length}</button>}<Image className="av av-img" src={avatarOf(e.id)} alt="" width={48} height={48} unoptimized /><div>{isTry(e) && listOpen ? <button className="dname" title="꽉 찬 화면으로 보기" onClick={() => { setListOpen(false); setLinkOf(null); }}>{nameOf(e.id)}</button> : <b>{nameOf(e.id)}</b>}<span className="muted" title={`${e.id} · ${guOf(e)} · 담당 생활지원사 ${e.worker}`}>{e.age ? `${e.age}세 ${e.sex ?? ""} · ` : ""}{e.dong}{e.group === "중점" ? " · 중점돌봄군" : ""} · 생활지원사 {e.worker}</span>{isTry(e) && (e.links ?? []).filter((l) => l.state === "진행").map((l) => <button key={l.kind} className="lk-now" onClick={() => openSide(e, "link")} title="연계 추천 탭에서 보기">✓ 연계 중 <b>{l.org ?? l.kind}</b> · {l.date} 선택</button>)}</div>
+          <div style={{ marginLeft: "auto", display: "flex", gap: 6, flexWrap: "wrap" }}>{svcOf(e) !== "서비스중" && <span className="badge brand">{svcOf(e)}{e.svcNote ? ` · ${e.svcNote}` : ""}</span>}{em && <span className="badge attn">긴급 처리 중</span>}<button className="zoom-btn" aria-pressed={wide} onClick={() => { setListOpen(wide); setLinkOf(null); }} title={wide ? "오늘의 목록과 같이 봐요" : "목록을 접고 이 어르신을 넓게 봐요"}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={wide ? "M10 4v6H4M14 20v-6h6M10 10L4 4M14 14l6 6" : "M14 4h6v6M10 20H4v-6M20 4l-6 6M4 20l6-6"} /></svg>{wide ? "줄이기" : "확대"}</button>{headActs(e, mx)}</div></div>
         {mx && fbOpen?.id === e.id && !db.feedback[e.id] && feedback(mx)}
         {isTry(e) && <div className="mid-tabs" role="tablist">{([["why", "오늘 이유"], ["rec", "기록"]] as const).map(([t, n]) => <button key={t} role="tab" aria-selected={midTab === t} className={midTab === t ? "on" : ""} onClick={() => { setMidTab(t); setRecFocus(null); }}>{n === "오늘 이유" ? "오늘 확인할 점" : n}</button>)}</div>}
         <div className="dscroll">
@@ -988,11 +987,11 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
           </div>
         </section>
 
-        <div className={`wb ${(triToday ? triList : listOpen) && !a3Today ? "" : "shut"} ${a3Today ? "a3" : ""} ${triToday ? "tri" : ""}`}>
+        <div className={`wb ${listOpen && !a3Today ? "" : "shut"} ${a3Today ? "a3" : ""} ${triToday ? "tri" : ""}`}>
           {/* 왼쪽: 오늘의 목록 8명 */}
-          {(triToday ? triList : listOpen) && !a3Today ? (
+          {listOpen && !a3Today ? (
           <div className="panel wb-list" id="todaylist">
-            <div className="wl-h"><h3>오늘의 목록 <small>{active.length}명</small></h3><button className="wl-fold" onClick={() => { setListOpen(false); setTriList(false); }} aria-label="오늘의 목록 접기" title="접기">‹</button>{highlights.at(-1) ? <span className="wl-live" role="status">{highlights.at(-1)!.elderId ? `${nameOf(highlights.at(-1)!.elderId!)}의 ` : ""}새 기록 반영 중</span> : <span className="muted">{db.builtAt} 기준</span>}</div>
+            <div className="wl-h"><h3>오늘의 목록 <small>{active.length}명</small></h3><button className="wl-fold" onClick={() => { setListOpen(false); }} aria-label="오늘의 목록 접기" title="접기">‹</button>{highlights.at(-1) ? <span className="wl-live" role="status">{highlights.at(-1)!.elderId ? `${nameOf(highlights.at(-1)!.elderId!)}의 ` : ""}새 기록 반영 중</span> : <span className="muted">{db.builtAt} 기준</span>}</div>
               <div className={`wl-rows ${more ? "more" : ""}`}>
                 {db.noContact.filter((n) => n.tries.length >= 2 && !n.done && svcOf(byId(n.elderId)) === "서비스중").map(ncRow)}
                 {active.length ? (more ? active : active.slice(0, TOP_N)).map((x, i) => <div key={x.elderId} className="li-wrap" style={{ ["--i" as string]: i + 1 }}>{liRow(x, i + 1)}</div>) : <div className="box muted">{db.today.length ? "모두 확인했어요" : `평소와 달라진 기록이 있는 분이 없어요 (${(db.builtAt.split(" ")[1] ?? "").replace(":", "시 ")}분 기준)`}</div>}
