@@ -7,10 +7,11 @@ import { useEffect, useState } from "react";
 import { DEMO_TODAY, EMERGENCY_TYPES, nameOf } from "@/lib/mock";
 import type { Elder, RegisterInput } from "@/lib/types";
 
-type Props = { elders: Elder[]; elderId: string | null; from: string | null; onClose: () => void; onSave: (input: RegisterInput) => void };
+type Props = { elders: Elder[]; elderId: string | null; from: string | null; onClose: () => void; onSave: (input: RegisterInput) => Promise<void> };
 
 export default function EmergencyRegister({ elders, elderId, from, onClose, onSave }: Props) {
   const [f, setF] = useState<RegisterInput>({ elderId: elderId ?? "", type: "", note: from ?? "", atDay: "", at: "", foundDay: "", found: "", place: "", finder: "" });
+  const [busy, setBusy] = useState(false); // 저장하는 동안 두 번 눌러 카드가 두 장 생기지 않게
   const set = <K extends keyof RegisterInput>(k: K, v: RegisterInput[K]) => setF((x) => ({ ...x, [k]: v }));
   const today = DEMO_TODAY.iso, yesterday = new Date(Date.parse(today) - 864e5).toISOString().slice(0, 10);
   const future = [f.atDay, f.foundDay].some((d) => d && d > today);
@@ -59,7 +60,7 @@ export default function EmergencyRegister({ elders, elderId, from, onClose, onSa
         </div>
         <div className="m-foot">
           <button className="btn" onClick={onClose}>취소</button>
-          <button className="btn pri" style={{ flex: 1 }} disabled={!ready} onClick={() => onSave(f)}>{ready ? "긴급 칸에 카드 만들기" : wrong ? "날짜를 다시 봐 주세요" : "종류와 어르신을 골라요"}</button>
+          <button className="btn pri" style={{ flex: 1 }} disabled={!ready || busy} onClick={async () => { setBusy(true); await onSave(f); setBusy(false); }}>{busy ? "저장하는 중…" : ready ? "긴급 칸에 카드 만들기" : wrong ? "날짜를 다시 봐 주세요" : "종류와 어르신을 골라요"}</button>
         </div>
       </div>
     </div>

@@ -16,6 +16,10 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 }
 const post = <T>(path: string, body: unknown) => call<T>(path, { method: "POST", body: JSON.stringify(body) });
 
+/** 저장은 됐는데 새 화면 내용을 못 읽은 것. 저장 실패와 달라서, 다시 누르면 두 번 저장될 수 있어요 */
+export class SavedButStale extends Error {}
+const reload = () => getDashboard().catch((): never => { throw new SavedButStale(); });
+
 /* ---------- 생활지원사 (에이전트 A) ---------- */
 
 /** 담당 어르신 목록 */
@@ -48,53 +52,53 @@ export async function getDashboard(): Promise<Dashboard> {
 export async function setEmergencyStatus(id: string, status: EmergencyStatus | null): Promise<Dashboard> {
   if (USE_MOCK) return mock.mockSetEmergency(id, status);
   await post(`/api/emergencies/${id}/status`, { status });
-  return getDashboard();
+  return reload();
 }
 
 /** 제13호 초안을 고친 내용 (제출은 사람이 직접 해요. 제출 API는 만들지 않아요) */
 export async function saveForm13(id: string, form: Form13, checked: boolean): Promise<Dashboard> {
   if (USE_MOCK) return mock.mockSaveForm13(id, form, checked);
   await post(`/api/emergencies/${id}/form13`, { form, checked });
-  return getDashboard();
+  return reload();
 }
 
 /** 오늘의 목록 피드백: 확인 / 수정 / 무시 (null = 되돌리기) */
 export async function sendFeedback(elderId: string, fb: Feedback | null): Promise<Dashboard> {
   if (USE_MOCK) return mock.mockFeedback(elderId, fb);
   await post("/api/feedback", { elderId, feedback: fb });
-  return getDashboard();
+  return reload();
 }
 
 /** 생활지원사에게 확인 요청 (같은 어르신·같은 주제는 하나만) */
 export async function sendCheckRequest(req: CheckRequest): Promise<Dashboard> {
   if (USE_MOCK) { await wait(300); return mock.mockCheckRequest(req); }
   await post("/api/check-requests", req);
-  return getDashboard();
+  return reload();
 }
 
 /** 학대 의심 카드 [신고함]: 누가·언제 남겨요 (다시 누르면 지움) */
 export async function reportEmergency(id: string): Promise<Dashboard> {
   if (USE_MOCK) return mock.mockReport(id);
   await post(`/api/emergencies/${id}/report`, {});
-  return getDashboard();
+  return reload();
 }
 /** 소식 칸 [재개]: 서비스중으로 (입원이면 "퇴원 후 상황" 한 줄) */
 export async function resumeService(elderId: string, after?: string): Promise<Dashboard> {
   if (USE_MOCK) return mock.mockResume(elderId, after);
   await post(`/api/elders/${elderId}/resume`, { after });
-  return getDashboard();
+  return reload();
 }
 /** 연락 안 됨 줄 처리 (null = 되돌리기) */
 export async function settleNoContact(elderId: string, action: "간접 확인됨" | "연락 두절" | null, who?: string): Promise<Dashboard> {
   if (USE_MOCK) return action ? mock.mockNoContact(elderId, action, who) : mock.mockNoContactUndo(elderId);
   await post(`/api/no-contact/${elderId}`, { action, who });
-  return getDashboard();
+  return reload();
 }
 /** [긴급 직접 등록] / 상세의 [긴급으로 올리기] */
 export async function registerEmergency(input: RegisterInput): Promise<Dashboard> {
   if (USE_MOCK) return mock.mockRegister(input);
   await post("/api/emergencies", input);
-  return getDashboard();
+  return reload();
 }
 /** 확인 요청에 답하기 (예시 모드에서만). fromCaregiver: 생활지원사 화면에서 답함 / 없으면 전담복지사 화면의 시연 버튼
  *  진짜 연결의 주소는 아직 없어요 (은혜·재훈과 정할 일) */
@@ -106,7 +110,7 @@ export async function answerRequest(elderId: string, topic: string, text: string
 export async function checkAlert(elderId: string, alert: string, kind: "확인" | "무시" | null): Promise<Dashboard> {
   if (USE_MOCK) { await wait(150); return mock.mockCheckAlert(elderId, alert, kind); }
   await post("/api/feedback", { elderId, feedback: kind ? { kind, date: mock.DEMO_TODAY.md, alert } : null, alert });
-  return getDashboard();
+  return reload();
 }
 /** [상담 준비]: 만나서 여쭤볼 질문 (저장하지 않아요). 진짜 연결 주소는 아직 없어요 (채은·재훈과 정할 일) → 실제 연결이면 실패로 보여요 */
 /** [상담 준비] 질문 2~3개. 진짜 연결: 재훈 GET /api/consult-prep?elderId= (채은 프롬프트 · 누를 때마다 새로, 저장 안 함)
@@ -123,7 +127,7 @@ export async function visitQuestions(e: Elder): Promise<VisitQuestion[]> {
 export async function saveLinks(elderId: string, links: LinkRec[], rejected: string[], note: string): Promise<Dashboard> {
   if (USE_MOCK) return mock.mockLinks(elderId, links, rejected, note);
   await post(`/api/elders/${elderId}/links`, { links, rejected, note });
-  return getDashboard();
+  return reload();
 }
 /** 시연용: 생활지원사가 긴급 메모를 저장한 장면 (예시 모드에서만) */
 export async function simulateUrgent(): Promise<Dashboard> {

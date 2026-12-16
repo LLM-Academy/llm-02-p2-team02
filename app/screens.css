@@ -11,6 +11,8 @@
 .cg-shell .body.tint { background: var(--bg); }
 .cg-shell .foot { position: sticky; bottom: 0; padding: 12px 16px calc(14px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); display: flex; gap: 8px; background: var(--surface); }
 .cg-shell .foot .btn { flex: 1; }
+.cg-shell .foot:has(> .foot-err) { flex-wrap: wrap; }
+.cg-shell .foot > .foot-err { flex: 1 0 100%; }
 .appbar { position: sticky; top: 57px; z-index: 5; background: var(--surface); }
 .cat { margin-bottom: 6px; }
 .why { margin-top: 6px; }
@@ -113,6 +115,9 @@ table.f .slot{padding:6px 8px;font-size:13px}
 .prog div.skip{color:var(--faint)}.prog div.skip::before{background:repeating-linear-gradient(90deg,var(--ok-500) 0 4px,transparent 4px 8px)}
 .srmsg{font-size:13px;color:var(--attn-600);background:var(--attn-50);border-radius:10px;padding:8px 10px}
 .srmsg:empty{display:none}
+/* 전담복지사 저장 실패 안내: 늘 보이게 화면 맨 위 가운데, 열린 창보다 위 */
+.save-fail{position:fixed;z-index:80;top:12px;left:50%;transform:translateX(-50%);width:max-content;max-width:min(680px,calc(100% - 24px));display:flex;align-items:center;gap:12px;font-size:15px;padding:12px 16px;border:1px solid var(--attn-600);box-shadow:0 12px 32px rgba(20,30,60,.2)}
+.save-fail .link{flex:none}
 details.demo{border:1px dashed var(--line-strong);border-radius:var(--r-md);padding:4px 12px}
 details.demo[open]{padding-bottom:12px}
 details.demo summary{font-size:13px;font-weight:700;color:var(--sub);cursor:pointer;min-height:36px;display:flex;align-items:center}

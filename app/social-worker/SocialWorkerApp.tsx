@@ -33,6 +33,7 @@ import CaseRecord from "./CaseRecord";
 import TryToday from "./TryToday";
 import ServiceLogDesk from "./ServiceLogDesk";
 import { emergencySteps } from "@/lib/emergencyMemo";
+import { countTypes, sortEmergencies } from "@/lib/emergencyOrder";
 import { WorseBars } from "./MealCharts";
 
 type Tab = "today" | "em" | "req" | "news" | "town" | "cases" | "weekly" | "logs";
@@ -50,6 +51,7 @@ const NC_WHO = ["보호자", "이웃", "경로당", "관리사무소", "기타"]
 const REJECT_WHY = ["어르신이 원하지 않으심", "이미 받고 계심", "기록과 맞지 않음", "기타"];
 // 비서 이름 (쉬운 말 + 원래 이름)
 const WHO: Record<AgentLog["who"], [string, string]> = { "01": ["비서 1 · 기록 정리", "Agent 01"], "02": ["비서 2 · 우선순위", "Agent 02"], "03": ["비서 3 · 연계", "Agent 03"], 사람: ["전담복지사", "사람"] };
+const REREAD_MS = 5 * 60_000; // 창으로 돌아왔을 때 다시 읽는 가장 짧은 간격
 const REVEAL_MS = 900; // 새 활동 줄이 하나씩 나타나는 간격
 function activityTarget(entry: AgentLog) {
   if (entry.em || /긴급 칸|제13호 초안/.test(entry.text)) return "em";
@@ -82,7 +84,7 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
   const [sel, setSel] = useState<string | null>(null);
   const [fbOpen, setFbOpen] = useState<{ id: string; kind: FeedbackKind; why: string; note: string } | null>(null);
   const [reqOpen, setReqOpen] = useState<string | null>(null);
-  const [reqNote, setReqNote] = useState("");
+  const [reqNotes, setReqNotes] = useState<Record<string, string>>({}); // 더 묻고 싶은 것: 어르신마다 따로 (앞 어르신에게 쓰던 글이 다음 분에게 남지 않게)
   const [reqError, setReqError] = useState("");
   const [acts, setActs] = useState<Record<string, boolean>>({});
   // [상담 준비] 질문 (저장하지 않아요 · 채은 12/14)
@@ -124,6 +126,8 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
   const [made, setMade] = useState<Record<string, "wait" | "done">>({}); // 9위 아래: 누를 때 추천 만들기
   const [adopt, setAdopt] = useState<{ id: string; kind: LinkKind; org: string } | null>(null);
   const [reject, setReject] = useState<{ id: string; kind: LinkKind; why: string; etc: string } | null>(null);
+  const [saveFail, setSaveFail] = useState<"" | "fail" | "stale">(""); // 저장 실패 안내 (화면 위에 늘 보여요)
+  const readAt = useRef(0); // 마지막으로 대시보드를 읽은 때
   const seenRef = useRef<Set<string> | null>(null);
   const timers = useRef<number[]>([]);
   const later = (fn: () => void, ms: number) => { timers.current.push(window.setTimeout(fn, ms)); };
@@ -151,7 +155,19 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
     if (pop) later(() => { setAlertEm(pop.em!); setAlarm(true); later(() => setAlarm(false), 3200); }, fresh.length * REVEAL_MS);
   }, [db]);
 
-  const load = () => api.getDashboard().then((d) => { if (!api.USE_MOCK) applyLive(d.elders); setDb(d); setLoadError(false); setSel((s) => s ?? d.today[0]?.elderId ?? d.elders[0]?.id ?? null); }).catch(() => setLoadError(true));
+  const load = () => api.getDashboard().then((d) => { if (!api.USE_MOCK) applyLive(d.elders); setDb(d); setLoadError(false); setSel((s) => s ?? d.today[0]?.elderId ?? d.elders[0]?.id ?? null); }).catch(() => { readAt.current = 0; setLoadError(true); });
+  /** 저장 한 번. 성공하면 새 화면 내용을 넣고 true, 실패하면 안내를 띄우고 false (쓰던 글과 열린 칸은 부른 쪽이 그대로 둬요) */
+  const run = async (job: () => Promise<Dashboard>, notice = true): Promise<boolean> => {
+    setSaveFail("");
+    try { setDb(await job()); return true; }
+    catch (err) {
+      if (err instanceof api.SavedButStale) { setSaveFail("stale"); return true; }
+      if (notice) setSaveFail("fail");
+      return false;
+    }
+  };
+  // 읽거나 저장해서 새 내용이 들어올 때마다 시각을 적어 둬요
+  useEffect(() => { if (db) readAt.current = Date.now(); }, [db]);
   // 16:9 한 화면: 1600×900에 맞춰 짠 화면을 창 크기에 맞게 통째로 키우거나 줄여요
   useEffect(() => {
     const fit = () => document.documentElement.style.setProperty("--fit", String(Math.min(1.6, Math.max(0.6, Math.min(innerWidth / 1600, innerHeight / 900)))));
@@ -165,11 +181,13 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
     return () => window.removeEventListener("keydown", onKey);
   }, []);
   useEffect(() => {
-    load();
+    readAt.current = Date.now(); load();
     // 같은 브라우저의 생활지원사 화면에서 저장하면 바로 다시 읽어요 (시연용)
     const onStorage = (ev: StorageEvent) => { if (ev.key === STORAGE_KEY) load(); };
-    window.addEventListener("storage", onStorage); window.addEventListener("focus", load);
-    return () => { window.removeEventListener("storage", onStorage); window.removeEventListener("focus", load); };
+    // 창으로 돌아올 때: 마지막으로 읽은 뒤 5분이 지났을 때만 다시 읽어요 (DB 읽기 한도 · 12/16). 저장·처리한 뒤에는 바로 새로 읽어요
+    const onFocus = () => { if (Date.now() - readAt.current < REREAD_MS) return; readAt.current = Date.now(); load(); };
+    window.addEventListener("storage", onStorage); window.addEventListener("focus", onFocus);
+    return () => { window.removeEventListener("storage", onStorage); window.removeEventListener("focus", onFocus); };
   }, []);
 
   const resetDemo = async () => {
@@ -177,7 +195,7 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
     timers.current = [];
     seenRef.current = null;
     setNotices([]); setHighlights([]); setNewLinks([]); setAlarm(false);
-    setAlertEm(null); const fresh = await api.resetDemo(); setDb(fresh); setSel(fresh.today[0]?.elderId ?? null); setFbOpen(null); setActs({}); setDtab("none"); setMade({}); setLtc({}); setMore(false); setAdopt(null); setReject(null); setNcOpen(null); setResumeOpen(null); setRec(null); setBackRec(null); setTab("today");
+    setAlertEm(null); const fresh = await api.resetDemo(); setDb(fresh); setSel(fresh.today[0]?.elderId ?? null); setFbOpen(null); setActs({}); setDtab("none"); setMade({}); setLtc({}); setMore(false); setAdopt(null); setReject(null); setNcOpen(null); setResumeOpen(null); setRec(null); setBackRec(null); setTab("today"); setReqNotes({}); setSaveFail("");
   };
   // 시연 장면: 생활지원사가 긴급 메모를 저장한 것처럼
   const DEMO = api.USE_MOCK; // 실제 DB 연결이면 시연용 버튼을 숨겨요 (누르면 예시 데이터로 바뀌어서 · 재훈 12/14 요청)
@@ -189,7 +207,7 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
   const cases = live(CASES), plan = live(CASE_PLAN);
   // [확인함] 누른 알림: 기한 전이면 흐리게 남기고 메인 일정 한 줄 숫자에서 빼요. 기한이 지나면 다시 진하게 "기한 지남"
   const checkedOf = (c: { kind: string; elderId: string }) => db?.alertChecks?.[`${c.kind}|${c.elderId}`];
-  const simulate = async () => { setTab("today"); setRec(null); setDb(await api.simulateUrgent()); };
+  const simulate = async () => { setTab("today"); setRec(null); await run(() => api.simulateUrgent()); };
 
   // 메뉴 옆 숫자: 처리할 긴급 / 답 기다리는 확인 요청 / 할 일 있는 소식 / 이번 주 + 기한 지난 일정 (0이면 안 보여요)
   const sunday = sundayOf(DEMO_TODAY.md), monday = addDays(sunday, -6);
@@ -292,7 +310,7 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
 
   const byId = (id: string) => db.elders.find((x) => x.id === id)!;
   const choose = (id: string) => { setSel(id); setReqOpen(null); setReqError(""); setDtab("none"); setTab("today"); setBack(tab === "today" ? null : tab); setBackRec(rec?.tab === tab ? rec : null); setRec(null); setFbOpen(null); setMenuOf(null); setMidTab("why"); setSideTab(id === TRY_ID ? "ask" : "link"); if (id === TRY_ID) setLinkOf(null); setLinkOf((l) => (l === id ? l : null)); if (innerWidth < 1101) scrollTo("activity-detail"); };
-  const openRec = (id: string, kind: string | null = null) => { setCaseDraft(null); setRec({ id, kind, tab }); };
+  const openRec = (id: string, kind: string | null = null) => { setCaseDraft(null); setReqError(""); setRec({ id, kind, tab }); };
   function openActivity(entry: AgentLog) {
     const id = entry.elderId;
     const target = activityTarget(entry);
@@ -317,10 +335,13 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
     return entry ? ` activity-highlight w${entry.who}` : "";
   }
   const emSet = async (em: Emergency, status: EmergencyStatus | null) => {
+    if (status === em.status) { setEditEm(null); return; }
+    if (!await run(async () => {
+      const d = await api.setEmergencyStatus(em.id, status);
+      if (d.emergencies.find((z) => z.id === em.id)?.form13 && status && status !== "오분류") setModal(em.id);
+      return d;
+    })) return;
     setEditEm(null);
-    if (status === em.status) return;
-    const d = await api.setEmergencyStatus(em.id, status); setDb(d);
-    if (d.emergencies.find((z) => z.id === em.id)?.form13 && status && status !== "오분류") setModal(em.id);
   };
 
   /* ---------- A. 긴급 칸 ---------- */
@@ -335,7 +356,7 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
   const emCard = (x: Emergency) => {
     const e = byId(x.elderId), day = x.at.split(" ")[0];
     return (
-      <article key={x.id} className="emx" aria-label={`긴급 ${x.type} ${nameOf(x.elderId)}`}>
+      <article key={x.id} id={`activity-em-${x.elderId}`} className="emx" aria-label={`긴급 ${x.type} ${nameOf(x.elderId)}`}>
         <div className="emx-who">
           <div className="emx-identity">
             <Image src={avatarOf(x.elderId)} alt="" width={84} height={84} unoptimized />
@@ -395,7 +416,7 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
           <span title={ag ? `${ag.name} ${ag.tel} · ${ag.addr}` : undefined}><b className="g-call">신고 1577-1389 · 위급하면 112·119</b>{ag && <> · 관할 {ag.name} {ag.tel} · {ag.addr}</>}</span>
           <span className="g-row">
             {x.reportedAt ? <span className="badge ok">신고함 · {x.reportedBy} · {x.reportedAt}</span> : <span className="badge gray">신고 기록 없음</span>}
-            <button className="link" onClick={async () => setDb(await api.reportEmergency(x.id))}>{x.reportedAt ? "신고 기록 지우기" : "신고함"}</button>
+            <button className="link" onClick={() => run(() => api.reportEmergency(x.id))}>{x.reportedAt ? "신고 기록 지우기" : "신고함"}</button>
           </span>
         </div>
       );
@@ -442,23 +463,23 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
     const f = db.feedback[x.elderId];
     if (f && x.elderId === TRY_ID && f.kind === "확인") return (
       <div className="rv-done"><span className="badge ok">✓ 검토 완료 {f.date}</span><span className="rv-when">{f.until ? <><b>{f.until}</b>에 다시 올라와요</> : <>다음 기록이 들어오면 다시 올라와요</>} · 더 나빠지면 바로</span>
-        <button className="link" onClick={async () => setDb(await api.sendFeedback(x.elderId, null))}>되돌리기</button>
+        <button className="link" onClick={() => run(() => api.sendFeedback(x.elderId, null))}>되돌리기</button>
         {DEMO && <span className="rv-demo"><small>시연 · 새 메모가 들어온 것처럼:</small><button className="chip sm" onClick={() => setDb(mockTryMemo(x.elderId, "same"))}>같은 내용</button><button className="chip sm" onClick={() => setDb(mockTryMemo(x.elderId, "worse"))}>더 나빠짐</button></span>}</div>
     );
     if (f) return (
       <div className="dfb"><span className={`badge ${f.kind === "확인" ? "ok" : f.kind === "무시" ? "gray" : "brand"}`}>{f.date} {f.at ?? ""} {FB_LABEL[f.kind]}{f.until ? ` (~${f.until})` : ""}{f.rank ? ` · 그때 ${f.rank}위` : ""}{f.why ? ` · ${f.why}` : ""}{f.note ? ` · ${f.note}` : ""}</span>
-        <button className="link" onClick={async () => setDb(await api.sendFeedback(x.elderId, null))}>되돌리기</button></div>
+        <button className="link" onClick={() => run(() => api.sendFeedback(x.elderId, null))}>되돌리기</button></div>
     );
     if (fbOpen?.id === x.elderId) return (
       <div className="fbbox"><div className="lab">{FB_LABEL[fbOpen.kind]} 이유 · 고르고, 필요하면 짧게 적어요</div>
         <div className="chips">{FEEDBACK_WHY.map((w) => <button key={w} className={`chip sm ${fbOpen.why === w ? "on" : ""}`} onClick={() => setFbOpen({ ...fbOpen, why: fbOpen.why === w ? "" : w })}>{w}</button>)}</div>
         <input maxLength={60} placeholder="짧게 더 적기 (선택)" value={fbOpen.note} onChange={(ev) => setFbOpen({ ...fbOpen, note: ev.target.value })} aria-label="피드백 메모" />
         <div className="fbacts"><button className="ghost" onClick={() => setFbOpen(null)}>취소</button>
-          <button className="btn sm pri" onClick={async () => { setDb(await api.sendFeedback(fbOpen.id, { kind: fbOpen.kind, date: DEMO_TODAY.md, why: fbOpen.why, note: fbOpen.note.trim() })); setFbOpen(null); }}>{FB_LABEL[fbOpen.kind]} 저장</button></div></div>
+          <button className="btn sm pri" onClick={async () => { if (await run(() => api.sendFeedback(fbOpen.id, { kind: fbOpen.kind, date: DEMO_TODAY.md, why: fbOpen.why, note: fbOpen.note.trim() }))) setFbOpen(null); }}>{FB_LABEL[fbOpen.kind]} 저장</button></div></div>
     );
     return (
       <div className="dfb">
-        <button className="ok" onClick={async () => setDb(await api.sendFeedback(x.elderId, { kind: "확인", date: DEMO_TODAY.md }))} title="목록에서 빠져요. 새 신호 기록이 들어오면 다시 들어와요">확인함</button>
+        <button className="ok" onClick={() => run(() => api.sendFeedback(x.elderId, { kind: "확인", date: DEMO_TODAY.md }))} title="목록에서 빠져요. 새 신호 기록이 들어오면 다시 들어와요">확인함</button>
         <button onClick={() => setFbOpen({ id: x.elderId, kind: "수정", why: "", note: "" })} title="기록만 남아요. 순서는 다음 계산 때 점수대로 돌아가요">순서 바꿈</button>
         <button onClick={() => setFbOpen({ id: x.elderId, kind: "무시", why: "", note: "" })} title={`이번 주 일요일(${sundayOf(DEMO_TODAY.md)})까지 목록에서 빠져요. 긴급은 그대로 맨 위에 떠요`}>이번 주 제외</button>
       </div>
@@ -481,11 +502,11 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
           {n.last && <span className="ev nc-last">지난번: {n.last}</span>}</span></button>
       {ncOpen === n.elderId ? (
         <div className="fbbox"><div className="lab">누구에게 확인했나요?</div>
-          <div className="chips">{NC_WHO.map((w) => <button key={w} className="chip sm" onClick={async () => { setDb(await api.settleNoContact(n.elderId, "간접 확인됨", w)); setNcOpen(null); }}>{w}</button>)}</div>
+          <div className="chips">{NC_WHO.map((w) => <button key={w} className="chip sm" onClick={async () => { if (await run(() => api.settleNoContact(n.elderId, "간접 확인됨", w))) setNcOpen(null); }}>{w}</button>)}</div>
           <div className="fbacts"><button className="ghost" onClick={() => setNcOpen(null)}>취소</button></div></div>
       ) : (
         <div className="fb"><button onClick={() => setNcOpen(n.elderId)}>간접 확인됨</button>
-          <button className="nc-up" onClick={async () => setDb(await api.settleNoContact(n.elderId, "연락 두절"))}>그래도 안 됨 → 긴급 &ldquo;연락 두절&rdquo;</button></div>
+          <button className="nc-up" onClick={() => run(() => api.settleNoContact(n.elderId, "연락 두절"))}>그래도 안 됨 → 긴급 &ldquo;연락 두절&rdquo;</button></div>
       )}
     </div>
   );
@@ -506,7 +527,7 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
   // 채은 12/15 "류정식 어르신 한 명에게만 먼저": 할 일 셋을 오른쪽 칸 탭으로 · [다 봤어요] · 기록 화면 두 칸
   const isTry = (e: Elder) => e.id === TRY_ID;
   const addMd = (m: string, n: number) => { const [a, b] = m.split("/").map(Number), d = new Date(Date.UTC(2026, a - 1, b + n)); return `${d.getUTCMonth() + 1}/${d.getUTCDate()}`; };
-  const review = async (id: string, until?: string) => { setRevisit(null); setDb(await api.sendFeedback(id, { kind: "확인", date: DEMO_TODAY.md, ...(until ? { until, note: `${until}에 다시` } : { note: "다음 기록 들어오면 다시" }) })); };
+  const review = async (id: string, until?: string) => { if (await run(() => api.sendFeedback(id, { kind: "확인", date: DEMO_TODAY.md, ...(until ? { until, note: `${until}에 다시` } : { note: "다음 기록 들어오면 다시" }) }))) setRevisit(null); };
   const loadPrep = async (e: Elder) => {
     setPrep({ id: e.id, st: "load", qs: [] });
     try { const qs = await api.visitQuestions(e); setPrep({ id: e.id, st: "ok", qs }); } catch { setPrep({ id: e.id, st: "fail", qs: [] }); }
@@ -517,7 +538,7 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
     const f = x && db.feedback[x.elderId], inList = Boolean(x && svcOf(e) === "서비스중"), open = menuOf === e.id;
     return (
       <span className="hacts">
-        {inList && x && (f ? feedback(x) : <button className="hok" onClick={async () => { if (isTry(e)) { setRevisit(revisit === e.id ? null : e.id); return; } setDb(await api.sendFeedback(x.elderId, { kind: "확인", date: DEMO_TODAY.md })); }} title="목록에서 빠져요. 새 신호 기록이 들어오면 다시 들어와요">{isTry(e) ? "검토 완료" : "확인함"}</button>)}
+        {inList && x && (f ? feedback(x) : <button className="hok" onClick={async () => { if (isTry(e)) { setRevisit(revisit === e.id ? null : e.id); return; } await run(() => api.sendFeedback(x.elderId, { kind: "확인", date: DEMO_TODAY.md })); }} title="목록에서 빠져요. 새 신호 기록이 들어오면 다시 들어와요">{isTry(e) ? "검토 완료" : "확인함"}</button>)}
         {isTry(e) && revisit === e.id && !f && <div className="rv" role="dialog" aria-label="다시 볼 날"><b>언제 다시 볼까요?</b><small>같은 내용이면 그날까지 안 올라와요 · 더 나빠지면 바로 올라와요</small>
           <div><button onClick={() => review(e.id, addMd(DEMO_TODAY.md, 7))}>1주 뒤 <small>{addMd(DEMO_TODAY.md, 7)}</small></button><button onClick={() => review(e.id, addMd(DEMO_TODAY.md, 14))}>2주 뒤 <small>{addMd(DEMO_TODAY.md, 14)}</small></button><button onClick={() => review(e.id)}>다음 기록 들어오면</button></div>
           <button className="link" onClick={() => setRevisit(null)}>취소</button></div>}
@@ -536,7 +557,7 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
   };
   // 확인 요청·상담 준비 내용: 오늘 상세 아래(지금 방식)와 오른쪽 칸(류정식 시험) 둘 다 이걸 써요
   const workBody = (e: Elder, dtab: "ask" | "next") => {
-    const hasRecords = e.records.length > 0;
+    const hasRecords = e.records.length > 0, reqNote = reqNotes[e.id] ?? "", setReqNote = (t: string) => setReqNotes((m) => ({ ...m, [e.id]: t }));
     const mx = db.today.find((m) => m.elderId === e.id), em = db.emergencies.find((z) => z.elderId === e.id && z.status !== "오분류");
     // D-3 확인 요청: 주제는 A 항목 12개. 같은 주제에 답을 받았으면(모르겠어요 빼고) 버튼 대신 지난 답, 답이 안 왔으면 "답 기다리는 중"
     const topic = reqTopic;
@@ -552,7 +573,7 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
           : <div className="cause" style={{ background: "var(--bg)" }}><IconWhy /><div><b>원인: {e.cause === "모르겠어요" ? "생활지원사도 “모르겠어요”라고 답했어요" : causesOf(e).length ? `${causesOf(e).map((c) => c.text).join(" · ")} (메모에서 찾음 · 임시)` : "아직 기록이 없어요"}</b><span className="muted">그래서 확인 요청을 보낼 수 있어요</span></div></div>}
         {opens.map((r) => (
           <div key={r.topic} className="req"><b>확인 요청 · {r.topic} · {r.date} · 답 기다리는 중</b>{r.note && <span className="muted">덧붙인 말: &ldquo;{r.note}&rdquo;</span>}
-            {DEMO && <span className="demo-ans"><small>시연용 · 생활지원사 답이 온 것처럼:</small>{DEMO_ANSWERS.map((a) => <button key={a} className="chip sm" onClick={async () => setDb(await api.answerRequest(e.id, r.topic, a))}>{a}</button>)}</span>}</div>
+            {DEMO && <span className="demo-ans"><small>시연용 · 생활지원사 답이 온 것처럼:</small>{DEMO_ANSWERS.map((a) => <button key={a} className="chip sm" onClick={() => run(() => api.answerRequest(e.id, r.topic, a))}>{a}</button>)}</span>}</div>
         ))}
         {/* 확인 요청에 온 답: 생활지원사가 고르거나 말한 글 그대로 (12/14 은혜) · 어디에 저장할지는 은혜·채은이 정하는 중 */}
         {Object.entries(db.answers ?? {}).filter(([k]) => k.startsWith(`${e.id}|`)).map(([k, a]) => (
@@ -563,11 +584,12 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
           <div className="req"><div className="lab">주제: {topic} · 자동으로 붙는 내용 (이미 아는 것)</div>
             <ul className="known"><li>{nameOf(e.id)} ({e.id}) · {e.group}돌봄군 · {guOf(e)} {e.dong}</li>{mx && <li>{mx.reason}</li>}{last && <li>{last.date} 기록: &ldquo;{last.text}&rdquo;</li>}<li>원인: {causeKnown ? e.cause : e.cause === "모르겠어요" ? "생활지원사도 모름" : causesOf(e).length ? `${causesOf(e).map((c) => c.text).join(" · ")} (메모에서 찾음 · 임시)` : "기록 없음"}</li></ul>
             <input maxLength={80} value={reqNote} onChange={(ev) => setReqNote(ev.target.value)} placeholder="더 묻고 싶은 것 (선택) 예: 치아 상태도 봐 주세요" aria-label="더 묻고 싶은 것" />
-            {reqError && <div className="srmsg">{reqError}</div>}
+            {reqError && <div className="srmsg" role="alert">{reqError}</div>}
             <div className="fbacts"><button className="ghost" onClick={() => setReqOpen(null)}>취소</button>
               <button className="btn sm pri" onClick={async () => {
-                try { setDb(await api.sendCheckRequest({ elderId: e.id, topic, note: reqNote.trim(), date: DEMO_TODAY.md })); setReqOpen(null); setReqNote(""); }
-                catch { setReqError("요청을 보내지 못했어요. 쓴 내용은 남아 있어요."); }
+                setReqError("");
+                if (await run(() => api.sendCheckRequest({ elderId: e.id, topic, note: reqNote.trim(), date: DEMO_TODAY.md }), false)) { setReqOpen(null); setReqNote(""); }
+                else setReqError("요청을 보내지 못했어요. 쓴 내용은 남아 있어요. 다시 눌러 주세요.");
               }}>생활지원사 {e.worker}에게 보내기</button></div>
           </div>
         ) : <button className="btn sm pri" style={{ alignSelf: "flex-start", padding: "0 16px" }} disabled={Boolean(stOf(topic))} onClick={() => { setReqError(""); setReqOpen(e.id); }}>생활지원사에게 확인 요청 · {topic}</button>}
@@ -582,7 +604,7 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
             <b>{causeKnown ? e.cause : e.cause === "모르겠어요" ? "생활지원사도 “모르겠어요”라고 답했어요" : cs.length ? cs.map((c) => c.text).join(" · ") : "아직 몰라요"}{!causeKnown && cs[0]?.date && <span> ({cs[0].date})</span>}</b></div>
           {opens.map((r) => (
             <div key={r.topic} className="req"><b>확인 요청 · {r.topic} · {r.date} · 답 기다리는 중</b>{r.note && <span className="muted">덧붙인 말: &ldquo;{r.note}&rdquo;</span>}
-              {DEMO && <span className="demo-ans"><small>시연용 · 생활지원사 답이 온 것처럼:</small>{DEMO_ANSWERS.map((a) => <button key={a} className="chip sm" onClick={async () => setDb(await api.answerRequest(e.id, r.topic, a))}>{a}</button>)}</span>}</div>
+              {DEMO && <span className="demo-ans"><small>시연용 · 생활지원사 답이 온 것처럼:</small>{DEMO_ANSWERS.map((a) => <button key={a} className="chip sm" onClick={() => run(() => api.answerRequest(e.id, r.topic, a))}>{a}</button>)}</span>}</div>
           ))}
           {Object.entries(db.answers ?? {}).filter(([k]) => k.startsWith(`${e.id}|`)).map(([k, a]) => (
             <div key={k} className="req ans"><b>확인 요청 답 · {k.split("|")[1]} · {a.date}{a.at && ` ${a.at}`}</b><span>&ldquo;{a.text}&rdquo;</span></div>
@@ -593,10 +615,11 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
           <input className="tq-in" maxLength={80} value={reqNote} onChange={(ev) => setReqNote(ev.target.value)} placeholder="예: 치아 상태도 봐 주세요" aria-label="더 묻고 싶은 것" />
           <details className="tq-known"><summary>같이 보내는 내용 보기</summary>
             <ul className="known"><li>{nameOf(e.id)} ({e.id}) · {e.group}돌봄군 · {guOf(e)} {e.dong}</li>{mx && <li>{mx.reason}</li>}{last && <li>{last.date} 기록: &ldquo;{last.text}&rdquo;</li>}<li>원인: {causeKnown ? e.cause : cs.length ? `${cs.map((c) => c.text).join(" · ")} (메모에서 찾음 · 임시)` : "기록 없음"}</li></ul></details>
-          {reqError && <div className="srmsg">{reqError}</div>}
+          {reqError && <div className="srmsg" role="alert">{reqError}</div>}
           <button className="btn pri tq-send" disabled={Boolean(stOf(topic))} onClick={async () => {
-            try { setReqError(""); setDb(await api.sendCheckRequest({ elderId: e.id, topic, note: reqNote.trim(), date: DEMO_TODAY.md })); setReqNote(""); }
-            catch { setReqError("요청을 보내지 못했어요. 쓴 내용은 남아 있어요."); }
+            setReqError("");
+            if (await run(() => api.sendCheckRequest({ elderId: e.id, topic, note: reqNote.trim(), date: DEMO_TODAY.md }), false)) setReqNote("");
+            else setReqError("요청을 보내지 못했어요. 쓴 내용은 남아 있어요. 다시 눌러 주세요.");
           }}>생활지원사 {e.worker}에게 보내기 · {topic}</button>
           <p className="tq-note">생활지원사 화면의 이 어르신 칸에 &ldquo;확인 요청&rdquo;으로 떠요{DEMO && " · 지금은 예시 모드에서만"}</p>
         </div>
@@ -650,7 +673,7 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
     return (
       <div id="activity-detail" className={`panel det ${highlightFor(e.id, "record")}`}>
         {backRec ? <button className="det-back" onClick={() => { setTab(backRec.tab); setRec(backRec); setBackRec(null); setBack(null); }}>← {nameOf(backRec.id)} 기록으로 돌아가기</button> : back && <button className="det-back" onClick={() => { setTab(back); setBack(null); }}>← {NAV.find(([k]) => k === back)?.[1] ?? "앞 화면"} 화면으로 돌아가기</button>}
-        <div className="dhead">{isTry(e) && (!listOpen || linkOf === e.id) && <button className="to-list" onClick={() => { setListOpen(true); setLinkOf(null); }}>‹ 목록 {inList.length}</button>}<Image className="av av-img" src={avatarOf(e.id)} alt="" width={48} height={48} unoptimized /><div>{isTry(e) && listOpen ? <button className="dname" title="꽉 찬 화면으로 보기" onClick={() => { setListOpen(false); setLinkOf(null); }}>{nameOf(e.id)}</button> : <b>{nameOf(e.id)}</b>}<span className="muted" title={`${e.id} · ${guOf(e)} · 담당 생활지원사 ${e.worker}`}>{e.age ? `${e.age}세 ${e.sex ?? ""} · ` : ""}{e.dong}{e.group === "중점" ? " · 중점돌봄군" : ""} · 생활지원사 {e.worker}</span>{isTry(e) && (e.links ?? []).filter((l) => l.state === "진행").map((l) => <button key={l.kind} className="lk-now" onClick={() => openSide(e, "link")} title="연계 추천 탭에서 보기">✓ 연계 중 <b>{l.org ?? l.kind}</b> · {l.date} 선택</button>)}</div>
+        <div className="dhead">{isTry(e) && (!listOpen || linkOf === e.id) && <button className="to-list" onClick={() => { setListOpen(true); setLinkOf(null); }}>‹ 목록 {inList.length}</button>}<Image className="av av-img" src={avatarOf(e.id)} alt="" width={48} height={48} unoptimized /><div>{isTry(e) && listOpen ? <button className="dname" title="꽉 찬 화면으로 보기" onClick={() => { setListOpen(false); setLinkOf(null); }}>{nameOf(e.id)}</button> : <b>{nameOf(e.id)}</b>}<span className="muted" title={`${e.id} · ${guOf(e)} · 담당 생활지원사 ${e.worker}`}>{e.age ? `${e.age}세 ${e.sex ?? ""} · ` : ""}{e.dong}{e.group === "중점" ? " · 중점돌봄군" : ""} · 생활지원사 {e.worker}</span>{(e.links ?? []).filter((l) => l.state === "진행").map((l) => <button key={l.kind} className="lk-now" onClick={() => openSide(e, "link")} title="연계 추천 탭에서 보기">✓ 연계 중 <b>{l.org ?? l.kind}</b> · {l.date} 선택</button>)}</div>
           <div style={{ marginLeft: "auto", display: "flex", gap: 6, flexWrap: "wrap" }}>{svcOf(e) !== "서비스중" && <span className="badge brand">{svcOf(e)}{e.svcNote ? ` · ${e.svcNote}` : ""}</span>}{em && <span className="badge attn">긴급 처리 중</span>}<button className="zoom-btn" aria-pressed={wide} onClick={() => { setListOpen(wide); setLinkOf(null); }} title={wide ? "오늘의 목록과 같이 봐요" : "목록을 접고 이 어르신을 넓게 봐요"}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={wide ? "M10 4v6H4M14 20v-6h6M10 10L4 4M14 14l6 6" : "M14 4h6v6M10 20H4v-6M20 4l-6 6M4 20l6-6"} /></svg>{wide ? "줄이기" : "확대"}</button>{headActs(e, mx)}</div></div>
         {mx && fbOpen?.id === e.id && !db.feedback[e.id] && feedback(mx)}
         {isTry(e) && <div className="mid-tabs" role="tablist">{([["why", "오늘 이유"], ["rec", "기록"]] as const).map(([t, n]) => <button key={t} role="tab" aria-selected={midTab === t} className={midTab === t ? "on" : ""} onClick={() => { setMidTab(t); setRecFocus(null); }}>{n === "오늘 이유" ? "오늘 확인할 점" : n}</button>)}</div>}
@@ -737,7 +760,7 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
     const other = k === "장기요양";
     const recs = memos(e).slice(-6), q = recs[recs.length - 1];
     const ad = adopt?.id === e.id && adopt.kind === k ? adopt : null, rj = reject?.id === e.id && reject.kind === k ? reject : null;
-    const save = async (links: LinkRec[], rejected: string[], note: string) => { setDb(await api.saveLinks(e.id, links, rejected, note)); setAdopt(null); setReject(null); };
+    const save = async (links: LinkRec[], rejected: string[], note: string) => { if (await run(() => api.saveLinks(e.id, links, rejected, note))) { setAdopt(null); setReject(null); } };
     // 류정식 시험 (채은 12/15 받은 그림): 기관 한 곳 · 큰 [이 후보 선택] · [이 후보 제외] · 근거/연락처/다른 후보는 줄로 접기
     if (isTry(e)) {
       const top = insts[0] ?? wide[0], rest = all.filter((o) => o !== top), alcohol = k === "특화" && /술 냄새|술병|막걸리|빈 병|술을|약을 너무|과다/.test(`${cause} ${memos(e).filter((r) => daysSince(r.date) <= 28).map((r) => r.text).join(" ")}`);
@@ -865,21 +888,25 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
         {special && <details className="lk-line"><summary>특화지원 받는 중 — 정신건강복지센터 연계가 필요한지 특화지원 담당과 함께 살펴보세요 ▸ 더 보기</summary>{(INST[guOf(e)]?.특화 ?? []).map((o) => <p key={o.name}>{o.name} · {o.tel}</p>)}</details>}
       </>
     );
-    if (isTry(e)) {
+    // 고른 기관·제외한 것과 [되돌리기]: 모든 어르신에게 보여요 (12/16)
+    const doneBox = (off: string) => {
       const done = [...(e.links ?? []).map((l) => ({ k: l.kind, t: l.state === "이미" ? "이미 받고 계심" : `채택함 ${l.date}${l.org ? ` · ${l.org}` : ""}` })), ...(e.rejected ?? []).map((k) => ({ k, t: "거절함" }))];
-      const undo = async (k: string) => setDb(await api.saveLinks(e.id, (e.links ?? []).filter((l) => l.kind !== k), (e.rejected ?? []).filter((x) => x !== k), `연계 되돌림 · ${k}`));
+      const undo = (k: string) => run(() => api.saveLinks(e.id, (e.links ?? []).filter((l) => l.kind !== k), (e.rejected ?? []).filter((x) => x !== k), `연계 되돌림 · ${k}`));
+      return done.length > 0 && <div className="lk-done">{(e.links ?? []).filter((l) => l.state === "진행").map((l) => (
+            <div key={l.kind} className="lk-picked"><small>✓ 선택한 연계</small><b>{l.org ?? l.kind}</b><span>{l.kind} · {l.date} 선택 · 어르신 동의 후 의뢰해요</span><button className="link" onClick={() => undo(l.kind)}>되돌리기</button></div>))}
+            {done.filter((d) => !(e.links ?? []).some((l) => l.kind === d.k && l.state === "진행")).map((d) => <p key={d.k}><b>{d.t.startsWith("거절") ? "✕" : "✓"}</b>{d.k} · {d.t.replace("거절함", off)}<button className="link" onClick={() => undo(d.k)}>되돌리기</button></p>)}</div>;
+    };
+    if (isTry(e)) {
       const toAsk = () => { setSideTab("ask"); setReqTopic(mx?.item ?? "식사량"); setReqError(""); };
       return (
         <div className="frec lite">
           {st === "done" && causeKnown && !linking.length ? <>
             <div className="lk2-why"><span><b>추천 근거:</b> {causes.map((c) => c.text).join(" · ")}{causes[0]?.date && ` · ${causes[0].date}`} <small>{answered ? "생활지원사 답" : "AI가 메모에서 찾음 · 임시"}</small></span>{!answered && <button className="link" onClick={toAsk}>확인 요청 ›</button>}</div>
             {cards.length > 0 && <h4 className="lk2-t">우선 검토할 후보 {cards.length}곳</h4>}
-            {cards.length > 0 ? <div className="lk-cards">{cards.map((k) => linkCard(e, k, whyOf(k)))}</div> : !done.length && <p className="muted lk-none">지금 추천할 연계가 없어요</p>}
+            {cards.length > 0 ? <div className="lk-cards">{cards.map((k) => linkCard(e, k, whyOf(k)))}</div> : !e.links?.length && !e.rejected?.length && <p className="muted lk-none">지금 추천할 연계가 없어요</p>}
             {plans.map((x) => x.action ? <p key={x.c.text} className="lk-act1"><b>할 일</b> {x.action}</p> : null)}
           </> : body}
-          {done.length > 0 && <div className="lk-done">{(e.links ?? []).filter((l) => l.state === "진행").map((l) => (
-            <div key={l.kind} className="lk-picked"><small>✓ 선택한 연계</small><b>{l.org ?? l.kind}</b><span>{l.kind} · {l.date} 선택 · 어르신 동의 후 의뢰해요</span><button className="link" onClick={() => undo(l.kind)}>되돌리기</button></div>))}
-            {done.filter((d) => !(e.links ?? []).some((l) => l.kind === d.k && l.state === "진행")).map((d) => <p key={d.k}><b>{d.t.startsWith("거절") ? "✕" : "✓"}</b>{d.k} · {d.t.replace("거절함", "제외함")}<button className="link" onClick={() => undo(d.k)}>되돌리기</button></p>)}</div>}
+          {doneBox("제외함")}
           {st === "done" && ltcOk && (ltc[e.id] ? <div className="lk-cards"><button className="lk2-row lk2-ltc on" onClick={() => setLtc({ ...ltc, [e.id]: false })}>장기요양 검토하기 <small>접기</small></button>{linkCard(e, "장기요양", ltcWhy)}</div>
             : <button className="lk2-row lk2-ltc" onClick={() => setLtc({ ...ltc, [e.id]: true })}>장기요양 검토하기 <small>자동 추천에는 안 나와요</small></button>)}
           <p className="lk-foot">추천 후보예요 · 어르신 동의 후 의뢰해요 · 같은 동·구 기준</p>
@@ -891,10 +918,11 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
         <div className="basis"><IconPin />추천은 후보예요. 의뢰는 어르신 동의를 받은 뒤 해요 · 거리가 아니라 같은 동·구 기준입니다</div>
         {e.social && <div className="lk-usual"><b>평소:</b> {e.social} <span className="muted">(상담지 사회참여)</span></div>}
         {body}
+        {doneBox("거절함")}
         {st === "done" && ltcOk && (ltc[e.id]
           ? <div className="lk-cards">{linkCard(e, "장기요양", ltcWhy)}</div>
           : <button className="link lk-ltc" onClick={() => setLtc({ ...ltc, [e.id]: true })}>장기요양 추천 보기 (자동 추천에는 안 나와요)</button>)}
-        {DEMO && causeKnown && <details className="lk-demo"><summary>시연용 · 다른 이유로 바꿔 보기</summary><div className="chips">{DEMO_ANSWERS.filter((a) => a !== "모르겠어요").map((a) => <button key={a} className="chip sm" onClick={async () => setDb(await api.answerRequest(e.id, "식사량", a))}>{a}</button>)}</div></details>}
+        {DEMO && causeKnown && <details className="lk-demo"><summary>시연용 · 다른 이유로 바꿔 보기</summary><div className="chips">{DEMO_ANSWERS.filter((a) => a !== "모르겠어요").map((a) => <button key={a} className="chip sm" onClick={() => run(() => api.answerRequest(e.id, "식사량", a))}>{a}</button>)}</div></details>}
       </div>
     );
   };
@@ -902,7 +930,7 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
   const modalEm = db.emergencies.find((x) => x.id === modal && x.form13);
   const selected = sel ? db.elders.find((x) => x.id === sel) : null;
   const reqs = Object.values(db.requests);
-  const openEms = db.emergencies.filter((x) => !x.status), doneEms = db.emergencies.filter((x) => x.status);
+  const openEms = sortEmergencies(db.emergencies.filter((x) => !x.status), daysSince), doneEms = db.emergencies.filter((x) => x.status);
   const waiting = db.noContact.filter((n) => n.tries.length >= 2 && !n.done && svcOf(byId(n.elderId)) === "서비스중").length;
   // 사례 일정을 기한으로 나눠요: 지남 / 이번 주 (일요일까지) / 다음 주 / 그 뒤. 맨 위 숫자와 사례 일정 화면이 같은 나눔을 써요 (채은 12/14)
   const left = (d: string) => -daysSince(d), toSun = left(sunday);
@@ -940,8 +968,8 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
         const c = (kind ? mine.find((x) => x.kind === kind) : (off && mine.find((x) => x.kind === "서비스 중지 만료")) || [...mine].sort((a, b) => a.iso.localeCompare(b.iso))[0]) ?? null;
         const marks: [string, string][] = [...(db.emergencies.some((x) => x.elderId === e.id && !x.status) ? [["긴급", "em"] as [string, string]] : []), ...(active.some((x) => x.elderId === e.id) ? [[isTry(e) && shownRank[e.id] ? `오늘의 목록 ${shownRank[e.id]}위` : "오늘의 목록", "li"] as [string, string]] : []), ...(e.group === "중점" ? [["중점", ""] as [string, string]] : []), ...(off ? [[svcOf(e), "st"] as [string, string]] : [])];
     return <CaseRecord key={e.id + (embed ? recFocus ?? "" : "")} e={e} focus={embed ? recFocus ?? undefined : undefined} c={c} kindName={CASE_KINDS.find((k) => k[0] === c?.kind)?.[1] ?? ""} checked={Boolean(c && !c.overdue && checkedOf(c))}
-            onCheck={async (on) => { if (c) setDb(await api.checkAlert(c.elderId, c.kind, on ? "확인" : null)); }} onBack={() => { setCaseDraft(null); setRec(null); setLinkOf(null); }} onDraft={() => setCaseDraft(e.id)}
-            move={moves.find((g) => g.elderId === e.id) ?? null} moved={movedOf(e.id)} onMove={async (k) => setDb(await api.checkAlert(e.id, "돌봄군 전환", k))}
+            onCheck={async (on) => { if (c) await run(() => api.checkAlert(c.elderId, c.kind, on ? "확인" : null)); }} onBack={() => { setCaseDraft(null); setRec(null); setLinkOf(null); }} onDraft={() => setCaseDraft(e.id)}
+            move={moves.find((g) => g.elderId === e.id) ?? null} moved={movedOf(e.id)} onMove={(k) => run(() => api.checkAlert(e.id, "돌봄군 전환", k))}
             backName={backName}
             listWhy={mxRec && !isTry(e) && <div className="cr-td"><p><mark>오늘의 목록 {shownRank[e.id] ?? mxRec.rank}위</mark><button onClick={() => choose(e.id)}>오늘의 목록에서 보기 ›</button></p>{whyRow(e, mxRec)}</div>} marks={marks} onWork={(k) => { if (isTry(e) || k === "link") { setSideTab(k); setLinkOf(e.id); } else { choose(e.id); setDtab(k); } }} trial={isTry(e)} embed={embed} onLinkNow={() => { setSideTab("link"); setLinkOf(e.id); }} />;
   };
@@ -979,7 +1007,7 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
             {openEms.length > 0 && <div className="emz-l">{openEms.slice(0, 2).map((x) => {
               const left = -daysSince(addDays(x.at.split(" ")[0], 1)); // 먼저 오는 기한 = 유선 보고 (1일)
               return <button key={x.id} id={`activity-em-${x.elderId}`} className="emz-c" title={x.text} onClick={() => setTab("em")}><b>{nameOf(x.elderId)}</b><span>{x.type}</span><em>유선 보고 {left < 0 ? `${-left}일 지남` : left === 0 ? "오늘까지" : `${left}일 남음`}</em></button>;
-            })}{openEms.length > 2 && <button className="emz-c" onClick={() => setTab("em")}>외 {openEms.length - 2}건</button>}</div>}
+            })}{openEms.length > 2 && <button className="emz-c" onClick={() => setTab("em")}><span>외 {openEms.length - 2}건 · {countTypes(openEms.slice(2))}</span></button>}</div>}
             <div className="emz-b">
               <button className={openEms.length ? "go" : ""} onClick={() => setTab("em")}>{openEms.length ? "처리하기" : `처리한 긴급 ${doneEms.length}건`}</button>
               <button onClick={() => setReg({ elderId: null, from: null })} title="전화로 먼저 보고받은 긴급을 직접 카드로 만들어요">+ 긴급 직접 등록</button>
@@ -1028,7 +1056,7 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
 
       {!onRec && tab === "news" && (
         <PauseBoard news={news} elder={byId} choose={openRec} emText={(id) => db.emergencies.find((x) => x.id === id)?.text} onLink={(id) => { choose(id); setLinkOf(id); setSideTab("link"); }}
-          resume={resumeOpen} setResume={setResumeOpen} onResume={async (id, after) => { setDb(await api.resumeService(id, after)); setResumeOpen(null); }} />
+          resume={resumeOpen} setResume={setResumeOpen} onResume={async (id, after) => { if (await run(() => api.resumeService(id, after))) setResumeOpen(null); }} />
       )}
 
       {!onRec && tab === "town" && (
@@ -1051,10 +1079,10 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
         <CaseBoard cols={caseCols} plan={plan} setPick={setCasePick}
           month={calMonth} setMonth={(m) => { setCalMonth(m); setCasePick(null); }}
           pick={casePick ?? { col: caseCols.find((c) => openOf(c.k).length)?.k ?? null }}
-          checkedOf={checkedOf} onCheck={async (c, on) => setDb(await api.checkAlert(c.elderId, c.kind, on ? "확인" : null))}
+          checkedOf={checkedOf} onCheck={(c, on) => run(() => api.checkAlert(c.elderId, c.kind, on ? "확인" : null))}
           elder={byId} choose={(id, c) => openRec(id, c?.kind ?? null)} demo={DEMO} untested={untested(db.elders)} changes={db.usualChanges ?? []}
           candidates={moves.filter((g) => !movedOf(g.elderId))} decided={moves.filter((g) => movedOf(g.elderId)?.kind === "확인").map((g) => g.elderId)}
-          onCandidate={async (id, k) => setDb(await api.checkAlert(id, "돌봄군 전환", k))}
+          onCandidate={(id, k) => run(() => api.checkAlert(id, "돌봄군 전환", k))}
           draftId={caseDraft} setDraftId={setCaseDraft} draft={draft} />
       )}
 
@@ -1076,7 +1104,7 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
                 <div><dt>담당 생활지원사</dt><dd>{byId(x.elderId).worker}</dd></div>
               </dl>
               <div className="ea-acts"><button className="btn sm" onClick={() => setAlertEm(null)}>나중에</button>
-                <button className="btn sm pri" onClick={() => { setAlertEm(null); choose(x.elderId); setTab("em"); }}>지금 확인하기</button></div>
+                <button className="btn sm pri" onClick={() => { setAlertEm(null); choose(x.elderId); setTab("em"); scrollTo(`activity-em-${x.elderId}`); }}>지금 확인하기</button></div>
             </div>
           </div>
         );
@@ -1084,9 +1112,14 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
 
       {reg && (
         <EmergencyRegister elders={db.elders} elderId={reg.elderId} from={reg.from} onClose={() => setReg(null)}
-          onSave={async (input) => { setDb(await api.registerEmergency(input)); setReg(null); choose(input.elderId); setTab("em"); }} />
+          onSave={async (input) => { if (await run(() => api.registerEmergency(input))) { setReg(null); choose(input.elderId); setTab("em"); } }} />
       )}
 
+      {/* 저장 실패 안내: 어느 칸에서 눌렀든, 창이 열려 있어도 맨 위에 보여요. 쓴 글은 그 칸에 그대로 있어요 (12/16) */}
+      {saveFail && <div className="save-fail srmsg" role="alert">
+        <span>{saveFail === "fail" ? <><b>저장하지 못했어요. 다시 눌러 주세요.</b> 쓴 내용은 그대로 있어요.</> : <><b>저장은 됐어요.</b> 새 내용을 불러오지 못해서 화면은 아직 그대로예요.</>}</span>
+        {saveFail === "stale" && <button className="link" onClick={() => { setSaveFail(""); load(); }}>다시 불러오기</button>}
+        <button className="link" onClick={() => setSaveFail("")}>닫기</button></div>}
       {/* 오늘 상세·어르신 기록 옆에 못 붙는 경우만 덮는 창 */}
       {linkOf && !a3Today && !a3Rec && (
         <div className="modal-bg" onClick={(ev) => { if (ev.target === ev.currentTarget) setLinkOf(null); }}>
@@ -1095,7 +1128,7 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
       )}
       {modalEm && (
         <Form13Drawer em={modalEm} onClose={() => setModal(null)}
-          onSave={async (form, checked) => { setDb(await api.saveForm13(modalEm.id, form, checked)); if (checked) setModal(null); }} />
+          onSave={async (form, checked) => { const ok = await run(() => api.saveForm13(modalEm.id, form, checked)); if (ok && checked) setModal(null); return ok; }} />
       )}
     </>,
     todo,
