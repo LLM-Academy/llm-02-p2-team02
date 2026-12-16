@@ -148,6 +148,7 @@ export type Emergency = {
   checked: boolean;
   isNew: boolean;
   assumed: boolean; // 예전 값 (12/11 은혜: 긴급은 AI가 붙여요 → 화면의 "가정" 배지는 뗌)
+  evidence?: string[]; // 함께 볼 기록: 같은 종류의 앞뒤 기록 (lib/emergencyEvidence.ts)
   compared?: string; // 큰소리 반복으로 붙은 학대 의심: 비교한 지난 기록 날짜
   reportedBy?: string; // 학대 의심 [신고함]: 누른 사람 (예: S-01)
   reportedAt?: string; // 학대 의심 [신고함]: 누른 시각

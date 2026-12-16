@@ -374,6 +374,7 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
         </div>
         <div className="emx-what">
           <p>{emLead(x)}</p>
+          {!!x.evidence?.length && <div className="emx-ev"><b>함께 볼 기록</b><ul>{x.evidence.map((t) => <li key={t}>{t}</li>)}</ul></div>}
           {guide(x, e)}
           {emMemo(x)}
         </div>

@@ -24,7 +24,7 @@ import { IconBack, IconCheck, IconGo, IconMic, IconPencil, IconWarn, IconWhy } f
 type Screen = "home" | "list" | "elders" | "logs" | "record" | "loading" | "ask" | "more" | "confirm" | "log" | "complete" | "history"; // home·elders·logs·log: 혜림 12/14
 // hints: 메모에 위험한 낱말이 있어 사람에게 물어볼 긴급 종류 / notUrgent: 사람이 "아니에요"라고 한 것 / issues: AI 답에서 뺀 것
 type Draft = { rec: 기록; ask: 되묻기[] | null; log: string; fields: memoApi.제공칸; hints: string[]; notUrgent: string[]; issues: string[]; hintFrom: Record<string, string> }; // hintFrom: 그 낱말이 나온 말 (없으면 메모)
-type Saved = { em: boolean; where?: "DB" | "파일" | "데모"; unsaved?: string[]; missed?: string; again?: string; memoOnly?: boolean; id?: string; kept?: string }; // id: 기록번호 · kept: 마지막으로 저장한 제공지 값 (고쳤는지 비교)
+type Saved = { em: boolean; where?: "DB" | "파일" | "데모"; unsaved?: string[]; missed?: string; again?: string; memoOnly?: boolean; urgent?: string[]; id?: string; kept?: string }; // id: 기록번호 · kept: 마지막으로 저장한 제공지 값 (고쳤는지 비교)
 /** 제공지 시간 칸: 숫자만 받아 "1030" → "10:30" */
 const hm = (v: string) => { const d = v.replace(/\D/g, "").slice(0, 4); return d.length > 2 ? `${d.slice(0, 2)}:${d.slice(2)}` : d; };
 const isHm = (t: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
@@ -266,7 +266,7 @@ export default function CaregiverApp() {
   const saveMemoOnly = async () => {
     if (!e || !way || !memo.trim()) return;
     setBusy(true); setSaveErr("");
-    try { const out = await memoApi.saveMemoOnly(e, today.iso, way, memo); applyElder(out); setAgainAt((a) => { const n = { ...a }; delete n[e.id]; return n; }); setSaved({ em: false, where: out.where, memoOnly: true }); loadTodos(); setScr("history"); }
+    try { const out = await memoApi.saveMemoOnly(e, today.iso, way, memo); applyElder(out); setAgainAt((a) => { const n = { ...a }; delete n[e.id]; return n; }); setSaved({ em: false, where: out.where, memoOnly: true, urgent: memoApi.urgentIn(memo) }); loadTodos(); setScr("history"); }
     catch (err) { setSaveErr(`저장하지 못했어요. ${LIVE && err instanceof Error ? err.message + " " : ""}메모는 그대로 있어요. 다시 눌러 주세요.`); } finally { setBusy(false); }
   };
   const answerReq = async (r: CheckRequest) => {
@@ -514,7 +514,7 @@ export default function CaregiverApp() {
               {completed.map(row)}
             </>);
           })()}
-          <p className="muted">{LIVE ? "가상 어르신 · 재훈 음성 에이전트 DB/견본" : `가상 생활지원사 ${DEMO_WORKER} 담당 ${elders.length}명 (해나 달서구 더미데이터)`} · 실제는 평균 약 15명 (사업안내 76·78쪽)</p>
+          <p className="muted">{LIVE ? `담당 어르신 ${elders.length}명` : `가상 생활지원사 ${DEMO_WORKER} 담당 ${elders.length}명 (해나 달서구 더미데이터)`} · 실제는 평균 약 15명 (사업안내 76·78쪽)</p>
           <p className="muted">{LIVE ? "어르신은 모두 가상이에요. 말하기는 Deepgram, 정리는 제미나이가 해요. 저장 전에 꼭 확인해 주세요." : "시연용이에요. 어르신과 기록은 모두 가상이고, AI 결과는 미리 정한 예시예요."}</p>
         </div>
       </div>
@@ -622,7 +622,7 @@ export default function CaregiverApp() {
               {sp.unsure.length > 0 && <div className="unsure">잘 안 들린 낱말이 있어요. 맞는지 봐 주세요: <b>{sp.unsure.join(", ")}</b></div>}
             </div>
             <details className="demo">
-              <summary>{LIVE ? "시험용 메모 넣기" : "데모용 예시 메모 넣기"}</summary>
+              <summary>예시 메모 넣기</summary>
               <div className="samples">
                 {(e.samples ?? []).map((s) => (
                   <button key={s.label} className={memo === s.text ? "on" : ""} onClick={() => { setMemo(s.text); setFail(null); }}>
@@ -693,10 +693,17 @@ export default function CaregiverApp() {
         {saved?.missed ? (
           <div className="again-box"><b>{metWord[1]} · {saved.missed}</b><span>{saved.again}쯤(1시간 뒤) 다시 연락해 주세요. 다시 한 결과도 따로 기록돼요. <small>(알림은 아직 없어요 · 목록에 표시만 해요)</small></span></div>
         ) : saved && (
-          <div className="ok"><IconCheck /><span>{saved.memoOnly ? "메모만 저장했어요 · AI 정리는 나중에 해요" : "저장했어요"}
+          <div className="ok"><IconCheck /><span>{saved.memoOnly ? "메모만 저장했어요 · AI 정리는 안 됐어요" : "저장했어요"}
             {saved.where === "데모" ? <> · 전담복지사 화면의 어르신 기록에 바로 쌓여요{saved.em && <><br />긴급은 전담복지사 화면 맨 위에 바로 떴어요</>}</>
-              : saved.where === "DB" ? <> · 팀 DB(방문기록)에 들어갔어요{saved.em && <><br />긴급이에요. 전담복지사에게 바로 전화해 주세요</>}</>
+              : saved.where === "DB" ? <> · 전담복지사 화면에서도 볼 수 있어요{saved.em && <><br />긴급이에요. 전담복지사에게 바로 전화해 주세요</>}</>
               : <> · 내 컴퓨터 records 폴더에 저장했어요 (팀 DB 연결 전){saved.em && <><br />긴급이에요. 전담복지사에게 바로 전화해 주세요</>}</>}</span></div>
+        )}
+        {!!saved?.urgent?.length && (
+          <div className="cg-em-alert" role="alert">
+            <b><IconWarn /> 긴급일 수 있어요 · {saved.urgent.join(", ")}</b>
+            <span>급한 일이면 전담복지사에게 바로 전화해 주세요. AI가 정리하지 못한 메모라 긴급 칸에는 올라가지 않았어요.</span>
+            <span className="muted-w">메모에 있는 낱말만 보고 알려 드려요. 실제로 급한지는 사람이 판단해요.</span>
+          </div>
         )}
         {!saved?.missed && callAgain(e) && <div className="again-box"><b>오늘 연락이 안 됐어요</b><span>{againAt[e.id] ? `${againAt[e.id]}쯤 ` : ""}다시 연락해 주세요. 다시 한 결과도 따로 기록돼요.</span></div>}
         {!!saved?.unsaved?.length && <div className="srmsg">DB에 넣을 칸이 없어서 저장하지 못한 것: <b>{saved.unsaved.join(", ")}</b></div>}
@@ -910,7 +917,7 @@ export default function CaregiverApp() {
         {appbar(`업무일지 확인 · ${label(e)}`)}
         {prog(3, !asks.length)}
         <div className="body tint">
-          <div className="ok"><IconCheck /><span>기록을 저장했어요{saved?.em ? " · 긴급은 전담복지사 화면 맨 위에 바로 떴어요" : ""}</span></div>
+          <div className="ok"><IconCheck /><span>기록을 저장했어요{saved?.em ? " · 긴급이에요. 전담복지사에게 바로 전화해 주세요" : ""}</span></div>
           <div className="f10">
             <div className="f10-no">&lt;서식 제10호&gt; 노인맞춤돌봄서비스 제공지</div>
             <div className="f10-title">{+today.iso.slice(5, 7)}월 대상자별 서비스제공결과</div>
@@ -1020,7 +1027,7 @@ export default function CaregiverApp() {
           {ems.length > 0 && (
             <div className="cg-em-alert" role="alert">
               <b><IconWarn /> 긴급으로 분류됐어요 · {[...new Set(ems.flatMap((c) => c.긴급))].join(", ")}</b>
-              <span>119·112 신고와 기관 유선 보고는 직접 해 주세요. 저장하면 전담복지사 화면 맨 위에 바로 떠요.</span>
+              <span>119·112 신고와 기관 유선 보고는 직접 해 주세요. 저장하면 전담복지사 화면의 긴급 칸에 올라가요. 급하면 전화를 먼저 해 주세요.</span>
               <span className="muted-w">AI는 표시만 해요. 실제로 급한지는 사람이 판단해요.</span>
             </div>
           )}

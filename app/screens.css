@@ -1514,6 +1514,7 @@ table.f td:first-child .ai{margin:4px 0 0;display:inline-block}
 .emx-steps i { font-style: normal; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: #E8E9EE; font-size: 13px; } .emx-steps small { font-weight: 500; font-size: 12.5px; }
 .emx-steps li.on { color: var(--ok-600); background: var(--ok-50); border: 1px solid transparent; } .emx-steps li.on i { background: var(--ok-600); color: #fff; }
 .emx .em-guide { display: flex; flex-direction: column; gap: 5px; font-size: 14.5px; line-height: 1.5; color: var(--sub); } .emx .em-guide .g-call { color: var(--attn-600); } .emx .em-guide .g-row { display: flex; align-items: center; gap: 8px; }
+.emx-ev { margin: 8px 0 10px; font-size: 14.5px; line-height: 1.6; } .emx-ev b { font-size: 13.5px; } .emx-ev ul { margin: 2px 0 0; padding-left: 18px; }
 .emx-memo { margin-top: 10px; } .emx-memo summary { cursor: pointer; font-size: 13.5px; color: var(--brand-700); width: fit-content; } .emx-memo p { margin: 6px 0 0; font-size: 15px; line-height: 1.65; color: var(--ink); }
 .emx-due { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-self: start; }
 .emx-due > div { display: flex; flex-direction: column; align-items: center; gap: 2px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 6px; }

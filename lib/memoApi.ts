@@ -104,6 +104,7 @@ async function saveLive(elderId: string, visitDate: string, method: string, memo
   if (last.body !== body) Object.assign(last, { body, id: newId() });
   const res = await post<{ where: "DB" | "파일"; unsaved: string[]; 업무내용?: string }>("/api/records", { ...record, id: last.id });
   if (!res.ok) throw new Error(res.error);
+  last.body = ""; // 저장이 됐으면 번호를 잊어요. 안 그러면 같은 글로 새로 남긴 기록이 앞 기록과 같은 번호라 사라져요
   return { ...res.data, id: last.id };
 }
 
@@ -185,6 +186,9 @@ export async function saveMissed(e: Elder, 일자: string, 방식: string, 결�
   const out = await saveRecord({ elderId: e.id, text, reason: null, tags: { meal: null, state: "", change: "", check: "연락이 안 됨. 1시간 뒤 다시 연락" }, worklog: "", emergency: null, way: 방식 === "전화" ? "전화" : "방문" });
   return { elder: out.elder, where: "데모", unsaved: [] };
 }
+
+/** AI 정리 없이 메모만 저장할 때, 글에 긴급 낱말이 있는지 (긴급 칸에는 안 올라가니 화면에서 전화하라고 알려요) */
+export const urgentIn = (메모: string) => urgentWords(메모, []);
 
 /** 메모만 저장 (AI가 실패했을 때) — 태그 없이 메모 원문만 */
 export async function saveMemoOnly(e: Elder, 일자: string, 방식: string, 메모: string): Promise<저장결과> {

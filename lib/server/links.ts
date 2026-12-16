@@ -43,5 +43,8 @@ export async function saveLinks(elderId: string, body: Record<string, unknown>) 
     await add(l.kind, l.state === "진행" ? "승인" : "거절", l.org ?? null, l.state === "이미" ? ALREADY : null);
   for (const r of linkRows) if (!want.some((l) => l.kind === kindOfLink(r.추천내용, r.연계종류)))
     await q(`UPDATE "연계" SET "상태" = '완료', "결정시각" = ?2, "후속업무" = ?3 WHERE "연계번호" = ?1`, [r.연계번호, now, note || "연계 끝남"]);
+  // [되돌리기]로 거절을 푼 것: 화면이 보낸 거절 목록에 없으면 거절 줄을 닫아요
+  for (const r of rows) if (r.상태 === "거절" && r.거절이유 !== ALREADY && !(rejected as string[]).includes(kindOfLink(r.추천내용, r.연계종류) ?? ""))
+    await q(`UPDATE "연계" SET "상태" = '완료', "결정시각" = ?2, "후속업무" = ?3 WHERE "연계번호" = ?1`, [r.연계번호, now, "거절 되돌림"]);
   for (const k of rejected as string[]) if (!rejectedKinds.includes(k)) await add(k, "거절", null, note || null);
 }

@@ -61,7 +61,7 @@ export async function GET() {
           id: e.사례번호,
           name: e.이름,
           worker: e.생활지원사,
-          group: "일반", // 화면에 보이지 않는 칸이라 자리만 채워요 (DB의 대상자군은 아직 안 읽어요)
+          group: e.돌봄군 === "중점돌봄군" ? "중점" : "일반",
           dong: "",
           records: [
             ...history.map((h) => {
