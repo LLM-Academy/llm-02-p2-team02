@@ -85,7 +85,7 @@ export type 되묻기 = 이유묻기 | 같나요;
 
 export type 메모결과 =
   | { 성공: true; 기록: 기록; 되묻기: 되묻기[] | null; 업무일지_초안: { 업무내용: string } }
-  | { 성공: false; 오류: { 종류: "메모 없음" | "한도 초과" | "AI 응답 오류"; 안내: string } };
+  | { 성공: false; 오류: { 종류: "메모 없음" | "메모 길이" | "한도 초과" | "AI 응답 오류"; 안내: string } };
 
 /** 화면 → 메모 처리 API */
 export type 메모보내기 = { 사례번호: string; 일자: string; 방식: 방식; 메모: string };

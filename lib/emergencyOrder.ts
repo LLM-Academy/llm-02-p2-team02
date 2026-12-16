@@ -3,6 +3,13 @@
 //   급격한 건강악화 = 의식이 흐림·쓰러짐·숨쉬기 어려움·마비 (config/tags.json)
 export const LIFE_FIRST = ["자살 시도", "자살 관련 표현", "급격한 건강악화", "실종", "재난"];
 
+/** "사고(부상·입원);급격한 건강악화"처럼 종류가 여러 개면 생명이 위험한 종류를 대표로, 나머지는 also로 */
+export function splitTypes(text: string): { type: string; also?: string[] } {
+  const all = [...new Set(text.split(";").map((t) => t.trim()).filter(Boolean))];
+  const type = all.find((t) => LIFE_FIRST.includes(t)) ?? all[0] ?? text, also = all.filter((t) => t !== type);
+  return { type, ...(also.length ? { also } : {}) };
+}
+
 type Em = { type: string; at: string }; // at "12/11 10:42"
 /** daysSince: 그 날짜부터 며칠 지났는지. 유선·서류 보고 기한은 모두 들어온 날부터 세서, 먼저 들어온 것이 기한도 더 지났어요 */
 export function sortEmergencies<T extends Em>(list: T[], daysSince: (md: string) => number): T[] {

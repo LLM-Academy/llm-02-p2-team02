@@ -4,7 +4,6 @@
 // A 긴급 칸 / B 오늘의 목록 / C 중지·사후관리 소식 / 일정 요약 한 줄 / D 어르신 상세 / F 연계 추천 / G 사례 일정 / 제13호 초안 (E 주간 요약은 뺌 · 12/14)
 import { Fragment, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import type { VisitQuestion } from "@/lib/types";
 import Image from "next/image";
 import Link from "next/link";
 import "../screens.css";
@@ -38,7 +37,7 @@ import ServiceLogDesk from "./ServiceLogDesk";
 import LinkBoard, { LinkBadges, linkRows } from "./LinkBoard";
 import LinkPrograms from "./LinkPrograms";
 import { emergencySteps } from "@/lib/emergencyMemo";
-import { countTypes, sortEmergencies } from "@/lib/emergencyOrder";
+import { countTypes, LIFE_FIRST, sortEmergencies } from "@/lib/emergencyOrder";
 import { LONG, longRunners } from "@/lib/longRunners";
 
 type Tab = "today" | "em" | "req" | "news" | "town" | "cases" | "weekly" | "logs" | "links";
@@ -94,8 +93,6 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
   const [fbOpen, setFbOpen] = useState<{ id: string; kind: FeedbackKind; why: string; note: string } | null>(null);
   const [reqNotes, setReqNotes] = useState<Record<string, string>>({}); // 더 묻고 싶은 것: 어르신마다 따로 (앞 어르신에게 쓰던 글이 다음 분에게 남지 않게)
   const [reqError, setReqError] = useState("");
-  // [상담 준비] 질문 (저장하지 않아요 · 채은 12/14)
-  const [prep, setPrep] = useState<{ id: string; st: "load" | "ok" | "fail"; qs: VisitQuestion[] } | null>(null);
   const [modal, setModal] = useState<string | null>(null);
   // 채은 12/15: 오늘의 목록 접기 · 이름 줄 ⋯ 메뉴 · 비서 3 연계 추천 창
   const [listOpen, setListOpen] = useState(true); // 처음에는 목록 + 상세. [확대]를 누르면 목록을 접고 상세를 넓게 (혜림 12/16)
@@ -113,7 +110,6 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
     return () => { document.removeEventListener("mousedown", shut); document.removeEventListener("keydown", shut); };
   }, [menuOf, revisit]);
   const [linkOf, setLinkOf] = useState<string | null>(null);
-  const [sideTab, setSideTab] = useState<"next" | "link">("link"); // 확인 요청은 오른쪽 창(askOpen)으로만 열어요
   const [cardMore, setCardMore] = useState<{ id: string; kind: LinkKind; t: "why" | "tel" | "rest" } | null>(null); // 추천 카드에 겹쳐 여는 칸
   const [midTab, setMidTab] = useState<"why" | "rec">("why"); // 가운데 칸 [오늘 이유 | 기록]
   // 2단계: 비서가 일하는 장면
@@ -122,6 +118,9 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
   const [highlights, setHighlights] = useState<AgentLog[]>([]);
   const [newLinks, setNewLinks] = useState<string[]>([]);
   const [editEm, setEditEm] = useState<string | null>(null); // 처리 바꾸기를 연 긴급 (새로 고르기 전까지 먼저 정한 결과는 그대로)
+  const [alertMore, setAlertMore] = useState(0); // 같이 들어온 다른 긴급 수
+  const [emHold, setEmHold] = useState(false); // 긴급 처리 단추를 잠깐 막는 중
+  const [emLast, setEmLast] = useState<{ id: string; elderId: string; status: EmergencyStatus } | null>(null); // 방금 처리한 긴급
   const [alertEm, setAlertEm] = useState<string | null>(null); // 크게 알리는 긴급
   const [alarm, setAlarm] = useState(false); // 화면 테두리 빨갛게
   // 3단계: [긴급 직접 등록] 창 (elderId가 있으면 상세의 [긴급으로 올리기]에서 연 것)
@@ -137,12 +136,14 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
   const [made, setMade] = useState<Record<string, "wait" | "done">>({}); // 9위 아래: 누를 때 추천 만들기
   const [reject, setReject] = useState<{ id: string; kind: LinkKind; why: string; etc: string } | null>(null);
   const [saveFail, setSaveFail] = useState<"" | "fail" | "stale">(""); // 저장 실패 안내 (화면 위에 늘 보여요)
+  const reviewing = useRef(false); // [검토 완료] 저장 중 (두 번 눌러도 한 번만)
   const readAt = useRef(0); // 마지막으로 대시보드를 읽은 때
   const seenRef = useRef<Set<string> | null>(null);
   const timers = useRef<number[]>([]);
   const later = (fn: () => void, ms: number) => { timers.current.push(window.setTimeout(fn, ms)); };
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
-  useEffect(() => { if (linkOf) document.querySelectorAll(".dash .dscroll").forEach((x) => x.scrollTo(0, 0)); }, [linkOf, sideTab]); // 연계 추천 페이지는 맨 위부터
+  useEffect(() => { if (linkOf) document.querySelectorAll(".dash .dscroll").forEach((x) => x.scrollTo(0, 0)); }, [linkOf]); // 연계 추천 페이지는 맨 위부터
+  useEffect(() => { window.scrollTo(0, 0); document.querySelectorAll(".dash .pg, .dash .dmain").forEach((x) => x.scrollTo(0, 0)); }, [tab]); // 메뉴를 바꾸면 맨 위부터 (맨 위 긴급을 놓치지 않게)
   // 새 활동 줄이 들어오면 하나씩 보여 주고, 생활지원사 메모로 들어온 긴급이면 마지막에 크게 알려요
   useEffect(() => {
     if (!db) return;
@@ -163,7 +164,10 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
       later(() => setHighlights((items) => items.filter((x) => x.id !== entry.id)), 2000);
       later(() => setNotices((items) => items.filter((x) => x.id !== entry.id)), 4000);
     }, i * REVEAL_MS));
-    const pop = fresh.find((x) => x.pop && x.em);
+    // 긴급이 여러 건 같이 들어오면 생명이 위험한 종류를 크게 알려요
+    const pops = fresh.filter((x) => x.pop && x.em), typeOf = (x: AgentLog) => db.emergencies.find((z) => z.id === x.em)?.type ?? "";
+    const pop = pops.find((x) => LIFE_FIRST.includes(typeOf(x))) ?? pops[0];
+    later(() => setAlertMore(Math.max(0, pops.length - 1)), 0);
     if (pop) later(() => { setAlertEm(pop.em!); setAlarm(true); later(() => setAlarm(false), 3200); }, fresh.length * REVEAL_MS);
   }, [db]);
 
@@ -207,7 +211,7 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
     timers.current = [];
     seenRef.current = null;
     setNotices([]); setHighlights([]); setNewLinks([]); setAlarm(false); setSeenRise({}); setDoneTodos([]); setAskOpen(null); try { localStorage.removeItem(SEEN_KEY); localStorage.removeItem(DONE_KEY); } catch { /* 없어도 괜찮아요 */ }
-    setAlertEm(null); const fresh = await api.resetDemo(); setDb(fresh); setSel(fresh.today[0]?.elderId ?? null); setFbOpen(null); setMade({}); setLtc({}); setMore(false); setReject(null); setNcOpen(null); setResumeOpen(null); setRec(null); setBackRec(null); setTab("today"); setLinkOf(null); setPrep(null); setRunning(0); setReqNotes({}); setSaveFail(""); // 열어 둔 연계 추천도 닫아요 (혜림 12/16)
+    setAlertEm(null); const fresh = await api.resetDemo(); setDb(fresh); setSel(fresh.today[0]?.elderId ?? null); setFbOpen(null); setMade({}); setLtc({}); setMore(false); setReject(null); setNcOpen(null); setResumeOpen(null); setRec(null); setBackRec(null); setTab("today"); setLinkOf(null); setRunning(0); setReqNotes({}); setSaveFail(""); // 열어 둔 연계 추천도 닫아요 (혜림 12/16)
   };
   // 시연 장면: 생활지원사가 긴급 메모를 저장한 것처럼
   const DEMO = api.USE_MOCK; // 실제 DB 연결이면 시연용 버튼을 숨겨요 (누르면 예시 데이터로 바뀌어서 · 재훈 12/14 요청)
@@ -228,8 +232,8 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
     cases: cases.filter((c) => c.overdue || (!checkedOf(c) && !lt(c.date, monday) && !lt(sunday, c.date))).length,
   } : {};
 
-  // 왼쪽 아래 아우리가 움직이는 때 (혜림 12/16): 새 메모를 처리할 때 · 상담 준비 질문을 만들 때 · 연계 추천을 만들 때
-  const working = running > 0 || prep?.st === "load" || Object.values(made).includes("wait");
+  // 왼쪽 아래 아우리가 움직이는 때 (혜림 12/16): 새 메모를 처리할 때 · 연계 추천을 만들 때
+  const working = running > 0 || Object.values(made).includes("wait");
 
   /* ---------- 대시보드 틀: 왼쪽 메뉴 + 오른쪽 내용 ---------- */
   const shell = (content: ReactNode, top?: ReactNode) => (
@@ -285,8 +289,8 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
   /* ---------- 어르신 찾기: 이름·번호·동으로 찾아 [전체 어르신]의 그분 기록으로 (혜림 12/16) ---------- */
   function finder() {
     if (!db) return null;
-    const q = find.trim(), Q = q.toUpperCase();
-    const hits = q ? db.elders.filter((e) => (e.name ?? "").includes(q) || e.id.includes(Q) || e.id.replace("E-", "").includes(q) || e.dong.includes(q)).slice(0, 8) : [];
+    const q = find.trim().replace(/\s*어르신$/, "").replace(/\s+/g, ""), Q = q.toUpperCase();
+    const hits = q ? db.elders.filter((e) => (e.name ?? "").includes(q) || e.id.includes(Q) || e.id.replace("E-", "").includes(q) || e.dong.includes(q) || e.worker.includes(Q)).slice(0, 8) : [];
     const stOf = (e: Elder) => {
       if (db.emergencies.some((z) => z.elderId === e.id && !z.status)) return <span className="badge attn">긴급</span>;
       if (db.today.some((x) => x.elderId === e.id) && !db.feedback[e.id]) return <span className="badge brand">오늘의 목록</span>;
@@ -327,7 +331,7 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
   };
   // 어르신이 바뀌면 [확인 요청]도 그분 이유로 새로 시작해요 (쓰던 말은 어르신마다 따로 남아요)
   const freshAsk = (id: string) => { setReqTopic(db.today.find((x) => x.elderId === id)?.item ?? "식사량"); };
-  const choose = (id: string) => { seeRise(id); freshAsk(id); setSel(id); setReqError(""); setTab("today"); setBack(tab === "today" ? null : tab); setBackRec(rec?.tab === tab ? rec : null); setRec(null); setFbOpen(null); setMenuOf(null); setMidTab("why"); setRecFocus(null); setCaseDraft(null); setSideTab("link"); setLinkOf(null); if (innerWidth < 1101) scrollTo("activity-detail"); };
+  const choose = (id: string) => { seeRise(id); freshAsk(id); setSel(id); setReqError(""); setTab("today"); setBack(tab === "today" ? null : tab); setBackRec(rec?.tab === tab ? rec : null); setRec(null); setFbOpen(null); setMenuOf(null); setMidTab("why"); setRecFocus(null); setCaseDraft(null); setLinkOf(null); if (innerWidth < 1101) scrollTo("activity-detail"); };
   const openRec = (id: string, kind: string | null = null, at: Tab = tab) => { seeRise(id); freshAsk(id); setCaseDraft(null); setReqError(""); setLinkOf(null); setRec({ id, kind, tab: at }); };
   function openActivity(entry: AgentLog) {
     const id = entry.elderId;
@@ -336,7 +340,7 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
     if (!id) return;
     choose(id);
     if (target === "link") {
-      setLinkOf(id); setSideTab("link");
+      setLinkOf(id);
       setNewLinks((ids) => ids.filter((x) => x !== id));
     }
     if (target === "em") setTab("em");
@@ -352,14 +356,19 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
     const entry = highlights.findLast((x) => x.elderId === id && activityTarget(x) === target);
     return entry ? ` activity-highlight w${entry.who}` : "";
   }
+  // 처리하면 다음 카드가 같은 자리로 올라와요. 이어서 한 번 더 눌러도 다음 어르신이 처리되지 않게 1.5초 동안 단추를 막아요
   const emSet = async (em: Emergency, status: EmergencyStatus | null) => {
+    if (emHold) return;
     if (status === em.status) { setEditEm(null); return; }
-    if (!await run(async () => {
+    setEmHold(true);
+    const ok = await run(async () => {
       const d = await api.setEmergencyStatus(em.id, status);
       if (d.emergencies.find((z) => z.id === em.id)?.form13 && status && status !== "오분류") setModal(em.id);
       return d;
-    })) return;
-    setEditEm(null);
+    });
+    later(() => setEmHold(false), ok ? 1500 : 0);
+    if (!ok) return;
+    setEditEm(null); setEmLast(status ? { id: em.id, elderId: em.elderId, status } : null);
   };
 
   /* ---------- A. 긴급 칸 ---------- */
@@ -370,7 +379,7 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
     {x.direct && <span className="badge reg-b" title="생활지원사가 태그 확인 화면에서 긴급을 직접 골랐어요 (직접_표시)">생활지원사 직접 표시</span>}
     {x.isNew && <span className="badge attn">방금 들어옴</span>}
   </>;
-  const emPick = (x: Emergency) => STATUSES.map((s) => <button key={s} aria-pressed={x.status === s} className={`emb ${s === "오분류" ? "alt" : ""} ${x.status === s ? "now" : ""}`} onClick={() => emSet(x, s)}>{x.status === s && "✓ "}{s}</button>);
+  const emPick = (x: Emergency) => STATUSES.map((s) => <button key={s} aria-pressed={x.status === s} disabled={emHold} className={`emb ${s === "오분류" ? "alt" : ""} ${x.status === s ? "now" : ""}`} onClick={() => emSet(x, s)}>{x.status === s && "✓ "}{s}</button>);
   const emCard = (x: Emergency) => {
     const e = byId(x.elderId), day = x.at.split(" ")[0];
     return (
@@ -378,7 +387,7 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
         <div className="emx-who">
           <div className="emx-identity">
             <Image src={avatarOf(x.elderId)} alt="" width={84} height={84} unoptimized />
-            <span className="em-type">{x.type}</span>
+            <span className="em-type">{[x.type, ...(x.also ?? [])].join(" · ")}</span>
             <button className="em-who" onClick={() => openRec(x.elderId)}>{nameOf(x.elderId)}</button>
             <small>{x.at} · 생활지원사 {e.worker}</small>
           </div>
@@ -407,7 +416,7 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
   const emDone = (x: Emergency) => (
     <div key={x.id} className={`emd ${editEm === x.id ? "open" : ""}`}>
       <div className="emd-r">
-        <span className="emd-t">{x.type}</span>
+        <span className="emd-t">{[x.type, ...(x.also ?? [])].join(" · ")}</span>
         <button className="em-who" onClick={() => openRec(x.elderId)}>{nameOf(x.elderId)}</button>
         <span className="emd-q" title={x.text}>{emLead(x)}</span>
         <span className="emd-d">{x.at.split(" ")[0]}</span>
@@ -541,15 +550,9 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
   /* ---------- D. 상세 (작은 탭 3개: 기록·확인 요청 / 권장 다음 행동 / 연계 추천) ---------- */
   // 류정식 어르신에게 먼저 해 본 화면(채은 12/15)을 이제 모든 어르신이 같이 써요 (혜림 12/16)
   const addMd = (m: string, n: number) => { const [a, b] = m.split("/").map(Number), d = new Date(Date.UTC(2026, a - 1, b + n)); return `${d.getUTCMonth() + 1}/${d.getUTCDate()}`; };
-  const review = async (id: string, until?: string) => { if (await run(() => api.sendFeedback(id, { kind: "확인", date: DEMO_TODAY.md, ...(until ? { until, note: `${until}에 다시` } : { note: "다음 기록 들어오면 다시" }) }))) setRevisit(null); };
-  const loadPrep = async (e: Elder) => {
-    setPrep({ id: e.id, st: "load", qs: [] });
-    try { const qs = await api.visitQuestions(e); setPrep({ id: e.id, st: "ok", qs }); } catch { setPrep({ id: e.id, st: "fail", qs: [] }); }
-  };
-  const noPrep = (e: Elder) => db.emergencies.some((z) => z.elderId === e.id && !z.status) ? "긴급 건이에요. 상담 준비 대신 먼저 전화로 확인해 주세요" : svcOf(e) !== "서비스중" ? `${svcOf(e)}인 분이라 상담 준비를 하지 않아요` : "";
+  const review = async (id: string, until?: string) => { if (reviewing.current) return; reviewing.current = true; if (await run(() => api.sendFeedback(id, { kind: "확인", date: DEMO_TODAY.md, ...(until ? { until, note: `${until}에 다시` } : { note: "다음 기록 들어오면 다시" }) }))) setRevisit(null); reviewing.current = false; };
   const openAsk = (id: string, topic?: string) => { if (topic) setReqTopic(topic); setReqError(""); setAskOpen(id); };
-  const openSide = (e: Elder, k: "next" | "link") => { setLinkOf(e.id); setSideTab(k); if (k === "next" && !noPrep(e) && prep?.id !== e.id) loadPrep(e); };
-  // 화면에는 [연계 추천]만 보이고, 확인 요청·상담 준비는 ⋯ 안에 있어요 (혜림 12/16)
+  // 화면에는 [연계 추천]만 보이고, 확인 요청은 ⋯ 안에 있어요 (혜림 12/16). 상담 준비는 서비스에서 뺐어요 (은혜·채은 12/16)
   const checkTodo = (k: string) => {
     const next = doneTodos.includes(k) ? doneTodos.filter((x) => x !== k) : [...doneTodos, k]; setDoneTodos(next);
     try { localStorage.setItem(DONE_KEY, JSON.stringify(next)); } catch { /* 저장이 막혀 있으면 이번 화면에서만 남아요 */ }
@@ -563,7 +566,6 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
     else setReqError("요청을 보내지 못했어요. 쓴 내용은 남아 있어요. 다시 눌러 주세요.");
     setSending(false);
   };
-  const goWork = (e: Elder, k: "ask" | "next") => { setMenuOf(null); if (k === "ask") openAsk(e.id); else openSide(e, k); };
   const moreMenu = (e: Elder, x: TodayItem | undefined) => {
     const f = x && db.feedback[x.elderId], inList = Boolean(x && svcOf(e) === "서비스중"), open = menuOf === e.id;
     return (
@@ -574,8 +576,7 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
             <button role="menuitem" onClick={() => { setMenuOf(null); setFbOpen({ id: x.elderId, kind: "수정", why: "", note: "" }); }}>순서 바꿈<small>기록만 남고 순서는 다음 계산 때 점수대로</small></button>
             <button role="menuitem" onClick={() => { setMenuOf(null); setFbOpen({ id: x.elderId, kind: "무시", why: "", note: "" }); }}>이번 주 제외<small>{sundayOf(DEMO_TODAY.md)}까지 목록에서 빠져요</small></button>
           </>}
-          <button role="menuitem" onClick={() => goWork(e, "ask")}>확인 요청<small>생활지원사에게 물어봐요</small></button>
-          <button role="menuitem" onClick={() => goWork(e, "next")}>상담 준비<small>만나서 여쭤볼 질문을 만들어요</small></button>
+          <button role="menuitem" onClick={() => { setMenuOf(null); openAsk(e.id); }}>확인 요청<small>생활지원사에게 물어봐요</small></button>
           <button role="menuitem" className="up" onClick={() => { setMenuOf(null); setReg({ elderId: e.id, from: null }); }}>긴급으로 올리기</button>
         </span>}
       </span>
@@ -600,10 +601,10 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
     if (db.feedback[e.id]) return svcOf(e) === "서비스중" ? <div className="dh-note">{feedback(x)}</div> : null;
     return fbOpen?.id === e.id ? feedback(x) : null;
   };
-  // 확인 요청(오른쪽 창)과 상담 준비(⋯ 메뉴) 내용
-  const workBody = (e: Elder, dtab: "ask" | "next") => {
+  // 확인 요청(오른쪽 창) 내용
+  const workBody = (e: Elder) => {
     const hasRecords = e.records.length > 0, reqNote = reqNotes[e.id] ?? "", setReqNote = (t: string) => setReqNotes((m) => ({ ...m, [e.id]: t }));
-    const mx = db.today.find((m) => m.elderId === e.id), em = db.emergencies.find((z) => z.elderId === e.id && z.status !== "오분류");
+    const mx = db.today.find((m) => m.elderId === e.id), em = db.emergencies.find((z) => z.elderId === e.id && !z.status);
     // D-3 확인 요청: 주제는 A 항목 12개. 같은 주제에 답을 받았으면(모르겠어요 빼고) 버튼 대신 지난 답, 답이 안 왔으면 "답 기다리는 중"
     const topic = reqTopic;
     const stOf = (t: string) => { const k = `${e.id}|${t}`, a = db.answers?.[k]; return db.requests[k] ? "답 기다리는 중" : a && a.text !== "모르겠어요" ? `${a.date}${a.at ? ` ${a.at}` : ""} 답: ${a.text}` : ""; };
@@ -634,20 +635,7 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
           <p className="tq-note">생활지원사 화면의 이 어르신 칸에 &ldquo;확인 요청&rdquo;으로 떠요{DEMO && " · 지금은 예시 모드에서만"}</p>
         </div>
       );
-    const prepView = prep?.id === e.id && (
-      <div className="prep" aria-live="polite">
-        <div className="prep-h"><span className="ai-tag">AI</span><b>방문 때 여쭤볼 질문</b></div>
-        {prep.st === "load" ? <p className="muted">AI가 기록을 읽고 있어요…</p>
-          : prep.st === "fail" ? <p className="muted">질문을 만들지 못했어요. 최근 기록을 봐 주세요</p>
-          : !prep.qs.length ? <p className="muted">최근 4주에 달라진 기록이 없어요</p>
-          : <ol>{prep.qs.map((x) => <li key={x.q}><b>{x.q}</b><span className="muted">근거: {x.why}</span></li>)}</ol>}
-        {prep.st === "ok" && prep.qs.length > 0 && <p className="prep-foot">AI가 만든 질문이에요. 근거를 함께 봐 주세요{DEMO && " · 예시 모드는 기록 글에서 뽑은 예시예요"}</p>}
-      </div>
-    );
-    return <>
-          {dtab === "ask" && (hasRecords ? <div className="dsec">{ask}</div> : <div className="box muted">기록이 쌓이면 확인 요청을 보낼 수 있어요</div>)}
-          {dtab === "next" && (noPrep(e) ? <div className="box muted">{noPrep(e)}</div> : <div className="dsec tq-prep">{prepView}</div>)}
-    </>;
+    return hasRecords ? <div className="dsec">{ask}</div> : <div className="box muted">기록이 쌓이면 확인 요청을 보낼 수 있어요</div>;
   };
   // 이름 오른쪽의 큰 [연계 추천] 버튼 (혜림 12/16): 오늘 상세와 기록 화면이 같이 써요
   const linkGo = (e: Elder, onClick: () => void) => linkOf !== e.id && e.records.length > 0 && <LinkGo key={e.id} fresh={newLinks.includes(e.id)} onClick={() => { onClick(); setNewLinks((ids) => ids.filter((id) => id !== e.id)); }} />;
@@ -658,7 +646,7 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
     return (
       <div id="activity-detail" className={`panel det ${highlightFor(e.id, "record")}`}>
         {backRec ? <button className="det-back" onClick={() => { setTab(backRec.tab); setRec(backRec); setBackRec(null); setBack(null); }}>← {nameOf(backRec.id)} 기록으로 돌아가기</button> : back && <button className="det-back" onClick={() => { setTab(back); setBack(null); }}>← {NAV.find(([k]) => k === back)?.[1] ?? "앞 화면"} 화면으로 돌아가기</button>}
-        <div className="dhead">{(!listOpen || linkOf === e.id) && <button className="to-list" onClick={() => { setListOpen(true); setLinkOf(null); }}>‹ 목록 {inList.length}</button>}<span className="av-w"><Image className="av av-img" src={avatarOf(e.id)} alt="" width={48} height={48} unoptimized />{(em || svcOf(e) !== "서비스중") && <span className={`badge ${em ? "attn" : "brand"}`} title={svcOf(e) !== "서비스중" ? `${svcOf(e)}${e.svcNote ? ` · ${e.svcNote}` : ""}` : undefined}>{em ? "긴급 처리 중" : svcOf(e)}</span>}</span><div>{listOpen ? <button className="dname" title="꽉 찬 화면으로 보기" onClick={() => { setListOpen(false); setLinkOf(null); }}>{nameOf(e.id)}</button> : <b>{nameOf(e.id)}</b>}<span className="muted" title={`${e.id} · ${guOf(e)} · 담당 생활지원사 ${e.worker}`}><span>{e.age ? `${e.age}세 ${e.sex ?? ""} · ` : ""}{e.dong}</span><i> · </i><span>{e.group}돌봄군 · 생활지원사 {e.worker}</span></span><LinkBadges e={e} onOpen={() => openSide(e, "link")} /></div>{linkGo(e, () => openSide(e, "link"))}
+        <div className="dhead">{(!listOpen || linkOf === e.id) && <button className="to-list" onClick={() => { setListOpen(true); setLinkOf(null); }}>‹ 목록 {inList.length}</button>}<span className="av-w"><Image className="av av-img" src={avatarOf(e.id)} alt="" width={48} height={48} unoptimized />{(em || svcOf(e) !== "서비스중") && <span className={`badge ${em ? "attn" : "brand"}`} title={svcOf(e) !== "서비스중" ? `${svcOf(e)}${e.svcNote ? ` · ${e.svcNote}` : ""}` : undefined}>{em ? "긴급 처리 중" : svcOf(e)}</span>}</span><div>{listOpen ? <button className="dname" title="꽉 찬 화면으로 보기" onClick={() => { setListOpen(false); setLinkOf(null); }}>{nameOf(e.id)}</button> : <b>{nameOf(e.id)}</b>}<span className="muted" title={`${e.id} · ${guOf(e)} · 담당 생활지원사 ${e.worker}`}><span>{e.age ? `${e.age}세 ${e.sex ?? ""} · ` : ""}{e.dong}</span><i> · </i><span>{e.group}돌봄군 · 생활지원사 {e.worker}</span></span><LinkBadges e={e} onOpen={() => setLinkOf(e.id)} /></div>{linkGo(e, () => setLinkOf(e.id))}
           <div className="dh-r"><div className="dh-acts">{linkOf !== e.id && <button className="zoom-btn" aria-pressed={wide} onClick={() => { setListOpen(wide); setLinkOf(null); }} title={wide ? "오늘의 목록과 같이 봐요" : "목록을 접고 이 어르신을 넓게 봐요"}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={wide ? "M10 4v6H4M14 20v-6h6M10 10L4 4M14 14l6 6" : "M14 4h6v6M10 20H4v-6M20 4l-6 6M4 20l6-6"} /></svg>{wide ? "줄이기" : "확대"}</button>}{headActs(e, mx)}</div>
             <div className="mid-tabs" role="tablist">{([["why", "오늘 확인할 점"], ["rec", "기록"]] as const).map(([t, n]) => <button key={t} role="tab" aria-selected={midTab === t && linkOf !== e.id} className={midTab === t && linkOf !== e.id ? "on" : ""} onClick={() => { setMidTab(t); setRecFocus(null); setLinkOf(null); }}>{n}</button>)}</div></div></div>
         {headNote(e, mx)}
@@ -667,7 +655,7 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
         {isNewcomer(e) && <div className="newcomer"><span className="tag-new">새</span>새 대상자 — 개시 {e.start} ({daysSince(e.start!)}일째). 평소 기록이 적어 비교가 어려워요</div>}
         {hasRecords ? <TryToday key={e.id} e={e} main={mx?.item} back={mx?.back} onWeeks={(it) => { setRecFocus(it); setMidTab("rec"); }} reviewed={db.feedback[e.id]?.kind === "확인" ? db.feedback[e.id].date : mx?.back} fb={db.feedback[e.id]}
             requests={Object.entries(db.requests).filter(([k]) => k.startsWith(`${e.id}|`)).map(([, q]) => ({ topic: q.topic, date: q.date }))} doneTodos={doneTodos} onCheck={checkTodo}
-            onGo={(k, topic) => { if (k === "link") { openSide(e, k); return; } openAsk(e.id, topic); }} />
+            onGo={(k, topic) => { if (k === "link") { setLinkOf(e.id); return; } openAsk(e.id, topic); }} />
           : <div className="box record-state"><b>아직 기록이 없어요</b><span>첫 방문 기록이 들어오면 여기에 쌓여요.</span></div>}
         {e.reports?.length ? (
           <div className="dsec sw-report"><h4>전담복지사 보고 <small>긴급은 아니에요 · 판단은 전담복지사가 해요</small></h4>
@@ -854,6 +842,7 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
   const selected = sel ? db.elders.find((x) => x.id === sel) : null;
   const reqs = Object.values(db.requests);
   const openEms = sortEmergencies(db.emergencies.filter((x) => !x.status), daysSince), doneEms = db.emergencies.filter((x) => x.status);
+  const undoEm = emLast && db.emergencies.find((z) => z.id === emLast.id && z.status === emLast.status);
   const waiting = db.noContact.filter((n) => n.tries.length >= 2 && !n.done && svcOf(byId(n.elderId)) === "서비스중").length;
   // 사례 일정을 기한으로 나눠요: 지남 / 이번 주 (일요일까지) / 다음 주 / 그 뒤. 맨 위 숫자와 사례 일정 화면이 같은 나눔을 써요 (채은 12/14)
   const left = (d: string) => -daysSince(d), toSun = left(sunday);
@@ -871,13 +860,13 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
   const go = (k: Tab) => { setTab(k); setBack(null); setRec(null); setBackRec(null); setLinkOf(null); };
   // 비서 3 연계 추천: 오늘 상세나 어르신 기록 옆에 나란히 (채은 12/15 "어르신 정보랑 쌍으로 봐야")
   const a3Today = Boolean(linkOf && !onRec && tab === "today" && linkOf === sel);
-  // [연계 추천]을 열면 한 페이지로. 확인 요청·상담 준비 탭은 없애고 ⋯ 메뉴에만 있어요 (혜림 12/16)
+  // [연계 추천]을 열면 한 페이지로. 확인 요청은 ⋯ 메뉴에만 있어요 (혜림 12/16)
   const noRec = <div className="box muted">기록이 쌓이면 연계 추천을 보여 줘요</div>;
   const linkPage = (le: Elder) => {
-    const close = <button className="ghost" onClick={() => setLinkOf(null)}>닫기 ✕</button>, link = sideTab === "link";
+    const close = <button className="ghost" onClick={() => setLinkOf(null)}>닫기 ✕</button>;
     return (
       <div className="one">
-        {link && le.records.length > 0 ? recommend(le, close) : <><div className="one-h"><b>{link ? "연계 추천" : "상담 준비"}</b>{close}</div>{link ? noRec : <div className="one-w">{workBody(le, "next")}</div>}</>}
+        {le.records.length > 0 ? recommend(le, close) : <><div className="one-h"><b>연계 추천</b>{close}</div>{noRec}</>}
       </div>
     );
   };
@@ -891,8 +880,8 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
             move={moves.find((g) => g.elderId === e.id) ?? null} moved={movedOf(e.id)} onMove={(k) => run(() => api.checkAlert(e.id, "돌봄군 전환", k))}
             backName={backName}
             marks={marks} note={headNote(e, mxRec)}
-            go={linkGo(e, () => { setSideTab("link"); setLinkOf(e.id); })} acts={headActs(e, mxRec)}
-            tabs={db.today.some((x) => x.elderId === e.id) && <div className="mid-tabs" role="tablist"><button role="tab" aria-selected={false} onClick={() => choose(e.id)}>오늘 확인할 점</button><button role="tab" aria-selected={linkOf !== e.id} className={linkOf !== e.id ? "on" : ""} onClick={() => setLinkOf(null)}>기록</button></div>} embed={embed} instead={!embed && linkOf === e.id ? linkPage(e) : undefined} onLinkNow={() => { setSideTab("link"); setLinkOf(e.id); }} />;
+            go={linkGo(e, () => { setLinkOf(e.id); })} acts={headActs(e, mxRec)}
+            tabs={db.today.some((x) => x.elderId === e.id) && <div className="mid-tabs" role="tablist"><button role="tab" aria-selected={false} onClick={() => choose(e.id)}>오늘 확인할 점</button><button role="tab" aria-selected={linkOf !== e.id} className={linkOf !== e.id ? "on" : ""} onClick={() => setLinkOf(null)}>기록</button></div>} embed={embed} instead={!embed && linkOf === e.id ? linkPage(e) : undefined} onLinkNow={() => { setLinkOf(e.id); }} />;
   };
   const goCase = (k: "late" | "week" | "next") => { go("cases"); setCalMonth(null); setCasePick({ col: k }); setCaseDraft(null); };
   const lateRows = openOf("late"), answered = Object.keys(db.answers ?? {});
@@ -961,6 +950,7 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
 
       {!onRec && tab === "em" && (
         <div className="panel board-one pg pg-em"><div className="ph"><h3>처리할 긴급 <b className={openEms.length ? "hot" : ""}>{openEms.length}건</b></h3><span className="muted">시스템은 신고·보고를 대신하지 않습니다</span><button className="reg-btn" onClick={() => setReg({ elderId: null, from: null })}>+ 긴급 직접 등록</button></div>
+          {undoEm && <div className="em-last" role="status"><span><b>{nameOf(undoEm.elderId)}</b> 긴급을 &ldquo;{undoEm.status}&rdquo;로 처리했어요</span><button className="link" disabled={emHold} onClick={() => emSet(undoEm, null)}>되돌리기</button></div>}
           {openEms.length ? openEms.map(emCard) : <div className="emx-none">✓ 처리할 긴급이 없어요</div>}
           {doneEms.length > 0 && <><h4>처리한 긴급 {doneEms.length}건</h4><div className="emd-l">{doneEms.map(emDone)}</div></>}
           <details className="pg-more"><summary>긴급 종류 11가지</summary><p>{EMERGENCY_KINDS}</p></details>
@@ -970,14 +960,14 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
       {!onRec && tab === "req" && (
         <div className="panel board-one pg"><div className="ph"><h3>확인 요청</h3><span className="muted">생활지원사에게 물어본 것 · 새 요청은 어르신 상세의 [확인 요청]에서 보내요</span></div>
           <h4>답을 기다리는 요청 {reqs.length}건</h4>
-          {reqs.length ? reqs.map((q) => <button key={q.elderId + q.topic} className="fp-r" onClick={() => { choose(q.elderId); goWork(byId(q.elderId), "ask"); }}><span className="dt">{q.date}</span><b>{nameOf(q.elderId)}</b><span>{q.topic}{q.note && ` · "${q.note}"`}</span><small>생활지원사 {byId(q.elderId).worker}</small></button>) : <div className="box muted">기다리는 답이 없어요</div>}
+          {reqs.length ? reqs.map((q) => <button key={q.elderId + q.topic} className="fp-r" onClick={() => { choose(q.elderId); openAsk(q.elderId); }}><span className="dt">{q.date}</span><b>{nameOf(q.elderId)}</b><span>{q.topic}{q.note && ` · "${q.note}"`}</span><small>생활지원사 {byId(q.elderId).worker}</small></button>) : <div className="box muted">기다리는 답이 없어요</div>}
           <h4>온 답 {Object.keys(db.answers ?? {}).length}건</h4>
-          {Object.entries(db.answers ?? {}).length ? Object.entries(db.answers ?? {}).map(([k, a]) => { const [id, topic] = k.split("|"); return <button key={k} className="fp-r" onClick={() => { choose(id); goWork(byId(id), "ask"); }}><span className="dt">{a.date}</span><b>{nameOf(id)}</b><span>{topic} · &ldquo;{a.text}&rdquo;</span><small>생활지원사 {byId(id).worker}</small></button>; }) : <div className="box muted">아직 온 답이 없어요</div>}
+          {Object.entries(db.answers ?? {}).length ? Object.entries(db.answers ?? {}).map(([k, a]) => { const [id, topic] = k.split("|"); return <button key={k} className="fp-r" onClick={() => { choose(id); openAsk(id); }}><span className="dt">{a.date}</span><b>{nameOf(id)}</b><span>{topic} · &ldquo;{a.text}&rdquo;</span><small>생활지원사 {byId(id).worker}</small></button>; }) : <div className="box muted">아직 온 답이 없어요</div>}
         </div>
       )}
 
       {!onRec && tab === "news" && (
-        <PauseBoard news={news} elder={byId} choose={openRec} emText={(id) => db.emergencies.find((x) => x.id === id)?.text} onLink={(id) => { choose(id); setLinkOf(id); setSideTab("link"); }}
+        <PauseBoard news={news} elder={byId} choose={openRec} emText={(id) => db.emergencies.find((x) => x.id === id)?.text} onLink={(id) => { choose(id); setLinkOf(id); }}
           resume={resumeOpen} setResume={setResumeOpen} onResume={async (id, after) => { if (await run(() => api.resumeService(id, after))) setResumeOpen(null); }} />
       )}
 
@@ -994,7 +984,7 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
         </div>; })()}
 
       {/* 업무일지: 어르신 한 분의 한 달 치 서식 제10호, 보기만 (은혜 조각 12/15) */}
-      {!onRec && tab === "links" && <LinkBoard elders={db.elders} onRecord={(id) => openRec(id)} onLink={(id) => { openRec(id); setSideTab("link"); setLinkOf(id); }} onToday={() => go("today")} />}
+      {!onRec && tab === "links" && <LinkBoard elders={db.elders} onRecord={(id) => openRec(id)} onLink={(id) => { openRec(id); setLinkOf(id); }} onToday={() => go("today")} />}
 
       {!onRec && tab === "logs" && <ServiceLogDesk elders={db.elders} todayIso={DEMO_TODAY.iso} />}
 
@@ -1026,6 +1016,7 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
                 <div><dt>시간</dt><dd>{x.at}</dd></div>
                 <div><dt>담당 생활지원사</dt><dd>{byId(x.elderId).worker}</dd></div>
               </dl>
+              {alertMore > 0 && <p className="ea-more"><b>같이 들어온 긴급이 {alertMore}건 더 있어요.</b> 긴급 상황에서 모두 봐 주세요.</p>}
               <div className="ea-acts"><button className="btn sm" onClick={() => setAlertEm(null)}>나중에</button>
                 <button className="btn sm pri" onClick={() => { setAlertEm(null); choose(x.elderId); setTab("em"); scrollTo(`activity-em-${x.elderId}`); }}>지금 확인하기</button></div>
             </div>
@@ -1048,13 +1039,13 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
         <div className="modal-bg slide" onClick={(ev) => { if (ev.target === ev.currentTarget && !sending) setAskOpen(null); }} onKeyDown={(ev) => { if (ev.key === "Escape" && !sending) setAskOpen(null); }}>
           <div className="modal a3" role="dialog" aria-modal="true" aria-label="확인 요청"><aside className="panel a3-side try">
             <div className="a3-h"><div><b>확인 요청</b><span className="muted">{nameOf(askOpen)} · 생활지원사 {byId(askOpen).worker}</span></div><button className="ghost" autoFocus onClick={() => setAskOpen(null)}>닫기 ✕</button></div>
-            <div className="a3-b">{workBody(byId(askOpen), "ask")}</div></aside></div>
+            <div className="a3-b">{workBody(byId(askOpen))}</div></aside></div>
         </div>
       )}
       {sending && <div className="au-load" role="status"><div><Auri className="au-load-bot" /><b>생활지원사님에게 요청 중입니다</b><span aria-hidden="true"><i /><i /><i /></span></div></div>}
 
       {modalEm && (
-        <Form13Drawer em={modalEm} onClose={() => setModal(null)}
+        <Form13Drawer key={modalEm.id} em={modalEm} onClose={() => setModal(null)}
           onSave={async (form, checked) => { const ok = await run(() => api.saveForm13(modalEm.id, form, checked)); if (ok && checked) setModal(null); return ok; }} />
       )}
     </>,

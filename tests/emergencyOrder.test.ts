@@ -1,7 +1,7 @@
 // 긴급 순서 시험 (2026-12-16 · 지어낸 예시)
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { countTypes, sortEmergencies } from "../lib/emergencyOrder.ts";
+import { countTypes, sortEmergencies, splitTypes } from "../lib/emergencyOrder.ts";
 
 const since = (md: string) => 15 - Number(md.split("/")[1]); // 오늘 = 12/15
 const em = (type: string, at: string) => ({ type, at });
@@ -17,4 +17,10 @@ test("같은 날이면 먼저 들어온 시각부터", () => {
 test("종류별 건수", () => {
   assert.equal(countTypes([em("학대 의심", "12/1 1:00"), em("사망", "12/1 1:00"), em("학대 의심", "12/2 1:00")]), "학대 의심 2 · 사망 1");
   assert.equal(countTypes([]), "");
+});
+
+test("종류가 여러 개면 모두 남기고, 생명이 위험한 종류를 앞에", () => {
+  assert.deepEqual(splitTypes("사고(부상·입원);급격한 건강악화"), { type: "급격한 건강악화", also: ["사고(부상·입원)"] });
+  assert.deepEqual(splitTypes("학대 의심"), { type: "학대 의심" });
+  assert.deepEqual(splitTypes("서비스 거부; 서비스 거부"), { type: "서비스 거부" });
 });

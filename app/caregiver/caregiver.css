@@ -139,7 +139,7 @@
 .req-box .chips{display:flex;flex-wrap:wrap;gap:6px}
 .req-box input{min-height:40px;border:1px solid var(--line-strong);border-radius:var(--r-md);padding:0 10px;font-size:14px}
 .req-box .btn{align-self:flex-end}
-.badge.req{background:var(--attn-600);color:#fff;margin-right:4px}
+.badge.req{background:var(--attn-50);color:var(--attn-600);margin-right:4px}
 
 /* 첫 화면 주간 날짜 줄 + 방문 일정 (혜림 12/14) */
 .wk-card { background: var(--surface); border-radius: 20px; padding: 16px; box-shadow: 0 4px 16px rgba(60,40,120,.08); display: flex; flex-direction: column; gap: 12px; }

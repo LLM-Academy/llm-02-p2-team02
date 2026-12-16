@@ -2,6 +2,7 @@
 // 크롬 음성 인식 (Web Speech API). 신은혜 정리 12/9: 지원하지 않는 브라우저에서는 버튼을 숨기고 글 입력만.
 // - localhost 또는 https 에서만 돼요. 크롬은 소리를 구글 서버로 보내 글로 바꿔요.
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import type { OnText } from "./useRecorder";
 
 type SRResult = { 0: { transcript: string } };
 type SREvent = { results: ArrayLike<SRResult> };
@@ -44,16 +45,21 @@ export function useSpeech() {
     if (r) { try { r.stop(); } catch { /* 이미 멈춤 */ } }
   }, []);
 
-  /** base: 이미 적힌 글 (뒤에 이어 붙여요) */
-  const start = useCallback((base: string, onText: (t: string) => void) => {
+  /** 받아 적은 글은 이미 적힌 글 뒤에 이어 붙여요 */
+  const start = useCallback((onText: OnText) => {
     stop();
     const w = window as unknown as { SpeechRecognition?: SRCtor; webkitSpeechRecognition?: SRCtor };
     const Ctor = w.SpeechRecognition || w.webkitSpeechRecognition;
     if (!Ctor) return;
     const r = new Ctor(); rec.current = r;
     r.lang = "ko-KR"; r.continuous = true; r.interimResults = true;
-    const head = base.trim() ? base.trim() + " " : "";
-    r.onresult = (e) => { let s = ""; for (let i = 0; i < e.results.length; i++) s += e.results[i][0].transcript; onText(head + s.trim()); };
+    let before = ""; // 바로 앞에 적어 준 글: 말이 이어지면 그 부분만 새 글로 바꿔요 (손으로 쓴 글은 그대로)
+    r.onresult = (e) => {
+      if (rec.current !== r) return;
+      let s = ""; for (let i = 0; i < e.results.length; i++) s += e.results[i][0].transcript;
+      const old = before, next = s.trim(); before = next;
+      onText((now) => { const at = old ? now.lastIndexOf(old) : -1; return at >= 0 ? now.slice(0, at) + next + now.slice(at + old.length) : now.trim() ? `${now.trim()} ${next}` : next; });
+    };
     r.onerror = (e) => { if (e.error !== "aborted") setError(SPEECH_ERRORS[e.error] || `음성 인식이 멈췄어요 (${e.error}). 글로 입력해 주세요.`); };
     r.onend = () => { if (rec.current === r) { rec.current = null; clear(); setListening(false); } };
     try { r.start(); } catch { rec.current = null; return; }
