@@ -161,6 +161,7 @@
 .wk-days button.on i.has { background: var(--on-brand-500); }
 .wk-days button:disabled { opacity: .3; cursor: default; }
 .wk-p { display: flex; justify-content: space-between; font-size: 13px; color: var(--sub); }
+.wk-p .ref { margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: var(--brand-50); color: var(--brand-700); font-size: 11px; font-weight: 700; }
 .wk-p b { color: var(--ink); font-weight: 800; font-variant-numeric: tabular-nums; }
 .wk-pb { height: 6px; border-radius: 3px; background: var(--brand-50); overflow: hidden; margin-top: -6px; }
 .wk-pb i { display: block; height: 100%; background: var(--brand-500); border-radius: 3px; }
@@ -662,7 +663,7 @@
 .day-rec.new { border-color: var(--brand-300, #b9a2ee); }
 .visit-todo li em.missed { font-style: normal; color: #B4541A; font-weight: 600; } /* 방문 전 알림: 그 뒤 확인 못 한 날 (은혜 12/14) */
 /* 이번 주 안부확인은 참고 표시 (은혜 12/14: 감시·압박처럼 보이지 않게) */
-.wk-note { font-size: 11.5px; color: var(--sub); line-height: 1.45; margin-top: -4px; }
+.wk-note { word-break: keep-all; font-size: 11.5px; color: var(--sub); line-height: 1.45; margin-top: -4px; }
 .wk-title b.soft { font-size: 14px; color: var(--sub); }
 .hm-hi { display: flex; align-items: baseline; gap: 6px; margin: 2px 2px -2px; } /* 메인 인사 (혜림 12/14) */
 .hm-hi b { font-size: 20px; letter-spacing: -.02em; }

@@ -7,12 +7,14 @@
 // - 진짜 연결: GET /api/service-logs/view 로 DB "방문기록"에서 읽어요. 예시 모드: 화면이 가진 예시 기록으로 만들어요.
 // - 정부 시스템 입력을 대신하지 않아요.
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import "./service-log-desk.css";
 import * as api from "@/lib/api";
 import { avatarOf } from "@/lib/mock";
 import type { Elder } from "@/lib/types";
 import ServiceLogSheet, { demoRows, elderName, shiftMonth, type LogRow } from "@/components/ServiceLogSheet";
+
+const PAGE = 10; // 목록은 10명씩, 끝까지 내리면 10명 더 (혜림 12/16)
 
 async function load(elderId: string, month: string): Promise<LogRow[]> {
   let res: Response;
@@ -28,11 +30,22 @@ export default function ServiceLogDesk({ elders, todayIso }: { elders: Elder[]; 
   const [who, setWho] = useState<string | null>(elders[0]?.id ?? null);
   const [month, setMonth] = useState(thisMonth);
   const [find, setFind] = useState("");
+  const [limit, setLimit] = useState(PAGE);
+  const list = useRef<HTMLUListElement>(null), end = useRef<HTMLLIElement>(null);
   const [got, setGot] = useState<{ key: string; rows: LogRow[]; err: string } | null>(null);
   const e = elders.find((x) => x.id === who) ?? null;
   const key = `${who}|${month}`;
   const q = find.trim(), Q = q.toUpperCase();
   const shown = q ? elders.filter((x) => (x.name ?? "").includes(q) || x.id.includes(Q) || x.dong.includes(q) || x.worker.toUpperCase().includes(Q)) : elders;
+  const noOf = new Map(elders.map((x, i) => [x.id, i + 1])); // 일련번호는 전체 목록 기준. 찾기를 해도 바뀌지 않아요
+  const rest = shown.length - limit;
+
+  useEffect(() => {
+    if (rest <= 0 || !end.current) return;
+    const seen = new IntersectionObserver(([x]) => { if (x.isIntersecting) setLimit((n) => n + PAGE); }, { root: list.current });
+    seen.observe(end.current);
+    return () => seen.disconnect();
+  }, [rest, q]);
 
   useEffect(() => {
     if (!e) return;
@@ -49,14 +62,16 @@ export default function ServiceLogDesk({ elders, todayIso }: { elders: Elder[]; 
     <div className="sld">
       <section className="sld-box" aria-label="어르신 목록">
         <h2>업무일지 <span className="sld-count">{elders.length}명</span></h2>
-        <input className="sld-find" value={find} onChange={(ev) => setFind(ev.target.value)} placeholder="이름, 번호, 동, 생활지원사로 찾기" aria-label="어르신 찾기" />
-        <ul className="sld-list">
-          {shown.map((x) => (
+        <input className="sld-find" value={find} onChange={(ev) => { setFind(ev.target.value); setLimit(PAGE); list.current?.scrollTo(0, 0); }} placeholder="이름, 번호, 동, 생활지원사로 찾기" aria-label="어르신 찾기" />
+        <ul className="sld-list" ref={list}>
+          {shown.slice(0, limit).map((x) => (
             <li key={x.id}><button className={x.id === who ? "on" : ""} aria-current={x.id === who ? "true" : undefined} onClick={() => { setWho(x.id); setMonth(thisMonth); }}>
+              <i className="sld-no">{noOf.get(x.id)}</i>
               <Image src={avatarOf(x.id)} alt="" width={40} height={40} unoptimized />
               <span><b>{elderName(x)} 어르신</b><small>{[x.dong, `생활지원사 ${x.worker}`].filter(Boolean).join(" · ")}</small></span>
             </button></li>
           ))}
+          {rest > 0 && <li ref={end} className="sld-more"><button onClick={() => setLimit(limit + PAGE)}>▼ 내리면 {Math.min(PAGE, rest)}명 더 · {limit} / {shown.length}명</button></li>}
           {!shown.length && <li className="sld-note">찾는 어르신이 없어요</li>}
         </ul>
       </section>

@@ -421,7 +421,7 @@ export default function CaregiverApp() {
   if (scr === "logs") return <ServiceLogBook elders={elders} todayIso={today.iso} fresh={logs} bar={appbar} onBack={() => setScr("home")} />;
 
   if (scr === "list") {
-    // 선택한 주의 월요일부터 선택한 날짜까지 방문 기록을 집계해요.
+    // 선택한 주의 월요일부터 선택한 날짜까지 방문·전화 기록을 집계해요. "완료"는 제공계획의 방문과 전화를 둘 다 채웠을 때예요 (은혜 12/16)
     const base = new Date(`${today.iso}T00:00:00`), pickIso = day ?? today.iso, picked = new Date(`${pickIso}T00:00:00`);
     const iso = (t: Date) => t.toLocaleDateString("sv-SE"), mdOf = (t: Date) => `${t.getMonth() + 1}/${t.getDate()}`;
     const mon = new Date(picked); mon.setDate(picked.getDate() - ((picked.getDay() + 6) % 7));
@@ -439,12 +439,12 @@ export default function CaregiverApp() {
       const planned = x.weekPlan;
       const calls = records.filter((r) => r.way === "전화").length;
       const visits = records.length - calls;
-      const visitsComplete = visits >= (planned?.방문 ?? (planned ? 0 : 1));
-      return { x, no: i + 1, planned, calls, visits, visitsComplete };
+      const planComplete = planned ? visits >= (planned.방문 ?? 0) && calls >= (planned.전화 ?? 0) : visits >= 1;
+      return { x, no: i + 1, planned, calls, visits, planComplete };
     });
     const hasPlan = order.some(({ planned }) => planned);
-    const completed = order.filter(({ visitsComplete }) => visitsComplete);
-    const pending = order.filter(({ visitsComplete }) => !visitsComplete);
+    const completed = order.filter(({ planComplete }) => planComplete);
+    const pending = order.filter(({ planComplete }) => !planComplete);
     const weekComplete = completed.length;
     const oldest = new Date(base); oldest.setDate(base.getDate() - 28); // 4주 전까지 (화면에 넣은 기록 범위)
     return (
@@ -467,23 +467,23 @@ export default function CaregiverApp() {
                 );
               })}
             </div>
-            <div className="wk-p"><span>이번주 확인할 어르신</span><b aria-live="polite">{weekComplete} / {order.length}명</b></div>
+            <div className="wk-p"><span>이번주 확인할 어르신{hasPlan && <small className="ref">참고</small>}</span><b aria-live="polite">{weekComplete} / {order.length}명</b></div>
             <div className="wk-pb" role="progressbar" aria-label="이번주 확인할 어르신" aria-valuetext={`${order.length}명 중 ${weekComplete}명 완료`} aria-valuenow={weekComplete} aria-valuemax={Math.max(1, order.length)}>
               <i style={{ width: `${(weekComplete / Math.max(1, order.length)) * 100}%` }} />
             </div>
-            <div className="wk-note">{mdOf(week[0])}~{mdOf(week[6])} · 선택한 날짜까지 주간 계획 방문을 마친 어르신을 세어요.</div>
+            <div className="wk-note">{mdOf(week[0])}~{mdOf(week[6])} · {hasPlan ? <>선택한 날짜까지 방문과 전화를 계획만큼 한 어르신 수예요.<br />제공계획을 잊지 않게 보여 주는 참고 숫자예요. 어르신 사정에 따라 달라져도 괜찮아요.</> : "선택한 날짜까지 방문한 어르신 수예요."}</div>
           </section>
           <div className="wk-title"><b>{isToday ? (hasPlan ? `담당 어르신 ${elders.length}명` : "오늘 방문 일정") : `${pmd} 방문 기록`}</b>{!isToday && <button className="link" onClick={() => setDay(null)}>오늘로</button>}</div>
           {elders.length === 0 && <div className="field"><b>아직 담당 어르신이 없어요</b><div className="muted">배정이 끝나면 이 목록에 보여요.</div></div>}
           {(() => {
-            const row = ({ x, no, planned, visits, calls, visitsComplete }: (typeof order)[number]) => {
+            const row = ({ x, no, planned, visits, calls, planComplete }: (typeof order)[number]) => {
               const r = recOn(x, picked), again = isToday ? againAt[x.id] : null;
               const hasRequest = isToday && reqs.some((q) => q.elderId === x.id);
-              const entry = isToday && (!visitsComplete || again || hasRequest) ? "record" : "history";
+              const entry = isToday && (!planComplete || !r || again || hasRequest) ? "record" : "history"; // 완료여도 오늘 기록이 없으면 기록 화면으로 (은혜 12/16)
               const weekLine = planned ? `계획 방문 ${visits}/${planned.방문 ?? 0} · 전화 ${calls}/${planned.전화 ?? 0}` : null;
               const recordLine = r ? `${r.date} ${r.way ?? ""} · 식사 ${r.meal ?? "—"}` : isToday ? "아직 기록이 없어요" : "이 날 기록 없음";
               return (
-                <button key={x.id} className={`row ${visitsComplete ? "done" : ""}`} onClick={() => pick(x.id, entry)}>
+                <button key={x.id} className={`row ${planComplete ? "done" : ""}`} onClick={() => pick(x.id, entry)}>
                   <span className="no">{no}</span>
                   <Image className="row-pf" src={avatarOf(x.id)} alt="" width={44} height={44} unoptimized />
                   <span className="tx">
@@ -493,15 +493,15 @@ export default function CaregiverApp() {
                     {hasRequest && <span className="badge req">확인 요청</span>}
                     {again && <span className="badge again">다시 연락 {again}</span>}
                   </span>
-                  <span className={`badge wk-status ${visitsComplete ? "ok" : "pending"}`}>
-                    {visitsComplete ? <><IconCheck />완료</> : <><IconPencil />기록하기</>}
+                  <span className={`badge wk-status ${planComplete ? "ok" : "pending"}`}>
+                    {planComplete ? <><IconCheck />완료</> : <><IconPencil />기록하기</>}
                   </span>
                 </button>
               );
             };
             return (<>
               {pending.map(row)}
-              {completed.length > 0 && <div className="wk-title"><b className="soft">이번 주 계획 방문을 마친 분 {completed.length}명</b></div>}
+              {completed.length > 0 && <div className="wk-title"><b className="soft">{hasPlan ? "이번 주 계획만큼 연락한 분" : "이번 주 방문한 분"} {completed.length}명</b></div>}
               {completed.map(row)}
             </>);
           })()}

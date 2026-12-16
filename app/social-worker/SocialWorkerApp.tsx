@@ -681,7 +681,7 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
         {/* 채은 12/15: 이유·점수·확인할 것·담당은 제목·순위·확인 요청과 겹쳐서 빼고, 지난 기록·가족·욕구·재사정 초안은 어르신 기록에 있어서 링크 하나로 */}
         {!isTry(e) && <button className="det-rec" onClick={() => openRec(e.id)}>어르신 기록 보기 →</button>}
         </>}
-        {isTry(e) && linkOf !== e.id && <div className="nx"><h4>다음 업무</h4><div className="acts3">{TABS.map(([k, n]) => <button key={k} onClick={() => { openSide(e, k); if (k === "link") setNewLinks((ids) => ids.filter((id) => id !== e.id)); }}>{n}{k === "link" && <i className="ai-mini">AI</i>}</button>)}</div></div>}
+        {isTry(e) && midTab !== "rec" && linkOf !== e.id && <div className="nx"><h4>다음 업무</h4><div className="acts3">{TABS.map(([k, n]) => <button key={k} onClick={() => { openSide(e, k); if (k === "link") setNewLinks((ids) => ids.filter((id) => id !== e.id)); }}>{n}{k === "link" && <i className="ai-mini">AI</i>}</button>)}</div></div>}
         </div>
       </div>
     );
