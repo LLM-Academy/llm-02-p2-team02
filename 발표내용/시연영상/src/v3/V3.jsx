@@ -1,6 +1,6 @@
 // 장면 8개를 잇고 해설 음성과 자막을 넣어요. 해나만 고쳐요.
 import React from 'react';
-import { AbsoluteFill, Audio, Sequence, staticFile } from 'remotion';
+import { AbsoluteFill, Audio, Img, Sequence, staticFile } from 'remotion';
 import 해설 from './해설.json';
 import { C, Caption, FONT, FPS } from './공통.jsx';
 import * as S1 from './S1.jsx';
@@ -33,6 +33,8 @@ export const Scene = ({ id }) => {
   return (
     <AbsoluteFill style={{ background: C.bg, fontFamily: FONT, color: C.ink, wordBreak: 'keep-all' }}>
       <Comp lines={lines} frames={frames} />
+      {/* 클로바더빙 공식 워터마크. 모든 장면 오른쪽 위에 작게 넣어요. difference라서 밝은 곳은 어둡게, 밤 장면은 밝게 보여요 */}
+      <Img src={staticFile('clova_watermark.png')} style={{ position: 'absolute', right: 24, top: 18, width: 130, mixBlendMode: 'difference' }} />
       {lines.map((l, i) => <Sequence key={i} from={l.from} durationInFrames={(lines[i + 1]?.from ?? frames) - l.from} layout="none">
         <Audio src={staticFile(l.audio)} playbackRate={SPEED} />
         {caption && <Caption>{l.text}</Caption>}

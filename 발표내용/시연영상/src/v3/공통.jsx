@@ -40,8 +40,8 @@ export const Caption = ({ children }) => (
   </div>
 );
 
-/** 근거 출처 (자막 아래 작은 글씨) */
-export const Source = ({ children, color = C.sub }) => children ? <div style={{ position: 'absolute', top: 1030, left: 0, right: 0, textAlign: 'center', fontSize: 22, color }}>출처 · {children}</div> : null;
+/** 근거 출처 (자막 아래 작은 글씨). 출처가 아닌 안내 글은 label="참고" */
+export const Source = ({ children, color = C.sub, label = '출처' }) => children ? <div style={{ position: 'absolute', top: 1030, left: 0, right: 0, textAlign: 'center', fontSize: 22, color }}>{label} · {children}</div> : null;
 
 export const Chip = ({ children, color = C.cg, x = 80, y = 60 }) => <div style={{ position: 'absolute', left: x, top: y, background: color, color: '#fff', fontSize: 30, fontWeight: 800, padding: '10px 26px', borderRadius: 99 }}>{children}</div>;
 
