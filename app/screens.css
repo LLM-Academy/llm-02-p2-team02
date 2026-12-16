@@ -1701,7 +1701,7 @@ mark.tn-bad { background: #FAECE7; color: #712B13; border-radius: 3px; padding: 
   .side-lab:first-of-type { margin-top: 14px; padding-top: 18px; position: relative; }
   .side-lab:first-of-type::before { content: ""; position: absolute; inset: 0 -8px auto; border-top: 1px solid color-mix(in srgb, var(--brand-500) 16%, transparent); }
   .dash .side-nav + hr + .side-nav { margin-top: 26px; }
-  /* 아래 카드: AI봇 캐릭터가 카드 위에 걸터앉아요 */
+  /* 아래 카드: 아우리가 카드 위에 걸터앉아요 */
   .dash .side-note { position: relative; background: var(--surface); border: 0; border-radius: 18px; padding: 12px 8px 10px; box-shadow: 0 0 0 1px var(--line), 0 12px 24px -14px rgba(58, 28, 130, .38), 0 1px 3px rgba(58, 28, 130, .08); }
   .dash .side-note > b { text-align: center; }
   .dash .side-note button { padding-inline: 4px; white-space: nowrap; letter-spacing: -.02em; }
@@ -1765,7 +1765,7 @@ mark.tn-bad { background: #FAECE7; color: #712B13; border-radius: 3px; padding: 
   .dash .side {
     border-right: 1px solid color-mix(in srgb, var(--brand-500) 20%, var(--surface));
     background:
-      linear-gradient(180deg, transparent 46%, rgba(255, 255, 255, .72) 66%, #fff 82%), /* 아래는 흰색으로 이어져서 AI봇이 또렷해요 */
+      linear-gradient(180deg, transparent 46%, rgba(255, 255, 255, .72) 66%, #fff 82%), /* 아래는 흰색으로 이어져서 아우리가 또렷해요 */
       linear-gradient(rgb(255 255 255 / 20%), rgb(255 255 255 / 20%)), /* 전체를 20% 연하게 (혜림 12/16) */
       radial-gradient(ellipse 120% 34% at 0% 26%, #f8e3f4, transparent 100%),
       radial-gradient(ellipse 130% 34% at 40% 52%, color-mix(in srgb, var(--brand-100) 62%, white), transparent 100%), /* 가장 진하던 가운데 보라 */
