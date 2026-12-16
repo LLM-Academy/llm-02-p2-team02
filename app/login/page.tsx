@@ -66,7 +66,7 @@ async function LoginPanel() {
         <p>직군을 골라 비밀번호 없이 체험해 보세요.</p>
         <div className={styles.choices}>
           {ACCOUNTS.map((account) => (
-            <Link key={account.id} href={`${account.home}/guide`} className={styles.choice}>
+            <Link key={account.id} href={account.home} className={styles.choice}>
               <span className={styles.icon}>{account.role === "caregiver" ? <IconPhone /> : <IconGrid />}</span>
               <span><strong>{account.label}</strong><small>{account.role === "caregiver" ? "방문·전화 기록과 업무일지" : "긴급 상황과 오늘의 목록"}</small></span>
               <IconGo />

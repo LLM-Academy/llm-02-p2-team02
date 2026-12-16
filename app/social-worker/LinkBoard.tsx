@@ -14,11 +14,21 @@ type Row = { e: Elder; l: LinkRec; after: Elder["records"]; worse: boolean };
 export function linkRows(elders: Elder[]): Row[] {
   return elders.flatMap((e) => (e.links ?? []).filter((l) => l.state === "진행").map((l) => {
     const after = e.records.filter((r) => r.text && lt(l.date, r.date)).reverse(); // 채택한 다음 날부터, 새것이 위
+    // 식사량은 itemMarks가 평소와 견줘서 봐요. 원래 적게 드시는 분의 "소량"은 나빠짐이 아니에요 (은혜 12/16)
     const bad = itemMarks(e).filter((m) => m.dir === "나빠짐").map((m) => m.r);
-    return { e, l, after, worse: after.some((r) => r.meal === "소량" || bad.includes(r)) };
+    return { e, l, after, worse: after.some((r) => bad.includes(r)) };
   })).sort((a, b) => Number(b.worse) - Number(a.worse) || daysSince(a.l.date) - daysSince(b.l.date));
 }
 const telOf = (e: Elder, l: LinkRec) => [...(INST[e.gu ?? "달서구"]?.[l.kind as LinkKind] ?? []), ...(WIDE[l.kind as LinkKind] ?? [])].find((o) => o.name === l.org)?.tel;
+
+/** 이름 아래 "연계 중" 유리 배지. 상세·기록 화면이 같이 써요. 누르면 연계 추천이 열려요 (혜림 12/16) */
+export function LinkBadges({ e, onOpen }: { e: Elder; onOpen?: () => void }) {
+  const live = (e.links ?? []).filter((l) => l.state === "진행");
+  return live.length > 0 && (
+    <div className="lk-bs">{live.map((l) => <button key={l.kind} className="lk-b" onClick={onOpen} title={`${l.org ?? l.kind} · 연계 추천 보기`}>
+      <i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>연계 중</i><b>{l.org ?? l.kind}</b><small>{l.date} 선택</small></button>)}</div>
+  );
+}
 
 export default function LinkBoard({ elders, onRecord, onLink, onToday }: { elders: Elder[]; onRecord: (id: string) => void; onLink: (id: string) => void; onToday: () => void }) {
   const [only, setOnly] = useState<"all" | "worse" | "quiet">("all");
@@ -46,7 +56,7 @@ export default function LinkBoard({ elders, onRecord, onLink, onToday }: { elder
                 <div className="lb-after"><small>그 뒤 기록 {after.length}건{bad && <mark>다시 나빠짐</mark>}</small>
                   {after.length ? after.slice(0, 2).map((r, i) => <p key={i}><i className={`tn-way ${r.way === "전화" ? "call" : "visit"}`} role="img" aria-label={r.way ?? "기록"} title={r.way}>{r.way === "전화" ? <IconCall /> : <IconVisit />}</i><b>{r.date}</b><span title={r.text}>{r.text}</span></p>)
                     : <p className="muted">아직 새 기록이 없어요</p>}</div>
-                <div className="lb-btns"><button className="btn sm" onClick={() => onRecord(e.id)}>기록 보기</button><button className="btn sm" onClick={() => onLink(e.id)}>연계 보기</button></div>
+                <div className="lb-btns"><button className="btn sm" onClick={() => onLink(e.id)}>연계 보기</button></div>
               </li>
             );
           })}

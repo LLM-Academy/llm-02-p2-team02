@@ -64,7 +64,6 @@ npm run dev
 | 생활지원사: 말하기 → 글자 | 키보드 마이크 · 직접 쓰기 | `DEEPGRAM_API_KEY` |
 | 기록 저장 | 흉내만 (저장 안 함) | `NEXT_PUBLIC_CAREGIVER_LIVE=true`면 내 컴퓨터 `records/` 폴더, DB 키 셋까지 넣으면 D1 |
 | 전담복지사: DB의 진짜 기록으로 오늘의 목록 | 예시 데이터 | Cloudflare D1 키 셋 + `NEXT_PUBLIC_USE_MOCK=false` |
-| 지도로 보기의 배경 지도 | 기본 그림 지도 | `NEXT_PUBLIC_KAKAO_MAP_KEY` |
 
 - D1에 표를 만드는 SQL은 `음성_에이전트/db/`에 있어요.
 - D1 무료 요금제는 **하루 쓰기 10만 줄**이 계정 전체 한도예요. 큰 데이터를 한꺼번에 넣으면 그날 저장이 막혀요.
@@ -83,7 +82,7 @@ npm run build     # 배포용 빌드
 
 - **가상 어르신 241명과 방문 · 전화 기록** (`더미데이터/`): 대구 달서구를 본뜬 가짜 데이터예요. 실제 개인정보는 없어요.
 - **보건복지부 「2026년 노인맞춤돌봄서비스 사업안내」**: 긴급 11가지, 서식 제10호 · 제13호, 생활지원사 1명당 어르신 수 등 규칙의 근거
-- 구글 제미나이, Deepgram, Cloudflare D1, 카카오맵 JavaScript SDK, Vercel
+- 구글 제미나이, Deepgram, Cloudflare D1, Vercel
 
 ---
 
