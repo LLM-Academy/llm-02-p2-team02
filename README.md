@@ -1,11 +1,11 @@
 # 이재훈 — DB · 배포 · 로그인 · 인터뷰
 
-**아우리**는 생활지원사의 기록을 전담복지사의 할 일로 이어 주는 AI 웹 서비스예요. 이 브랜치에는 `main`의 최종 앱 코드와, DB · AI 서버를 만들며 쓴 문서, 인터뷰와 조사 자료가 함께 있어요.
+**아우리**는 생활지원사의 기록을 전담복지사의 할 일로 이어 주는 AI 웹 서비스예요. 이 브랜치에는 DB, 로그인, AI 서버 코드와 인터뷰 · 조사 자료가 있어요.
 
 - **최종 코드와 실행 방법**: [`main` 브랜치](https://github.com/LLM-Academy/llm-02-p2-team02/blob/main/README.md)
 - **배포 주소**: https://auri-team02.vercel.app (가상 데이터 · 로그인 필요)
 
-> 기능마다 나눠 두었던 브랜치를 하나로 합친 거예요. 문서는 쓴 날의 내용 그대로라 예전 이름(연심)이나 바뀐 결정이 남아 있을 수 있어요.
+> 이 브랜치에는 이재훈이 만든 파일만 있어요. 혼자서는 실행되지 않으니, 앱은 `main`에서 실행해 주세요. 문서는 쓴 날의 내용 그대로라 예전 이름(연심)이나 바뀐 결정이 남아 있을 수 있어요.
 
 ## 먼저 보면 좋은 것
 
@@ -23,7 +23,7 @@
 | 기능 | 코드 |
 |---|---|
 | 로그인과 직군별 자료 막기 | [auth.ts](lib/auth.ts) · [proxy.ts](proxy.ts) |
-| 음성을 글로, 글을 태그로 | [transcribe](app/api/transcribe/route.ts) · [tag](app/api/tag/route.ts) |
+| 음성을 글로, 글을 태그로 | [transcribe](%EC%9D%8C%EC%84%B1_%EC%97%90%EC%9D%B4%EC%A0%84%ED%8A%B8/app/api/transcribe/route.ts) · [tag](%EC%9D%8C%EC%84%B1_%EC%97%90%EC%9D%B4%EC%A0%84%ED%8A%B8/app/api/tag/route.ts) |
 | 오늘의 목록 점수 계산 (규칙은 정채은) | [ranking.ts](lib/server/ranking.ts) · [score.ts](lib/server/score.ts) |
 | 긴급 처리와 제13호 초안 | [emergency.ts](lib/server/emergency.ts) · [form13.ts](lib/server/form13.ts) |
 | 전담복지사 화면에 DB 자료 보내기 | [dashboard.ts](lib/server/dashboard.ts) |
