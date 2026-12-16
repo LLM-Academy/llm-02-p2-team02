@@ -8,6 +8,7 @@ import { DEMO_TODAY, avatarOf, draftRows, hasTags, itemMarks, nameOf, svcOf, typ
 import type { AlertCheck, Elder, GroupCandidate } from "@/lib/types";
 import ServiceCards from "./ServiceCards";
 import { IconCall, IconVisit } from "@/components/icons";
+import { LinkBadges } from "./LinkBoard";
 import { md, plus, utc, wd } from "@/lib/workdays";
 
 type Rec = { prev: string; first: boolean; mon: string | null; tests: [name: string, iso: string, score: string][]; visits: number[]; plan: [group: string, name: string, per: string, n: string][]; stop?: [iso: string, days: number, why: string]; notes?: [date: string, text: string][] }; // notes = 서비스 중지인 분만
@@ -18,12 +19,12 @@ const days = (a: string, b: string) => Math.round((+utc(b) - +utc(a)) / 864e5);
 const ymd = (iso: string, base: string) => (iso.slice(0, 4) === base.slice(0, 4) ? md(iso) : `${iso.slice(0, 4)}년 ${md(iso)}`);
 type Dot = { iso: string; name: string; sub: string; k: "end" | "test" | "mon" | "now" };
 
-export default function CaseRecord({ e, c, kindName, checked, onCheck, onBack, onDraft, move, moved, onMove, backName, marks, acts, tabs, note, listWhy, embed, onLinkNow, focus, instead }: {
+export default function CaseRecord({ e, c, kindName, checked, onCheck, onBack, onDraft, move, moved, onMove, backName, marks, acts, tabs, note, embed, onLinkNow, focus, instead, go }: {
   e: Elder; c: Case | null; kindName: string; checked: boolean; onCheck: (on: boolean) => void; onBack: () => void; onDraft: () => void;
   move: GroupCandidate | null; moved: AlertCheck | null; onMove: (k: AlertCheck["kind"] | null) => void; // 돌봄군 전환 후보일 때만
   backName: string; marks: [name: string, cls: string][]; acts?: ReactNode; tabs?: ReactNode; note?: ReactNode; onLinkNow?: () => void; focus?: string; embed?: boolean; // 오늘 상세 [기록] 탭 안: 이름 줄·버튼 없이
+  go?: ReactNode; // 이름 오른쪽의 [연계 추천]
   instead?: ReactNode; // 연계 추천을 열었을 때: 기록 자리에 이 페이지를 보여 줘요
-  listWhy?: ReactNode; // 오늘의 목록에 있는 분만: 오른 이유
 }) {
   const r = RECORDS[e.id], today = DEMO_TODAY.iso, kind = c?.kind ?? "재사정 도래";
   const mon = kind === "모니터링", stop = Boolean(r?.stop) && (kind === "서비스 중지 만료" || (!c && svcOf(e) === "서비스 중지")), soon = c && c.far !== "past" ? c : null;
@@ -35,26 +36,34 @@ export default function CaseRecord({ e, c, kindName, checked, onCheck, onBack, o
     ...r.tests.filter((t) => t[1] > start && t[1] <= today).map((t) => ({ iso: t[1], name: t[2] ? `${t[0]} ${t[2]}점` : `${t[0]} 검사`, sub: ymd(t[1], today), k: "test" as const })),
     ...(!mon && r.mon && r.mon > start ? [{ iso: r.mon, name: "모니터링", sub: ymd(r.mon, today), k: "mon" as const }] : []),
     ...(end > today ? [{ iso: today, name: "오늘", sub: md(today), k: "now" as const }] : []),
-    { iso: end, name: soon ? (stop ? "중지 끝남" : mon ? "이번 모니터링" : "이번 재사정") : "오늘", sub: ymd(end, today), k: "end" as const },
+    { iso: end, name: soon ? (stop ? "중지 끝남" : mon ? "모니터링" : "재사정") : "오늘", sub: ymd(end, today), k: "end" as const },
   ].sort((a, b) => a.iso.localeCompare(b.iso));
   const total = start ? Math.max(1, days(start, end)) : 1, at = (iso: string) => 5 + (days(start!, iso) / total) * 90; // 왼쪽에서 몇 %
-  // 글자가 겹치지 않게: 위 → 아래 → 더 위 → 더 아래 순서로 빈 자리에
-  const free = [-99, -99, -99, -99], placed = dots.map((d) => { const x = at(d.iso), i = Math.max(0, free.findIndex((f) => x - f >= 10)); free[i] = x; return { ...d, x, lane: i }; });
+  // 칸 높이는 누구나 같게 (혜림 12/16): 지난 모니터링·오늘·다음 날은 줄 위에, 검사(기억력·우울·낙상)는 줄 아래에 한 줄로.
+  // 날짜가 붙어 있어 글자가 겹치면 점은 그대로 두고 아래 글자만 옆으로 밀어 가는 선으로 이어요. 자리는 모두 줄 길이의 %
+  const len = (s: string, px: number) => [...s].reduce((n, ch) => n + (/[가-힣]/.test(ch) ? 0.93 : ch === " " ? 0.3 : 0.6) * px, 0);
+  const W = 6.1, wide = (d: Dot, low: boolean) => (low ? len(d.name, 14) + len(d.sub, 15.5) + 18 : Math.max(len(d.name, 15.5), len(d.sub, 18)) + 8) / W;
+  const up: Dot[] = [];
+  for (const k of ["end", "now", "mon"]) for (const d of dots) if (d.k === k && up.every((o) => Math.abs(at(o.iso) - at(d.iso)) >= (wide(o, false) + wide(d, false)) / 2)) up.push(d);
+  const low = dots.filter((d) => !up.includes(d)).map((d) => ({ d, w: wide(d, true), c: at(d.iso) }));
+  low.forEach((l, i) => { l.c = Math.max(l.c, l.w / 2 - 7, i ? low[i - 1].c + (low[i - 1].w + l.w) / 2 : -99); });
+  for (let i = low.length - 1; i >= 0; i--) low[i].c = Math.min(low[i].c, i === low.length - 1 ? 107 - low[i].w / 2 : low[i + 1].c - (low[i + 1].w + low[i].w) / 2);
+  const placed = dots.map((d) => { const l = low.find((x) => x.d === d), x = at(d.iso); return { ...d, x, low: Boolean(l), to: l ? l.c : x }; });
 
   const { rows } = draftRows(e), has = rows.filter((x) => x.last), changed = has.filter((x) => x.mark !== "same"), none = rows.filter((x) => !x.last);
   const notes: [string, string][] = stop ? r!.notes ?? [] : e.records.filter((x) => x.text && !/특이사항 없음/.test(x.text)).slice(-4).reverse().map((x) => [x.date, x.text!]);
   const before = r?.first ? "처음 답" : r && r.prev.slice(0, 4) < today.slice(0, 4) ? "작년 답" : "지난번 답";
   const left = soon ? days(today, soon.iso) : 0;
+  // 남은 날은 시간 줄 오른쪽 아래에. 시간 줄이 없거나 기한이 지난 때만 맨 위에 따로 보여 줘요 (혜림 12/16)
+  const line = Boolean(r && start) && left >= 0;
+  const leftEl = soon && <span className={`cr-left ${left < 0 ? "c-late" : ""}`}>{left < 0 ? `${-left}일 지남` : left === 0 ? "오늘" : `${left}일 남음`}{soon.due ? ` · 원래 기한 ${md(soon.due)}` : ""}</span>;
+  const btns = soon && !soon.far && <div className="cr-b">{soon.draft && <button className="ghost" onClick={onDraft}>재사정 초안</button>}<button className={checked ? "ghost" : "btn pri"} onClick={() => onCheck(!checked)}>{checked ? "✓ 확인함 · 되돌리기" : "확인함"}</button></div>;
   const service = r && <section className="cr-sv"><h4>{stop ? "멈추기 전 서비스" : "지금 받는 서비스"}</h4><ServiceCards plan={r.plan} stopped={stop} /></section>;
   const body = (
     <>
       {!stop && service /* 지금 받는 서비스를 맨 위에 (혜림 12/16) */}
-      <div className="cr-h">
-        {soon && <div className="cr-due"><b>{ymd(soon.iso, today)} ({wd(soon.iso)}) {kindName}</b><span className={left < 0 ? "c-late" : ""}>{left < 0 ? `${-left}일 지남` : left === 0 ? "오늘" : `${left}일 남음`}{soon.due ? ` · 원래 기한 ${md(soon.due)}` : ""}</span></div>}
-        {soon && !soon.far && <div className="cr-b">{soon.draft && <button className="ghost" onClick={onDraft}>재사정 초안</button>}<button className={checked ? "ghost" : "btn pri"} onClick={() => onCheck(!checked)}>{checked ? "✓ 확인함 · 되돌리기" : "확인함"}</button></div>}
-      </div>
+      {soon && !line && <div className="cr-h"><div className="cr-due"><b>{ymd(soon.iso, today)} ({wd(soon.iso)}) {kindName}</b>{leftEl}</div>{btns}</div>}
 
-      {listWhy}
       {/* 이 화면에서 정하는 것은 첫 단계(재사정할지)뿐. 군 변경은 재사정 → 사례실무회의 → 시·군·구 승인 (업무매뉴얼 33·66쪽, 사업안내 56쪽) */}
       {move && <div className={`cr-mv ${moved ? "done" : ""}`}>
         <div><b>{!moved ? "돌봄군 전환 검토" : moved.kind === "확인" ? "✓ 재사정하기로 했어요" : "이번에는 해당 없음으로 했어요"}<small>일반 → 중점{moved && ` · ${moved.date}`}</small></b>
@@ -66,13 +75,14 @@ export default function CaseRecord({ e, c, kindName, checked, onCheck, onBack, o
 
       <div className="cr-2">
         <div className="cr-2m">
-          {r && start && <section><h4>{stop ? "멈춘 뒤" : mon ? "지난 모니터링 뒤" : total > 300 ? "지난 1년" : r.first ? "처음 상담 뒤" : "지난 재사정 뒤"}{stop && <small>{r.stop![2]} · {r.stop![1]}일 예정</small>}</h4>
-        <div className="cr-line" style={{ "--up": placed.some((d) => d.lane === 2) ? "102px" : "60px", "--down": placed.some((d) => d.lane === 3) ? "104px" : placed.some((d) => d.lane === 1) ? "62px" : "22px" } as CSSProperties}>
+          {r && start && <section className="cr-tl"><div className="cr-hd"><h4>{stop ? "멈춘 뒤" : mon ? "지난 모니터링 뒤" : total > 300 ? "지난 1년" : r.first ? "처음 상담 뒤" : "지난 재사정 뒤"}{stop && <small>{r.stop![2]} · {r.stop![1]}일 예정</small>}</h4>{line && btns}</div>
+        <div className="cr-line">
           <i className="cr-base" />
           {visits.length > 0 && <i className="cr-visit" style={{ left: `${at(visits[0])}%`, width: `${Math.max(1, at(visits.at(-1)!) - at(visits[0]))}%` }} />}
-          {placed.map((d) => <div key={d.name + d.iso} className={`cr-dot ${d.k} l${d.lane}`} style={{ left: `${d.x}%` }}><i /><span><b>{d.name}</b><small>{d.sub}</small></span></div>)}
+          <svg className="cr-ld" aria-hidden="true">{placed.filter((d) => Math.abs(d.to - d.x) > 2).map((d) => <line key={d.name + d.iso} x1={`${d.x}%`} y1="0" x2={`${d.to}%`} y2="9" />)}</svg>
+          {placed.map((d) => <div key={d.name + d.iso} className={`cr-dot ${d.k} ${d.low ? "low" : ""}`} style={{ left: `${d.x}%`, "--to": d.to - d.x } as CSSProperties}><i /><span><b>{d.name}</b><small>{d.sub}</small></span></div>)}
         </div>
-        <p className="cr-v">{visits.length ? <><i />방문·전화 <b>{visits.length}건</b> ({md(visits[0])}{visits.length > 1 && `~${md(visits.at(-1)!)}`}){visits[0] === plus(VISIT0, r.visits[0]) && start < VISIT0 && " · 그 앞 방문 기록은 데이터에 없어요"}</> : "이 기간에는 방문·전화 기록이 없어요"}</p>
+        <p className="cr-v"><span>{visits.length ? <><i />방문·전화 <b>{visits.length}건</b> ({md(visits[0])}{visits.length > 1 && `~${md(visits.at(-1)!)}`}){visits[0] === plus(VISIT0, r.visits[0]) && start < VISIT0 && " · 그 앞 방문 기록은 데이터에 없어요"}</> : "이 기간에는 방문·전화 기록이 없어요"}</span>{line && leftEl}</p>
       </section>}
           {stop ? notes.length > 0 && <section><h4>최근 기록</h4>{notes.map((n, i) => <p key={i} className="cr-n"><b>{n[0]}</b>{n[1]}</p>)}</section>
             : notes.length > 0 && <TaggedNotes e={e} focus={focus} />}
@@ -94,7 +104,7 @@ export default function CaseRecord({ e, c, kindName, checked, onCheck, onBack, o
     <div className={embed ? "cr embed" : "panel board-one cr embed full"}>
       {!embed && <>
         <div className="dhead"><button className="to-list" onClick={onBack}>‹ {backName}</button><Image className="av av-img" src={avatarOf(e.id)} alt="" width={48} height={48} unoptimized />
-          <div><b>{nameOf(e.id)}{marks.map(([n, k]) => <mark key={n} className={`cr-m ${k}`}>{n}</mark>)}</b><span className="muted">{e.age ? `${e.age}세 ${e.sex ?? ""} · ` : ""}{e.dong} · {e.group}돌봄군 · 생활지원사 {e.worker}</span>{(e.links ?? []).filter((l) => l.state === "진행").map((l) => <button key={l.kind} className="lk-now" onClick={onLinkNow}>✓ 연계 중 <b>{l.org ?? l.kind}</b> · {l.date} 선택</button>)}</div>
+          <div><b>{nameOf(e.id)}{marks.map(([n, k]) => <mark key={n} className={`cr-m ${k}`}>{n}</mark>)}</b><span className="muted">{e.age ? `${e.age}세 ${e.sex ?? ""} · ` : ""}{e.dong} · {e.group}돌봄군 · 생활지원사 {e.worker}</span><LinkBadges e={e} onOpen={onLinkNow} /></div>{go}
           <div className="dh-r"><div className="dh-acts">{acts}</div>{tabs}</div></div>
         {note}
       </>}

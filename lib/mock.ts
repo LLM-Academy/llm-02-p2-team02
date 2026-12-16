@@ -7,12 +7,13 @@ import type {
   Meal, MemoResult, News, NoContact, RegisterInput, SaveRecordInput, TodayItem, VisitRecord,
 } from "./types";
 // 해나 님 달서구 240명 더미데이터 (2026-12-11 통합본) → scripts/make_demo_data.py 로 만든 화면용 파일
-import demo from "./demoData.json";
-import CASE_DATA from "./caseData.json";
-import CASE_PLAN_DATA from "./casePlan.json";
+import demo from "./demoData.json" with { type: "json" };
+import CASE_DATA from "./caseData.json" with { type: "json" };
+import CASE_PLAN_DATA from "./casePlan.json" with { type: "json" };
 // 임시 태그 10명 (비서 1 결과가 오면 바꿔요) · 점수는 서버와 같은 계산(score.ts)을 그대로 써요
 import { TEMP_CAUSES, TEMP_TAGS, questionOf } from "./tempTags.ts";
 import { splitCause } from "./links.ts";
+import { TODAY_LIST } from "./todayList.ts"; // 오늘의 목록 15명 (혜림이 준 표 · 12/16)
 import { compareScored, scoreElder, worseSpan, worseStreaks, type ChangeEv, type Ev, type FallEv, type ScoreElder, type Scored } from "./server/score.ts";
 
 type DemoElder = Elder & { avatar: string };
@@ -188,7 +189,7 @@ function scoreInput(e: Elder, seen?: Seen): ScoreElder {
   const ev = (m: ItemMark): Ev => ({ day: isoOf(m.r.date), saved: `${isoOf(m.r.date)} ${m.r.time ?? ""}`, recId: String(e.records.indexOf(m.r)), way: m.r.way ?? null, quote: m.r.text });
   return {
     id: e.id, group: e.group, usual: e.usual,
-    changes: marks.filter((m) => m.dir !== "괜찮음").map((m): ChangeEv => ({ ...ev(m), item: m.item, dir: m.dir, cmp: m.extra.includes("더") ? "더 나빠짐" : null })),
+    changes: marks.filter((m) => m.dir !== "괜찮음").map((m): ChangeEv => ({ ...ev(m), item: m.item, dir: m.dir, cmp: m.extra.includes("더") ? "더 나빠짐" : null, state: m.extra.includes("나쁨") ? "나쁨" : null })),
     falls: marks.flatMap((m): FallEv[] => m.extra.includes("휘청") ? [{ ...ev(m), kind: "휘청", injured: false }] : m.extra.includes("다친넘어짐") ? [{ ...ev(m), kind: "넘어짐", injured: true }] : []),
     neglect: marks.filter((m) => m.extra.includes("확인")).map(ev),
   };
@@ -203,12 +204,15 @@ export function worseWeeks(e: Elder): Record<string, { n: number; since: string 
   return out;
 }
 const itemOfReason = (t: string) => /^(휘청|넘어|4주 안)/.test(t) ? "거동·낙상" : TOPICS.find((x) => t.startsWith(x)) ?? "복약·음주";
+const LISTED = new Map(TODAY_LIST.map((x, i) => [x.id, { i, score: x.score }])); // 표의 순서와 점수
+/** 표의 점수 - 임시 태그로 센 점수. 새 메모가 들어오면 이 차이는 그대로 두고 늘어난 만큼만 올라가요 */
+const gapOf = (id: string) => { const l = LISTED.get(id), e = DEMO.elders.find((x) => x.id === id); return l && e ? l.score - (scoredOf(e)?.score ?? 0) : 0; };
 function rowOf(e: Elder, seen?: Seen): TodayItem | null {
   if (hasTags(e)) {
     const s = scoredOf(e, seen); if (!s) return null;
     const item = itemOfReason(s.reason), r = e.records[Number(s.recordId)];
     const quote = [...itemMarks(e, seen)].reverse().find((m) => m.r === r && m.item === item)?.quote ?? r.text;
-    return { elderId: e.id, rank: 0, score: s.score, yesterdayRank: null, reason: s.reason, evidence: s.evidence, item, proof: Number(s.recordId),
+    return { elderId: e.id, rank: 0, score: s.score == null ? null : s.score + gapOf(e.id), yesterdayRank: null, reason: s.reason, evidence: s.evidence, item, proof: Number(s.recordId),
       tie: { worse: s.worse, order: s.order, first: s.first }, ai: cutText(sentences(r.text).find((x) => x.includes(quote.replace(/["“”]/g, ""))) ?? quote, 26) };
   }
   const s = mealSignal(e, seen); if (!s) return null;
@@ -291,16 +295,19 @@ export function untested(elders: Elder[]) {
 function order(rows: TodayItem[], elders: Elder[]) {
   // 점수가 같을 때도 서버와 같은 순서: 중점 > 더 나빠짐 > 항목 순서(거동·낙상 → 식사량 → 기분·정서 → 기억·인지) > 먼저 시작된 분
   const key = (x: TodayItem) => ({ elderId: x.elderId, score: x.score, focus: elders.find((e) => e.id === x.elderId)?.group === "중점" ? 1 : 0, ...(x.tie ?? { worse: 0, order: 9, first: "" }) }) as Scored;
-  return rows.sort((a, b) => compareScored(key(a), key(b))).map((x, i) => ({ ...x, rank: i + 1 }));
+  // 점수가 같으면 표에 있는 분은 표의 순서대로
+  const at = (x: TodayItem) => LISTED.get(x.elderId)?.i ?? 99;
+  return rows.sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || at(a) - at(b) || compareScored(key(a), key(b))).map((x, i) => ({ ...x, rank: i + 1 }));
 }
 function buildToday(elders: Elder[], seen: Seen) {
-  return order(elders.filter((e) => svcOf(e) === "서비스중").map((e) => rowOf(e, seen)).filter((x): x is TodayItem => Boolean(x)), elders);
+  return order(elders.filter((e) => svcOf(e) === "서비스중" && LISTED.has(e.id)).map((e) => rowOf(e, seen)).filter((x): x is TodayItem => Boolean(x)), elders);
 }
 /** 새 기록이 들어온 그 어르신만 다시 계산해서 순서를 고쳐요. 붙는 표시: ↑ 방금 올라옴 / ● 새로 들어옴 / ● 다시 들어옴 */
 function rescore(db: Dashboard, elderId: string, at: string, signal: boolean, seen?: Seen) {
   const e = db.elders.find((x) => x.id === elderId); if (!e) return null;
   const old = db.today.find((x) => x.elderId === elderId), oldRank = old?.rank ?? null;
-  const row = svcOf(e) === "서비스중" ? rowOf(e, seen) : null;
+  // 표에 없던 분은 새로 나빠진 기록이 들어올 때만 목록에 올라와요
+  const row = svcOf(e) === "서비스중" && (old || signal || LISTED.has(elderId)) ? rowOf(e, seen) : null;
   db.today = order([...db.today.filter((x) => x.elderId !== elderId), ...(row ? [{ ...old, ...row, prevRank: oldRank, up: old?.up, fresh: old?.fresh, back: old?.back }] : [])], db.elders);
   db.builtAt = `${DEMO_TODAY.md} ${at}`;
   const me = db.today.find((x) => x.elderId === elderId);
@@ -379,7 +386,7 @@ export function draftForm13(em: Emergency, elder: Elder): Form13 {
 }
 
 /* ---------- 브라우저 저장소 ---------- */
-const KEY = "ax-demo-v13"; // v13: 혜림·채은 합침 (12/15) · v11: 이유 문구 "최근 4주 중 n주" · v10: 임시 태그 10명 · v7: B 요구사항 버전 2 (실시간 목록·연계 카드)
+const KEY = "ax-demo-v14"; // v14: 오늘의 목록 15명 (12/16) · v13: 혜림·채은 합침 (12/15) · v11: 이유 문구 "최근 4주 중 n주" · v10: 임시 태그 10명 · v7: B 요구사항 버전 2 (실시간 목록·연계 카드)
 // 오늘 아침부터 지금까지 비서들이 한 일 (예시). 숫자는 가상 데이터에서 센 값이에요
 let logSeq = 0;
 const L = (at: string, who: AgentLog["who"], text: string, more: Partial<AgentLog> = {}): AgentLog => ({ id: `lg-${Date.now()}-${logSeq++}`, at, who, text, ...more });
@@ -393,7 +400,7 @@ export function seedDashboard(): Dashboard {
     L("08:01", "03", `목록 위 ${TOP_N}명의 연계 추천을 미리 만들어 뒀어요 (기관 설정값)`),
   ] };
   // 오늘(기준일) 들어온 기록을 시각 순서대로 넣으며 그 어르신만 다시 계산해요 (실시간 갱신 · 더미데이터 그대로)
-  const todays = live.flatMap((e) => e.records.filter((r) => r.date === md && r.time).map((r) => ({ e, r }))).sort((a, b) => a.r.time!.localeCompare(b.r.time!));
+  const todays = live.filter((e) => LISTED.has(e.id)).flatMap((e) => e.records.filter((r) => r.date === md && r.time).map((r) => ({ e, r }))).sort((a, b) => a.r.time!.localeCompare(b.r.time!));
   for (const { e, r } of todays) {
     const before = db.today.find((x) => x.elderId === e.id)?.rank ?? null;
     const bad = itemMarks(e, (x) => x === r).some((m) => m.dir === "나빠짐");
@@ -588,7 +595,7 @@ export function mockLinks(elderId: string, links: LinkRec[], rejected: string[],
  * 같은 내용이 이어지면: 고른 날까지 안 올려요 ("다음 기록" 을 골랐으면 바로 "계속돼요"로 올려요)
  * 더 나빠지면: 고른 날과 상관없이 바로 올려요
  * 실제로는 은혜님 태그의 "지난 방문과 비교"(그대로 / 더 나빠짐) 값으로 갈라요. 지금은 시연 버튼 두 개로 흉내 내요 (시연용 글) */
-export const TRY_SAME = "밥은 반 그릇쯤 드심. 술 이야기는 하지 않으심.";
+export const TRY_SAME = "밥은 반 그릇쯤 드심. 국은 남기심.";
 export const TRY_WORSE = "밥을 아예 안 드심. 식탁 위 반찬이 그대로 있음.";
 export function mockTryMemo(elderId: string, kind: "same" | "worse") {
   const db = loadDB(); const e = db.elders.find((x) => x.id === elderId); if (!e) return db;

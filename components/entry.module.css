@@ -45,7 +45,7 @@
   word-break: keep-all;
 }
 
-.flow, .steps {
+.flow {
   padding: 0;
   list-style: none;
 }
@@ -56,13 +56,13 @@
   margin: 28px 0 0;
 }
 
-.flow li, .steps li {
+.flow li {
   display: flex;
   align-items: center;
   gap: 12px;
 }
 
-.flow svg, .back svg {
+.flow svg {
   flex: none;
   width: 19px;
   height: 19px;
@@ -80,7 +80,7 @@
   word-break: keep-all;
 }
 
-.choices, .form, .steps {
+.choices, .form {
   display: grid;
   gap: 12px;
   margin: 24px 0 0;
@@ -127,15 +127,6 @@
   height: 21px;
 }
 
-.steps li {
-  align-items: flex-start;
-  padding-block: 12px;
-  border-bottom: 1px solid var(--line);
-}
-
-.steps h3 { margin: 0; font-size: 16px; }
-.steps li p { margin-top: 2px; font-size: 14px; }
-
 .form label {
   display: grid;
   gap: 6px;
@@ -162,28 +153,6 @@
   border-top: 1px solid var(--line);
   font-size: 13px;
 }
-
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  margin-top: 24px;
-}
-
-.actions a { text-decoration: none; }
-
-.back {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  color: var(--brand-700);
-  font-weight: 700;
-}
-
-.back:hover { text-decoration: underline; }
 
 @media (max-width: 760px) {
   .page { min-height: auto; padding: 16px; }

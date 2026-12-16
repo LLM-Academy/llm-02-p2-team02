@@ -49,6 +49,7 @@ npm install
 npm run dev
 ```
 
+- Windows는 저장소를 내려받아 **`run.bat`을 더블클릭**해도 돼요. 처음 한 번은 설치 때문에 시간이 걸려요.
 - 브라우저에서 http://localhost:3000 을 열어요.
 - 처음 화면에서 **생활지원사** 또는 **전담복지사**를 골라요. 생활지원사 화면은 휴대폰 크기로 보는 게 좋아요.
 - 키가 하나도 없어도 끝까지 눌러 볼 수 있어요. 이때 어르신 · 기록은 가상 데이터, AI 결과는 미리 정한 예시예요.
@@ -64,7 +65,6 @@ npm run dev
 | 생활지원사: 말하기 → 글자 | 키보드 마이크 · 직접 쓰기 | `DEEPGRAM_API_KEY` |
 | 기록 저장 | 흉내만 (저장 안 함) | `NEXT_PUBLIC_CAREGIVER_LIVE=true`면 내 컴퓨터 `records/` 폴더, DB 키 셋까지 넣으면 D1 |
 | 전담복지사: DB의 진짜 기록으로 오늘의 목록 | 예시 데이터 | Cloudflare D1 키 셋 + `NEXT_PUBLIC_USE_MOCK=false` |
-| 지도로 보기의 배경 지도 | 기본 그림 지도 | `NEXT_PUBLIC_KAKAO_MAP_KEY` |
 
 - D1에 표를 만드는 SQL은 `db/`에 있어요.
 - D1 무료 요금제는 **하루 쓰기 10만 줄**이 계정 전체 한도예요. 큰 데이터를 한꺼번에 넣으면 그날 저장이 막혀요.
@@ -79,11 +79,22 @@ npm run build     # 배포용 빌드
 
 ---
 
+### 배포 중인 앱과 똑같이 만들기 (키 넣기)
+
+`main`의 코드를 그대로 배포해요. 키만 넣으면 같은 앱이 돼요.
+
+1. **키**: `.env.example`을 `.env.local`로 복사하고 제미나이, Deepgram, Cloudflare 값을 채워요. `NEXT_PUBLIC_CAREGIVER_LIVE=true`, `NEXT_PUBLIC_USE_MOCK=false`로 바꿔요.
+2. **DB**: Cloudflare D1을 만들고 [`db/`](db/)의 SQL로 표를 만들어요. 어르신과 기록 자료는 `test` 브랜치의 `더미데이터/`에 있어요.
+3. **로그인**: `LOGIN_PASSWORD`와 `LOGIN_SECRET`을 둘 다 넣어요. 하나만 넣으면 사이트가 막혀요.
+4. **Vercel**: 저장소를 연결하고 같은 이름의 값을 넣은 뒤 `main`을 배포해요. 저장소 맨 위가 프로젝트 폴더예요.
+
+---
+
 ## 쓰는 자료
 
-- **가상 어르신 241명과 방문 · 전화 기록** (`더미데이터/`): 대구 달서구를 본뜬 가짜 데이터예요. 실제 개인정보는 없어요.
+- **가상 어르신 241명과 방문 · 전화 기록** (`test` 브랜치의 `더미데이터/`): 대구 달서구를 본뜬 가짜 데이터예요. 실제 개인정보는 없어요.
 - **보건복지부 「2026년 노인맞춤돌봄서비스 사업안내」**: 긴급 11가지, 서식 제10호 · 제13호, 생활지원사 1명당 어르신 수 등 규칙의 근거
-- 구글 제미나이, Deepgram, Cloudflare D1, 카카오맵 JavaScript SDK, Vercel
+- 구글 제미나이, Deepgram, Cloudflare D1, Vercel
 
 ---
 
@@ -91,6 +102,29 @@ npm run build     # 배포용 빌드
 
 - Vercel 무료(Hobby) 플랜이에요. 팀 저장소는 학원 조직 소유라 Vercel에 바로 연결할 수 없어서, 팀원 개인 계정의 포크를 연결해요.
 - 환경 변수는 위 키 표와 같은 이름으로 Vercel 프로젝트 설정에 넣어요.
+
+## 폴더
+
+| 폴더 · 파일 | 내용 |
+|---|---|
+| [`app/`](app/) | 화면과 서버 주소: 생활지원사(`caregiver/`), 전담복지사(`social-worker/`), 로그인, API(`api/`) |
+| [`components/`](components/) | 여러 화면이 같이 쓰는 조각 |
+| [`lib/`](lib/) | 규칙 코드: 태그 검사, 긴급, 연계 추천. 점수와 DB 연결은 `lib/server/` |
+| [`config/`](config/) | 태그 이름, AI 지침, DB 설정 |
+| [`db/`](db/) | Cloudflare D1 표를 만드는 SQL |
+| [`data/`](data/) | 예시 어르신 1명 |
+| [`public/`](public/) | 어르신 그림, 아이콘, 아우리 캐릭터 |
+| [`tests/`](tests/) | 자동 시험 112개 (인터넷과 키 없이) |
+| `run.bat` | Windows에서 더블클릭으로 실행 |
+| `.env.example` | 키 이름 견본 |
+
+## 브랜치
+
+| 브랜치 | 들어 있는 것 |
+|---|---|
+| `main` (지금 보는 곳) | 배포하는 앱 코드 |
+| [`test`](https://github.com/LLM-Academy/llm-02-p2-team02/tree/test) | 조사 · 인터뷰 · 기획 문서, 더미데이터, 발표 자료 |
+| 팀원 이름 브랜치 | 각자 작업한 과정 |
 
 ## 팀
 
