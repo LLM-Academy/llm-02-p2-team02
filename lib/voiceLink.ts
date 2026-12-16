@@ -63,7 +63,7 @@ export function toTagResult(r: 기록, 업무내용: string): TagResult {
     식사량: { 양: { ...r.식사량.양 }, 끼니: { ...r.식사량.끼니 } },
     상태,
     변화한_점: r.변화한점.map((c) => { const out = { ...c, 이유_원문: c.이유_원문 ?? "" }; delete out.지난; return out; }), // 지난: 화면에만 쓰는 칸
-    체크해야_할_점: r.체크해야할점.map((c): Check => ({ ...c, 비교한_기록: c.비교한_기록 ?? "" })),
+    체크해야_할_점: r.체크해야할점.map((c): Check => ({ 직접_표시: [], ...c, 비교한_기록: c.비교한_기록 ?? "" })), // 직접_표시: 화면 칸이 생기기 전까지 빈 목록
     업무내용,
   };
 }
@@ -90,14 +90,14 @@ export function buildAsk(r: TagResult): 되묻기[] | null {
 
 /** 재훈 /api/tag 가 내려 주는 되묻기 목록 (lib/compare.ts reasonsToAsk, 12/14) → 화면 모양.
  *  다른 점: 재훈 쪽 한마디_더는 버튼 이름 목록이라, 한 번 더 묻는 말을 여기서 붙여요. "모르겠어요"가 없으면 끝에 더해요 */
-type ServerAsk = { 항목: string; 종류: "이유" | "같나요"; 질문: string; 버튼: string[]; 여러_개_선택?: boolean; 한마디_더?: string[] | Record<string, string>; 직접_말하기?: boolean; 지난_이유?: string[] };
+type ServerAsk = { 항목: string; 종류: "이유" | "같나요"; 질문: string; 버튼: string[]; 여러_개_선택?: boolean; 한마디_더?: string[] | Record<string, string>; 직접_말하기?: boolean; 지난_이유?: string[]; 지난_이유_원문?: string };
 export function fromServerAsks(list: ServerAsk[] | null | undefined): 되묻기[] | null {
   if (!list?.length) return null;
   return list.map((a): 되묻기 => {
     const 버튼 = a.버튼.includes("모르겠어요") ? a.버튼 : [...a.버튼, "모르겠어요"];
     const 한마디_더 = Array.isArray(a.한마디_더) ? Object.fromEntries(a.한마디_더.map((b) => [b, 한마디_질문[b] ?? "한마디만 더 말씀해 주세요."])) : a.한마디_더 ?? {};
     const common = { 항목: a.항목, 질문: a.질문, 버튼, 여러_개_선택: a.여러_개_선택 ?? true, 한마디_더, 직접_말하기: a.직접_말하기 ?? true };
-    return a.종류 === "같나요" ? { ...common, 종류: "같나요", 지난_이유: a.지난_이유 ?? [] } : { ...common, 종류: "이유" };
+    return a.종류 === "같나요" ? { ...common, 종류: "같나요", 지난_이유: a.지난_이유 ?? [], ...(a.지난_이유_원문 ? { 지난_이유_원문: a.지난_이유_원문 } : {}) } : { ...common, 종류: "이유" };
   });
 }
 
@@ -121,7 +121,7 @@ export function emptyResult(만남: boolean): TagResult {
     식사량: { 양: { 값: 없음 }, 끼니: { 값: 없음 } },
     상태,
     변화한_점: [],
-    체크해야_할_점: 만남 ? [] : [{ 항목: tags.체크해야_할_점.그밖_항목, 할_일: tags.통화_상대.연락_안되면_할일, 누가: tags.체크해야_할_점.누가[0].값, 긴급: [], 신호: "", 비교한_기록: "", 소식: "", 근거: "" }],
+    체크해야_할_점: 만남 ? [] : [{ 항목: tags.체크해야_할_점.그밖_항목, 할_일: tags.통화_상대.연락_안되면_할일, 누가: tags.체크해야_할_점.누가[0].값, 긴급: [], 신호: "", 비교한_기록: "", 소식: "", 근거: "", 직접_표시: [] }],
     업무내용: "",
   };
 }

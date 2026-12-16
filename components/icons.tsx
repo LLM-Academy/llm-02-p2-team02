@@ -14,6 +14,9 @@ export const IconStop = () => (
 export const IconCheck = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor" stroke="none" opacity=".15" /><path d="M8 12.5l2.7 2.7L16 9.8" /></svg>
 );
+export const IconPencil = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m14 6 4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11z" /></svg>
+);
 export const IconWhy = () => (
   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--brand-500)" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M12 8v5M12 16.5v.5" /></svg>
 );
@@ -58,4 +61,17 @@ export const IconSend = () => (
 );
 export const IconRooms = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" {...line} aria-hidden="true"><path d="M3 11l5-4.5 5 4.5M4.5 10v9.5h7V10M13 11.5l4-3.5 4 3.5M14 10.8V19.5h6v-8.7" /><path d="M7 19.5v-4h2v4M16 19.5v-3h2v3" /></svg>
+);
+export const IconPeople = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6" /><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.6c1.9.9 3 2.8 3 5.4" /></svg>
+);
+/* 최근 기록의 연락 방법 (혜림 12/16). 그림은 '지금 받는 서비스' 카드의 수화기·집과 같아요 */
+export const IconCall = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" {...line} aria-hidden="true"><path d="M5 3.5h4l1.8 4.7-2.4 1.6a12 12 0 0 0 5.8 5.8l1.6-2.4 4.7 1.8v4a1.8 1.8 0 0 1-2 1.8A16.5 16.5 0 0 1 3.2 5.5 1.8 1.8 0 0 1 5 3.5z" /></svg>
+);
+export const IconVisit = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" {...line} aria-hidden="true"><path d="M3 11l9-8 9 8M5.5 9.5V20h13V9.5M10 20v-6h4v6" /></svg>
+);
+export const IconLink = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" {...line} aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3.1-3.1a4 4 0 0 0-5.7-5.7L11.8 6.5" /><path d="M14 10a4 4 0 0 0-5.7 0l-3.1 3.1a4 4 0 0 0 5.7 5.7l1.3-1.3" /></svg>
 );

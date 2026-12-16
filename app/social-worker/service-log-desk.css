@@ -1,0 +1,66 @@
+/* 전담복지사 화면의 "업무일지" 조각 꾸밈 (신은혜 12/15) — ServiceLogDesk.tsx 만 써요.
+   - 이 조각은 바깥 화면의 꾸밈(.panel 등)에 기대지 않아요. 어느 디자인에 꽂아도 기본 모양이 나와요.
+   - 색·둥글기는 globals.css 의 값을 쓰고, 없으면 뒤에 적은 값으로 보여요. 디자인에 맞게 이 파일만 고치면 돼요.
+   - 오른쪽 표(서식 제10호) 모양은 components/service-log.css 에 있어요 (생활지원사 화면과 함께 써요). */
+.sld{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:12px;align-items:start;min-width:0}
+.sld-box{background:var(--surface,#fff);border:1px solid var(--line,#e3e8f0);border-radius:var(--r-xl,18px);padding:16px 18px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.sld-box h2{margin:0;font-size:20px;line-height:1.3}
+.sld-count{font-weight:700}
+.sld-find{width:100%;padding:9px 12px;border:1px solid var(--line-strong,#cbd3df);border-radius:10px;background:var(--surface,#fff);color:inherit;font:inherit;font-size:14px}
+.sld-list{list-style:none;margin:0;padding:0 2px 0 0;display:flex;flex-direction:column;gap:6px;overflow-y:auto;max-height:min(70vh,640px)}
+.sld-list button{width:100%;display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line,#e3e8f0);border-radius:12px;background:var(--surface,#fff);color:inherit;font:inherit;text-align:left;cursor:pointer}
+.sld-list button:hover{background:var(--brand-50,#f4effd)}
+.sld-list button.on{background:var(--brand-50,#f4effd);border-color:var(--brand-500,#6a3fc4);box-shadow:inset 3px 0 0 var(--brand-500,#6a3fc4)}
+.sld-list img{width:52px;height:52px;border-radius:50%;flex:none}
+.sld-list b{min-width:0;overflow:hidden;font-size:19.5px;text-overflow:ellipsis;white-space:nowrap}
+.sld-nav{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sld-btn{min-height:40px;padding:0 14px;border:1px solid var(--line-strong,#cbd3df);border-radius:10px;background:var(--surface,#fff);color:inherit;font:inherit;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}
+.sld-btn:hover{background:var(--bg,#f6f7fb)}
+.sld-btn:disabled{background:#EEF1F5;border-color:#EEF1F5;color:var(--faint,#9aa3b2);cursor:default}
+.sld-note{margin:0;color:var(--sub,#5a6577);font-size:13px}
+@media (max-width:900px){.sld{grid-template-columns:1fr}.sld-list{max-height:220px}}
+
+/* 전담복지사 새 화면에 맞추기 (혜림 12/15) */
+.sld-count{margin-left:4px;font-size:16px;color:var(--brand-700,#47268c)}
+.sld-list button{min-height:56px}
+.sld-note{font-size:13.5px}
+.sld-find:focus-visible,.sld-list button:focus-visible,.sld-btn:focus-visible{outline:2px solid var(--brand-600,#5a2fb2);outline-offset:1px}
+.sld .f10p{font-size:14.5px}
+.sld .f10p-no{font-size:14px;margin-bottom:-4px}
+.sld .f10p td.f10p-log .f10-sum{font-size:15px}
+.sld .f10p-memo{font-size:14px}
+.sld .f10p-tag{font-size:13.5px}
+.sld .f10p col:nth-child(3){width:104px!important}
+.sld .f10p col:nth-child(n+4):nth-child(-n+6){width:76px!important}
+/* 넓은 화면: 화면 높이를 꽉 채우고, 목록과 표는 각자 안에서 스크롤해요 */
+@media (min-width:1101px) and (min-height:600px){
+  .sld{flex:1 1 auto;min-height:0;grid-template-rows:minmax(0,1fr);align-items:stretch}
+  .sld-box{min-height:0}
+  .sld-list{flex:1 1 auto;min-height:0;max-height:none}
+  .sld-box:last-child{overflow-y:auto}
+  .sld-box:last-child>*{flex:none}
+}
+
+/* 일련번호와 10명씩 보기 (혜림 12/16) */
+.sld-no{flex:none;width:36px;text-align:center;font-style:normal;font-size:18.2px;font-weight:800;color:var(--brand-700,#47268c);font-variant-numeric:tabular-nums}
+.sld-list .sld-more button{justify-content:center;min-height:38px;padding:6px;border-color:transparent;background:none;color:var(--sub,#5a6577);font-size:13.5px;font-weight:600}
+/* 넓은 화면: 10명이 칸 높이에 딱 맞아요 (줄 사이 6px가 9번) */
+@media (min-width:1101px) and (min-height:600px){
+  .sld-list{container-type:size}
+  .sld-list>li:not(.sld-more,.sld-note){flex:none;height:max(62px,calc((100cqh - 54px) / 10))}
+  .sld-list>li:not(.sld-more)>button{height:100%;padding-block:4px}
+  .sld-list>.sld-more{flex:none}
+}
+
+/* 표 위의 "몇 월 | 이름" 띠 (혜림 12/16): 하얀 판이 보라 끝을 덮은 모양 */
+.sld-t{flex:0 1 480px;min-width:0;border-radius:12px 24px 24px 12px;background:linear-gradient(160deg,color-mix(in srgb,var(--brand-500,#8b68ff) 70%,white),var(--brand-600,#5a2fb2));box-shadow:0 8px 18px rgb(63 37 115/16%)}
+.sld-t>div{display:flex;align-items:center;gap:18px;min-height:72px;margin-right:28px;padding:8px 22px;box-sizing:border-box;border-radius:12px 22px 22px 12px;background:linear-gradient(165deg,#fff 35%,#eeebf5);box-shadow:4px 0 10px rgb(40 18 92/28%),inset 0 1px 0 #fff}
+.sld-t b,.sld-t small{display:block;white-space:nowrap}
+.sld-t small{color:var(--sub,#5a6577);font-size:13.5px;line-height:1.3}
+.sld-tm{flex:none;padding-right:20px;border-right:2px solid #cfc8de;text-align:center}
+.sld-tm b{color:var(--brand-700,#47268c);font-size:29px;line-height:1.1;font-variant-numeric:tabular-nums}
+.sld-t svg{flex:none;width:32px;height:32px;color:var(--brand-600,#5a2fb2)}
+.sld-tn{min-width:0}
+.sld-tn b{overflow:hidden;font-size:23px;line-height:1.25;text-overflow:ellipsis}
+.sld-tn small{overflow:hidden;text-overflow:ellipsis}
+@media (max-width:640px){.sld-nav{flex-wrap:wrap}.sld-t{order:-1;flex:1 0 100%}}

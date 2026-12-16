@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { FORM13_TYPES, addDays, nameOf } from "@/lib/mock";
 import type { Emergency, Form13 } from "@/lib/types";
 
-type Props = { em: Emergency; onClose: () => void; onSave: (form: Form13, checked: boolean) => void };
+type Props = { em: Emergency; onClose: () => void; onSave: (form: Form13, checked: boolean) => Promise<boolean> }; // onSave: 저장됐으면 true
 type Key = Exclude<keyof Form13, "types">;
 
 export default function Form13Drawer({ em, onClose, onSave }: Props) {
@@ -13,7 +13,10 @@ export default function Form13Drawer({ em, onClose, onSave }: Props) {
   const [copied, setCopied] = useState("");
   const day = em.at.split(" ")[0];
   const set = (k: Key, v: string) => setF((x) => ({ ...x, [k]: v }));
-  const close = () => { onSave(f, em.checked); onClose(); };
+  const [busy, setBusy] = useState(false), [failed, setFailed] = useState(false);
+  // 저장이 안 되면 쓴 글이 사라지지 않게 창을 그대로 둬요 (안내 글은 화면 위에 떠요)
+  const save = async (checked: boolean) => { if (busy) return false; setBusy(true); const ok = await onSave(f, checked); setBusy(false); setFailed(!ok); return ok; };
+  const close = async () => { if (await save(em.checked)) onClose(); };
 
   useEffect(() => {
     const onKey = (ev: KeyboardEvent) => { if (ev.key === "Escape") close(); };
@@ -76,7 +79,8 @@ export default function Form13Drawer({ em, onClose, onSave }: Props) {
         </div>
         <div className="m-foot">
           <button className="btn" onClick={async () => { try { await navigator.clipboard.writeText(text()); setCopied("복사했어요"); } catch { setCopied("복사 안 됨"); } }}>{copied || "초안 복사"}</button>
-          <button className="btn pri" style={{ flex: 1 }} onClick={() => onSave(f, true)}>다 확인했어요</button>
+          {failed && <button className="btn" onClick={onClose}>저장하지 않고 닫기</button>}
+          <button className="btn pri" style={{ flex: 1 }} disabled={busy} onClick={() => save(true)}>{busy ? "저장하는 중…" : "다 확인했어요"}</button>
         </div>
       </div>
     </div>

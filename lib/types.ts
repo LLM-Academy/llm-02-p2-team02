@@ -13,11 +13,17 @@ export type VisitRecord = {
   text: string; // 생활지원사 메모 원문 (없으면 "")
 };
 
+/** 실제 태그 근거 한 줄 (lib/server/marks.ts) · rec = records 의 몇 번째 기록인지 */
+export type ElderMark = { rec: number; item: string; dir: "나빠짐" | "좋아짐" | "괜찮음"; quote: string; extra: string[] };
+
 /** 가상 어르신 (실제 개인정보 아님) */
 /** 이어진 나빠짐 한 줄 (재훈 lib/server/score.ts Streak 과 같은 모양) */
 export type Streak = { 항목: string; 주: number; 시작: string };
 /** 자기방임 의심 신호 한 건 (재훈 NeglectSignal 과 같은 모양) · 술약 = 같은 기록 복약·음주가 "나쁨" */
 export type NeglectSignal = { 날짜: string; 근거: string; 비교한_기록: string[]; 술약: boolean };
+/** 방문 전 알림 한 줄 (GET /api/caregiver-todos, lib/server/caregiverTodos.ts · 은혜 12/14) */
+export type CaregiverTodo = { elderId: string; date: string; topic: string; text: string; missed?: string };
+
 export type Elder = {
   id: string;
   name?: string; // 가명 (모두 가상 인물 · 해나 더미데이터 / 재훈 음성 에이전트)
@@ -38,9 +44,10 @@ export type Elder = {
   firstYear?: number;
   survey?: string[]; // 작년 선정조사 23문항 답 (S-1~9, P-1~7, M-1~7 순서)
   worseStreaks?: Streak[]; // 2주 이상 이어진 나빠짐 (재훈 dashboard · 채은 12/14) — 연계 카드·장기요양 버튼에 써요
+  marks?: ElderMark[]; // 실제 태그 근거 (서버). 없으면 예시 모드라서 임시 태그를 써요
   neglectSignals?: NeglectSignal[]; // 자기방임 의심 신호 최근 4주 (재훈 dashboard · 채은 12/14) — 판정 아님
   tests?: Record<string, string>; // 마지막 검사일 {우울, 기억력, 낙상} "2026-08-12" · 하반기 검사 안 한 분 (채은 12/14)
-  visitTodos?: { date: string; text: string }[]; // 방문 전 알림: 지난 기록에서 "다음 방문 확인"으로 남긴 할 일 (은혜가 재훈 DB에서 꺼내 줄 자리)
+  visitTodos?: { date: string; text: string; topic?: string; missed?: string }[]; // 방문 전 알림: 지난 기록에서 "다음 방문 확인"으로 남긴 할 일 (진짜 연결은 GET /api/caregiver-todos · missed: 그 뒤 확인 못 한 날)
   weekPlan?: { 방문?: number; 전화?: number } | null; // 주마다 안부확인 횟수 (제공계획 · 더미 일반 방문1+전화2 / 중점 방문2+전화1) — 생활지원사 첫 화면 "이번 주"
   lat?: number | null; // 지도로 보기: 더미데이터의 가짜 위치 (위도)
   lng?: number | null; // (경도)
@@ -141,6 +148,7 @@ export type Emergency = {
   checked: boolean;
   isNew: boolean;
   assumed: boolean; // 예전 값 (12/11 은혜: 긴급은 AI가 붙여요 → 화면의 "가정" 배지는 뗌)
+  evidence?: string[]; // 함께 볼 기록: 같은 종류의 앞뒤 기록 (lib/emergencyEvidence.ts)
   compared?: string; // 큰소리 반복으로 붙은 학대 의심: 비교한 지난 기록 날짜
   reportedBy?: string; // 학대 의심 [신고함]: 누른 사람 (예: S-01)
   reportedAt?: string; // 학대 의심 [신고함]: 누른 시각
@@ -150,7 +158,8 @@ export type Emergency = {
 };
 
 /** 발생·발견 정보: 생활지원사 화면에서 받지 않고 전담복지사가 채워요 (B 요구사항 A, 12/11) */
-export type EmergencyScene = { at: string; found: string; place: "" | "집 안" | "집 밖"; finder: string };
+// atDay·foundDay: "2026-12-14" (채은 12/14 "날짜 선택도"). 날짜만 알고 시각을 모르면 시각은 빈 글자
+export type EmergencyScene = { atDay?: string; at: string; foundDay?: string; found: string; place: "" | "집 안" | "집 밖"; finder: string };
 
 /** [긴급 직접 등록] 입력 */
 export type RegisterInput = { elderId: string; type: string; note: string } & EmergencyScene;
@@ -167,6 +176,9 @@ export type TodayItem = {
   up?: string; // "↑ 방금 올라옴 (09:40 기록)"의 시각 — [확인함] 누를 때까지 남아요
   fresh?: string; // "● 새로 들어옴" 시각
   back?: string; // "● 다시 들어옴 (12/11 확인함)"의 확인한 날
+  item?: string; // 이유의 항목 (예: "기분·정서") — 목록 그래프가 이 항목을 그려요
+  proof?: number; // 근거 기록이 records 의 몇 번째인지 (예시 모드)
+  tie?: { worse: number; order: number; first: string }; // 점수가 같을 때 순서 (예시 모드, score.ts 와 같은 기준)
   ai?: string; // AI 한 줄 (DB 오늘의목록 "AI한줄" JSON에서 문장만 · 25자 안팎 · 비면 숨김 · 채은 12/14)
 };
 

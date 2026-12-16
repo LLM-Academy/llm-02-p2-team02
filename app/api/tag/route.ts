@@ -1,6 +1,8 @@
+import fieldsJson from "@/config/fields.json";
 import tagsJson from "@/config/tags.json";
 import { errorResponse, UserError } from "@/lib/errors.ts";
-import { compareWithPast } from "@/lib/compare.ts";
+import { compareWithPast, reasonsToAsk } from "@/lib/compare.ts";
+import { fillFields, pickFields, type FieldConfig } from "@/lib/fields.ts";
 import { tagMemo } from "@/lib/gemini.ts";
 import { findElder } from "@/lib/elders.ts";
 import { isDate, isMethod, recentHistory } from "@/lib/records.ts";
@@ -8,6 +10,7 @@ import type { TagConfig } from "@/lib/tags.ts";
 import { validate } from "@/lib/validate.ts";
 
 const tags = tagsJson as TagConfig;
+const log = fieldsJson as FieldConfig;
 
 export async function POST(request: Request) {
   try {
@@ -25,9 +28,12 @@ export async function POST(request: Request) {
       key: process.env.GEMINI_API_KEY,
       model: process.env.GEMINI_MODEL,
       baseUrl: process.env.GEMINI_BASE_URL,
-    });
+    }, log);
     const checked = validate(raw, text, tags);
-    return Response.json({ ...checked, result: compareWithPast(checked.result, past, method, tags) });
+    const { fields, issues } = fillFields(pickFields(log), raw, { memo: text });
+    const result = compareWithPast(checked.result, past, method, tags);
+    const asks = reasonsToAsk(result, tags);
+    return Response.json({ ...checked, result, issues: [...checked.issues, ...issues], fields, 되묻기: asks.length ? asks : null });
   } catch (e) {
     return errorResponse(e);
   }

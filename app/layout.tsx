@@ -4,7 +4,8 @@ import { SERVICE } from "@/lib/brand";
 
 export const metadata: Metadata = {
   title: SERVICE.name,
-  description: `생활지원사·전담복지사를 돕는 AI 서비스 · ${SERVICE.name} (임시 이름)`,
+  icons: { icon: SERVICE.icon, apple: SERVICE.icon },
+  description: `생활지원사·전담복지사를 돕는 AI 서비스 · ${SERVICE.name}`,
 };
 
 export const viewport: Viewport = {
