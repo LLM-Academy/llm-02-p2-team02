@@ -4,7 +4,7 @@
 
 대구 노인맞춤돌봄서비스의 **생활지원사**(휴대폰)와 **전담복지사**(PC)를 돕는 AI 웹 서비스예요. 실전 AX 프로젝트 2조(데이터2팀)가 만들었어요.
 
-- **시험 주소**: https://llm-02-p2-team02.vercel.app (가상 데이터 · 테스트 DB)
+- **배포 주소**: https://auri-team02.vercel.app (가상 데이터 · 로그인 필요)
 - **바로 실행**: `git clone` → `npm install` → `npm run dev` (아래 [실행](#실행))
 
 ---
