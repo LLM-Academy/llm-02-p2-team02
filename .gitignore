@@ -43,3 +43,5 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# 비밀번호와 API 키가 든 파일(.env)은 깃허브에 올리지 않아요
