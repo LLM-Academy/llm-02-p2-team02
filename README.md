@@ -1,99 +1,41 @@
-# 아우리 — 생활지원사의 기록이 전담복지사의 할 일로 이어져요
+# 권혜림 — 화면 디자인과 화면 개발
 
-> 아우리는 생활지원사의 기록을 전담복지사의 다음 할 일로 이어 줘요.
+**아우리**는 생활지원사의 기록을 전담복지사의 할 일로 이어 주는 AI 웹 서비스예요. 이 브랜치에는 두 화면의 디자인과 코드가 있어요. 마지막 디자인(12월 16일)까지 `main`에 들어갔어요.
 
-대구 노인맞춤돌봄서비스의 **생활지원사**(휴대폰)와 **전담복지사**(PC)를 돕는 AI 웹 서비스예요. 실전 AX 프로젝트 2조(데이터2팀)가 만들었어요.
+- **최종 코드와 실행 방법**: [`main` 브랜치](https://github.com/LLM-Academy/llm-02-p2-team02/blob/main/README.md)
+- **배포 주소**: https://auri-team02.vercel.app (가상 데이터 · 로그인 필요)
 
-- **시험 주소**: https://llm-02-p2-team02.vercel.app (가상 데이터 · 테스트 DB)
-- **바로 실행**: `git clone` → `npm install` → `npm run dev` (아래 [실행](#실행))
+> 오류를 고친 최종본은 `main`에 있으니 실행은 `main`에서 해 주세요.
 
----
+## 화면
 
-## 무엇을 하나요
-
-| | |
+| 생활지원사 (휴대폰) | 전담복지사 (PC) |
 |---|---|
-| **누구를 위해** | 어르신 약 15명을 맡아 매주 방문·전화하는 생활지원사, 생활지원사 여러 명의 기록을 보고 판단하는 전담복지사 |
-| **무엇이 문제** | 생활지원사는 어르신의 작은 변화를 가장 먼저 보지만, 그 변화를 쌓고 비교해서 전할 방법이 없어요. 위험 신호가 사고가 난 뒤에야 보고돼요 |
-| **아우리의 약속** | 생활지원사가 남긴 메모 한 줄이 태그로 쌓이고, 전담복지사 화면에서 "오늘 먼저 챙길 어르신"과 그 이유로 바뀌어요 |
-| **원칙** | 판단과 결정은 사람이 해요. 어르신은 AI를 직접 만나지 않고, 통화는 녹음하지 않아요. 정부 노인맞춤돌봄시스템 입력을 대신하지 않아요 |
+| <img src="https://raw.githubusercontent.com/LLM-Academy/llm-02-p2-team02/main/readme-images/caregiver.webp" alt="생활지원사 화면" width="220"> | <img src="https://raw.githubusercontent.com/LLM-Academy/llm-02-p2-team02/main/readme-images/today.webp" alt="전담복지사 오늘의 목록 화면" width="560"> |
 
-**사용 흐름**
+## 만든 화면
 
-생활지원사: 어르신 고르기 → 방문·전화 → 메모(말하기·쓰기) → AI가 정리 → 이유 묻기 → 저장 → 업무일지 초안
-전담복지사: 긴급 → 오늘의 목록(먼저 챙길 순서와 이유) → 어르신 한 장 정리 → 확인 요청 · 상담 준비 · 연계 추천
+| 화면 | 코드 |
+|---|---|
+| 로그인 | [app/login](app/login) |
+| 생활지원사: 인사, 홈, 말하기와 기록, 기록 보기 | [CaregiverApp.tsx](app/caregiver/CaregiverApp.tsx) · [Greeting.tsx](app/caregiver/Greeting.tsx) |
+| 전담복지사: 오늘의 목록, 긴급 상황, 사례 일정 | [SocialWorkerApp.tsx](app/social-worker/SocialWorkerApp.tsx) · [CaseBoard.tsx](app/social-worker/CaseBoard.tsx) |
+| 연계 추천과 연계 진행 중 | [LinkPrograms.tsx](app/social-worker/LinkPrograms.tsx) · [LinkBoard.tsx](app/social-worker/LinkBoard.tsx) |
+| 아우리 캐릭터 | [Auri.tsx](app/social-worker/Auri.tsx) |
+| 색과 글자 모양 | [globals.css](app/globals.css) · [screens.css](app/screens.css) |
 
----
+## 그 밖에 만든 것
 
-## 🤖 AI 기능
+| 내용 | 파일 |
+|---|---|
+| 간트차트 · WBS | [간트차트_WBS.html](%EC%9D%BC%EC%A0%95/%EA%B0%84%ED%8A%B8%EC%B0%A8%ED%8A%B8_WBS.html) |
+| 12월 11일 첫 시연용 데모 (파일 하나로 열려요) | [demo](demo/README.md) |
+| 화면과 서버가 주고받는 약속 | [API 계약 초안](docs/API_%EA%B3%84%EC%95%BD_%EC%B4%88%EC%95%88.md) |
 
-| 기능 | 무엇을 하나 | 어떻게 |
-|---|---|---|
-| 🎙 **말하기 → 글자** | 생활지원사가 말한 메모를 글로 바꿔요 | Deepgram |
-| 🏷 **비서 1 · 메모 정리** | 메모에서 식사량 · 상태 10가지 · 변화한 점 · 체크할 점 · 긴급 11가지를 뽑아요. 근거 문장이 메모에 없으면 "확인 필요"로 표시하거나 빼요 | 제미나이 + 규칙 검사 (`config/tags.json`, `lib/`) |
-| ❓ **이유 묻기** | 나빠진 것이 있는데 이유가 메모에 없으면 생활지원사에게 고르게 해요 | 규칙 코드 |
-| 📝 **업무일지 초안** | 서식 제10호 서비스 제공지의 업무내용 초안을 써요. 복사해서 쓰는 용도예요 | 제미나이 (`config/fields.json`) |
-| 📋 **비서 2 · 오늘의 목록** | 기록이 들어오면 점수를 다시 계산해 먼저 챙길 어르신 순서와 이유를 보여 줘요 | 규칙 코드 (`lib/server/score.ts`). 점수 · 순위는 AI가 정하지 않아요 |
-| ✦ **AI 한 줄 · 상담 준비 · 연계 문장** | 순위 이유를 한 문장으로, 방문 전 물어볼 것, 연계 카드 문장을 써요 | 제미나이 |
+## 합쳐진 작업
 
----
-
-## 실행
-
-[Node.js](https://nodejs.org) 20.9 이상이 필요해요.
-
-```bash
-git clone https://github.com/LLM-Academy/llm-02-p2-team02.git
-cd llm-02-p2-team02
-npm install
-npm run dev
-```
-
-- 브라우저에서 http://localhost:3000 을 열어요.
-- 처음 화면에서 **생활지원사** 또는 **전담복지사**를 골라요. 생활지원사 화면은 휴대폰 크기로 보는 게 좋아요.
-- 키가 하나도 없어도 끝까지 눌러 볼 수 있어요. 이때 어르신 · 기록은 가상 데이터, AI 결과는 미리 정한 예시예요.
-
-### 키 없이 되는 것 / 키가 있어야 되는 것
-
-키는 `.env.example`을 `.env.local`로 복사해서 채워요.
-
-| 기능 | 키 없이 | 켜는 방법 (`.env.local`) |
-|---|---|---|
-| 두 화면 모두 눌러 보기 (예시 데이터 · 예시 AI 결과) | 됨 | — |
-| 생활지원사: 메모를 진짜 AI로 정리 | 예시 결과 | `GEMINI_API_KEY` + `NEXT_PUBLIC_CAREGIVER_LIVE=true` |
-| 생활지원사: 말하기 → 글자 | 키보드 마이크 · 직접 쓰기 | `DEEPGRAM_API_KEY` |
-| 기록 저장 | 흉내만 (저장 안 함) | `NEXT_PUBLIC_CAREGIVER_LIVE=true`면 내 컴퓨터 `records/` 폴더, DB 키 셋까지 넣으면 D1 |
-| 전담복지사: DB의 진짜 기록으로 오늘의 목록 | 예시 데이터 | Cloudflare D1 키 셋 + `NEXT_PUBLIC_USE_MOCK=false` |
-
-- D1에 표를 만드는 SQL은 `음성_에이전트/db/`에 있어요.
-- D1 무료 요금제는 **하루 쓰기 10만 줄**이 계정 전체 한도예요. 큰 데이터를 한꺼번에 넣으면 그날 저장이 막혀요.
-
-### 시험
-
-```bash
-npm test          # 규칙 코드 시험 (Node 23.6 이상)
-npx tsc --noEmit  # 타입 검사
-npm run build     # 배포용 빌드
-```
-
----
-
-## 쓰는 자료
-
-- **가상 어르신 241명과 방문 · 전화 기록** (`더미데이터/`): 대구 달서구를 본뜬 가짜 데이터예요. 실제 개인정보는 없어요.
-- **보건복지부 「2026년 노인맞춤돌봄서비스 사업안내」**: 긴급 11가지, 서식 제10호 · 제13호, 생활지원사 1명당 어르신 수 등 규칙의 근거
-- 구글 제미나이, Deepgram, Cloudflare D1, Vercel
-
----
-
-## 배포
-
-- Vercel 무료(Hobby) 플랜이에요. 팀 저장소는 학원 조직 소유라 Vercel에 바로 연결할 수 없어서, 팀원 개인 계정의 포크를 연결해요.
-- 환경 변수는 위 키 표와 같은 이름으로 Vercel 프로젝트 설정에 넣어요.
-
-## 팀
-
-5명 — 정채은(비서 2 · 점수, 최종 발표), 신은혜(비서 1 · 태그 규칙, 업무일지), 권혜림(화면 UI/UX), 이재훈(DB · 배포, 근거 데이터, 인터뷰), 지해나(시나리오 · 더미데이터, 발표 내용)
-
-- 저장소는 **공개 저장소**예요. API 키 같은 비밀 값과 실제 개인정보는 올리지 않아요.
-- 조사 · 인터뷰 · 기획 문서와 발표자료는 별도 브랜치에 모아요 (브랜치 이름 미정).
+| PR | 내용 |
+|---|---|
+| [3번](https://github.com/LLM-Academy/llm-02-p2-team02/pull/3) | Next.js 첫 뼈대 |
+| [11번](https://github.com/LLM-Academy/llm-02-p2-team02/pull/11) | 정채은의 12월 15일 전담복지사 화면 합치기 |
+| [12번](https://github.com/LLM-Academy/llm-02-p2-team02/pull/12) | 아우리 새 화면 (같은 화면을 [14번](https://github.com/LLM-Academy/llm-02-p2-team02/pull/14)에 담아 `main`에 합쳤어요) |
