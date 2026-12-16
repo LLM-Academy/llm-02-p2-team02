@@ -93,6 +93,7 @@ export default function CaregiverApp() {
   const [busy, setBusy] = useState(false);
   // 전담복지사 확인 요청 (12/14 혜림 결정: 생활지원사 화면에서 받고 답해요 · 지금은 예시 모드만, 진짜 연결 주소는 아직 없어요)
   const [reqs, setReqs] = useState<CheckRequest[]>([]);
+  const [reqFail, setReqFail] = useState(false); // 확인 요청을 못 읽었나 (요청이 없는 것과 구분해요)
   const [reqPick, setReqPick] = useState<Record<string, string[]>>({});
   const [reqText, setReqText] = useState<Record<string, string>>({});
   const [reqDirect, setReqDirect] = useState<Record<string, boolean>>({});
@@ -109,7 +110,7 @@ export default function CaregiverApp() {
     }).catch(() => {}); // 못 받으면 알림 칸만 비어요 (기록은 그대로 할 수 있어요)
   };
   const todosOf = (x: Elder) => (LIVE ? liveTodos[x.id] ?? [] : x.visitTodos ?? []);
-  const loadReqs = () => (LIVE ? memoApi.listRequests().then(setReqs) : api.getDashboard().then((d) => setReqs(Object.values(d.requests)))).catch(() => {});
+  const loadReqs = () => (LIVE ? memoApi.listRequests().then(setReqs) : api.getDashboard().then((d) => setReqs(Object.values(d.requests)))).then(() => setReqFail(false)).catch(() => setReqFail(true));
   const [saveErr, setSaveErr] = useState("");
   const [reqErr, setReqErr] = useState<{ k: string; text: string } | null>(null); // 답 보내기 실패: 그 요청 칸에 보여요
   // 말하기: 시연은 크롬 음성 인식, 진짜 연결은 녹음 → 재훈 /api/transcribe (Deepgram)
@@ -132,6 +133,14 @@ export default function CaregiverApp() {
     .then((x) => { if (LIVE) setToday(getToday()); setElders(x); setLoadError(""); })
     .catch((err) => setLoadError(LIVE && err instanceof Error ? err.message : "어르신 목록을 불러오지 못했어요. 인터넷 연결을 확인해 주세요."));
   useEffect(() => { load(); loadReqs(); loadTodos(); }, []);
+  // 다른 앱이나 창에 다녀오면 새 확인 요청이 왔는지 다시 봐요 (가장 짧게 1분 간격)
+  useEffect(() => {
+    if (!LIVE) return;
+    let at = Date.now();
+    const back = () => { if (document.hidden || Date.now() - at < 60_000) return; at = Date.now(); loadReqs(); };
+    document.addEventListener("visibilitychange", back); window.addEventListener("focus", back);
+    return () => { document.removeEventListener("visibilitychange", back); window.removeEventListener("focus", back); };
+  }, []);  
   useEffect(() => {
     if (!LIVE) return;
     const nextDay = new Date();
@@ -212,7 +221,17 @@ export default function CaregiverApp() {
 
   // 직접 말한 내용은 저장만 해요. AI가 다시 읽는 두 번째 호출은 이번 마감에서 보류 (12/14 은혜 결정)
   // → 급한 일이면 생활지원사가 저장 전 확인의 "긴급 직접 고르기"에서 골라요
-  const finishAsk = (_spoken: string[]) => setScr("confirm");  
+  // 다만 직접 말한 내용에 긴급한 낱말이 있으면 저장 전에 "긴급인가요?"를 꼭 물어봐요 (AI를 부르지 않고 낱말만 봐요 · 12/16)
+  const finishAsk = (said: string[]) => {
+    const found = said.flatMap((t) => memoApi.urgentIn(t).map((kind) => [kind, t] as const));
+    setRes((d) => {
+      if (!d) return d;
+      const known = new Set<string>([...d.hints, ...d.notUrgent, ...d.rec.체크해야할점.flatMap((c) => c.긴급)]);
+      const fresh = found.filter(([kind], i) => !known.has(kind) && found.findIndex((x) => x[0] === kind) === i);
+      return fresh.length ? { ...d, hints: [...d.hints, ...fresh.map((x) => x[0])], hintFrom: { ...d.hintFrom, ...Object.fromEntries(fresh) } } : d;
+    });
+    setScr("confirm");
+  };
   const askDone = (asks: 되묻기[]) => {
     const said: string[] = [], more: typeof moreQ = [];
     for (const a of asks) {
@@ -307,7 +326,7 @@ export default function CaregiverApp() {
   const footErr = saveErr && <div className="srmsg foot-err" role="alert">{saveErr}</div>;
   const appbar = (title: string, back?: () => void) => (
     <div className="appbar">
-      {back && <button className="back" onClick={back} aria-label="뒤로"><IconBack /></button>}
+      {back && <button className="back" disabled={busy} onClick={back} aria-label="뒤로"><IconBack /></button>}
       <span className="ttl">{title}</span>
     </div>
   );
@@ -390,6 +409,7 @@ export default function CaregiverApp() {
             <div className="hm-tx">
               <small>{today.label}{LIVE ? "" : " · 가상 날짜"}</small>
               <b>오늘도 어르신 곁에서,<br />기록은 AI가 도와요</b>
+              {reqFail && <div className="srmsg" role="alert">전담복지사의 확인 요청을 불러오지 못했어요. <button type="button" className="link" onClick={loadReqs}>다시 불러오기</button></div>}
               <span>담당 어르신 {elders.length}명</span>
             </div>
             <div className="hm-visual" aria-hidden="true">
@@ -409,7 +429,7 @@ export default function CaregiverApp() {
           <div className="hm-h">무엇을 할까요?</div>
           <div className="hm-grid">
             <button className="hm-tile pri" onClick={() => setScr("list")}>
-              <b>방문 기록</b><span>오늘 기록 {nToday}명{reqs.length ? ` · 확인 요청 ${reqs.length}건` : ""}</span><IconGo />
+              <b>방문 기록</b><span>오늘 기록 {nToday}명{reqFail ? " · 확인 요청을 못 읽었어요" : reqs.length ? ` · 확인 요청 ${reqs.length}건` : ""}</span><IconGo />
             </button>
             <button className="hm-tile" onClick={() => setScr("elders")}>
               <b>관리 대상<br />어르신 확인하기</b><span>{elders.length}명</span><IconGo />
@@ -462,9 +482,10 @@ export default function CaregiverApp() {
       return x.records.findLast((r) => r.date === dateIso || r.date === dateMd);
     };
     const weekDates = new Set(week.filter((t) => t <= picked).flatMap((t) => [iso(t), mdOf(t)]));
-    const missed = /못 만남|전화 안 받음|방문했는데 안 계심|장기부재|받지 않/;
+    // 못 만난 기록은 횟수에서 빼요. "받지 않음"은 전화 기록일 때만 봐요 ("병원 진료를 받지 않으셨대요" 같은 방문 기록이 빠지지 않게)
+    const missed = (r: Elder["records"][number]) => /못 만남|전화 안 받음|방문했는데 안 계심|장기부재/.test(r.text) || (r.way === "전화" && /받지 않/.test(r.text));
     const order = elders.map((x, i) => {
-      const records = x.records.filter((r) => weekDates.has(r.date) && !missed.test(r.text));
+      const records = x.records.filter((r) => weekDates.has(r.date) && !missed(r));
       const planned = x.weekPlan;
       const calls = records.filter((r) => r.way === "전화").length;
       const visits = records.length - calls;
@@ -920,8 +941,8 @@ export default function CaregiverApp() {
           <div className="muted ask-guide">건너뛰면 [{b}]만 저장하고 긴급으로는 올리지 않아요.</div>
         </div>
         <div className="foot">
-          <button className="btn" onClick={() => moreNext(true)}>건너뛰기</button>
-          <button className="btn pri" style={{ flex: 1.4 }} disabled={!moreText.trim()} onClick={() => moreNext(false)}>다음</button>
+          <button className="btn" disabled={micBusy} onClick={() => moreNext(true)}>건너뛰기</button>
+          <button className="btn pri" style={{ flex: 1.4 }} disabled={!moreText.trim() || micBusy} onClick={() => moreNext(false)}>다음</button>
         </div>
       </div>
     );
@@ -983,6 +1004,7 @@ export default function CaregiverApp() {
               </tbody>
             </table>
           </div>
+          {toMin(en) - toMin(st) > 180 && <div className="srmsg" role="status"><b>소요시간이 3시간이 넘어요.</b> 종료시간은 메모를 남긴 시각이에요. 실제로 끝난 시간으로 고쳐 주세요.</div>}
           <div className="muted">업무내용은 AI가 오늘 메모로 썼어요. 종료시간은 메모를 남긴 시각이에요 (메모에서 시간을 말했으면 그 시간). 시작시간을 넣으면 소요시간이 계산돼요. 시간과 업무내용은 눌러서 고칠 수 있어요.</div>
           <div className="muted">정부 시스템을 대체하지 않아요. 고친 뒤 [고친 내용 저장]을 눌러야 기록이 바뀌어요. 메인의 &ldquo;업무일지 작성하기&rdquo;에서 한 달 치를 볼 수 있어요.</div>
         </div>
@@ -1074,7 +1096,7 @@ export default function CaregiverApp() {
 
           <div className="sec-h">메모</div>
           <div className="field">
-            <div className="meta"><span className="badge gray">{r.방식}</span><span className="badge gray">통화 상대 · {r.통화_상대}</span></div>
+            <div className="meta"><span className="badge gray">{r.방식}</span>{r.방식 === "전화" && <span className="badge gray">통화 상대 · {r.통화_상대}</span>}</div>
             <p className="memo-txt">{r.메모}</p>
           </div>
 

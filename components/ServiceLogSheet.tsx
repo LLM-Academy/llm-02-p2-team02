@@ -4,7 +4,7 @@
 // - onSave 를 주면 줄마다 [수정하기]가 생겨요. 안 주면 보기만 해요 (나중에 전담복지사 화면에 붙일 때 쓸 수 있어요 · 수정 버튼 없음은 은혜 결정).
 // - 넓은 화면: 종이 서식과 같은 칸 배치예요. 좁은 자리(640px 아래): 하루를 카드 한 장으로 보여 줘요 (service-log.css 맨 아래 · 혜림 12/15).
 // - 업무내용 칸: 위에 한 줄 요약(AI가 쓴 글 · 고칠 수 있음), 아래에 메모 원문(그대로).
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import "./service-log.css";
 import type { Elder } from "@/lib/types";
 
@@ -44,12 +44,15 @@ type Props = {
   rows: LogRow[] | null; // null = 불러오는 중
   error?: string;
   onSave?: (id: string, patch: LogPatch) => Promise<void>; // 없으면 보기만
+  onEditing?: (on: boolean) => void; // 고치는 중인지 (나가기 전에 물어보는 데 써요)
 };
 
 /** 표 하나. 어르신이나 달이 바뀌면 key 를 바꿔서 새로 그려 주세요 (고치던 내용을 비워요) */
-export default function ServiceLogSheet({ elder, month, rows, error, onSave }: Props) {
+export default function ServiceLogSheet({ elder, month, rows, error, onSave, onEditing }: Props) {
   const [fixed, setFixed] = useState<Record<string, Partial<LogRow>>>({}); // 이 화면에서 고쳐 저장한 값
   const [edit, setEdit] = useState<({ id: string } & LogPatch) | null>(null);
+  const editing = Boolean(edit);
+  useEffect(() => { onEditing?.(editing); return () => onEditing?.(false); }, [editing]); // eslint-disable-line react-hooks/exhaustive-deps
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const list = (rows ?? []).map((r) => ({ ...r, ...fixed[r.id] }));

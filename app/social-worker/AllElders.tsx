@@ -30,7 +30,7 @@ export default function AllElders({ elders, emergencies, today, moveIds, nextOf,
         </nav>
         <div className="al-l" key={`${dong}|${only}`}>
           {shown.map((g) => <section key={g.d}><h4>{g.d} <small>{g.es.length}명</small></h4>
-            <div className="al-g">{g.es.map((e) => { const n = nextOf(e.id), last = lastNote(e.id) ?? e.records.at(-1)?.date, sv = svcOf(e); return (
+            <div className="al-g">{g.es.map((e) => { const n = nextOf(e.id), last = e.records.at(-1)?.date ?? lastNote(e.id), sv = svcOf(e); return (
               <button key={e.id} className="al-c" onClick={() => onChoose(e.id)}>
                 <Image src={avatarOf(e.id)} alt="" width={44} height={44} unoptimized />
                 <span><b>{nameOf(e.id).replace(/ 어르신$/, "")}</b><small>{e.age ? `${e.age}세 ${e.sex ?? ""}` : e.id}</small>

@@ -18,6 +18,9 @@ export default function Form13Drawer({ em, onClose, onSave }: Props) {
   const [busy, setBusy] = useState(false), [failed, setFailed] = useState(false);
   // 저장이 안 되면 쓴 글이 사라지지 않게 창을 그대로 둬요 (안내 글은 화면 위에 떠요)
   const save = async (checked: boolean) => { if (busy) return false; setBusy(true); const ok = await onSave(f, checked); setBusy(false); setFailed(!ok); return ok; };
+  // 빈칸이 있으면 확인했다고 남기기 전에 한 번 물어봐요
+  const blanks = ([["at", "발생일시"], ["place", "발생장소"], ["cause", "원인"], ["found", "발견일시"], ["finder", "최초발견자"], ["detail", "상세내용"], ["action", "조치현황"]] as [Key, string][]).filter(([k]) => !String(f[k] ?? "").trim()).map(([, n]) => n);
+  const confirmAll = () => { if (!blanks.length || window.confirm(`아직 비어 있는 칸이 있어요: ${blanks.join(", ")}\n이대로 확인했다고 남길까요?`)) save(true); };
   const close = async () => { if (await save(em.checked)) onClose(); };
 
   useEffect(() => {
@@ -82,7 +85,7 @@ export default function Form13Drawer({ em, onClose, onSave }: Props) {
         <div className="m-foot">
           <button className="btn" onClick={async () => { try { await navigator.clipboard.writeText(text()); setCopied("복사했어요"); } catch { setCopied("복사 안 됨"); } }}>{copied || "초안 복사"}</button>
           {failed && <button className="btn" onClick={onClose}>저장하지 않고 닫기</button>}
-          <button className="btn pri" style={{ flex: 1 }} disabled={busy} onClick={() => save(true)}>{busy ? "저장하는 중…" : "다 확인했어요"}</button>
+          <button className="btn pri" style={{ flex: 1 }} disabled={busy} onClick={confirmAll}>{busy ? "저장하는 중…" : "다 확인했어요"}</button>
         </div>
       </div>
     </div>

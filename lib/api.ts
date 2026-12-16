@@ -18,6 +18,8 @@ const post = <T>(path: string, body: unknown) => call<T>(path, { method: "POST",
 
 /** 저장은 됐는데 새 화면 내용을 못 읽은 것. 저장 실패와 달라서, 다시 누르면 두 번 저장될 수 있어요 */
 export class SavedButStale extends Error {}
+/** 처리 전 긴급 가운데 가장 늦게 들어온 시각 (새 긴급이 왔는지만 가볍게 물어봐요) */
+export const latestEmergency = () => call<{ at: string }>("/api/emergencies/latest", { cache: "no-store" }).then((r) => r.at);
 const reload = () => getDashboard().catch((): never => { throw new SavedButStale(); });
 
 /* ---------- 생활지원사 (에이전트 A) ---------- */

@@ -60,3 +60,16 @@ test("on + 로그인: 처음 화면은 내 직군 화면으로, 다른 직군 �
   assert.deepEqual(decide("/api/elders", "on", W), { kind: "pass" });
   assert.deepEqual(decide("/caregiverx", "on", S), { kind: "pass" }); // 이름만 비슷한 주소는 상관없어요
 });
+
+test("on + 로그인: 자료 주소도 직군별로 막아요", () => {
+  for (const p of ["/api/social-worker/dashboard", "/api/emergencies/1/status", "/api/emergencies/latest", "/api/feedback", "/api/service-logs/view", "/api/elders/E-001/links"]) {
+    const d = decide(p, "on", W);
+    assert.equal(d.kind === "deny" && d.status, 403, p);
+    assert.deepEqual(decide(p, "on", S), { kind: "pass" }, p);
+  }
+  for (const p of ["/api/elders", "/api/records", "/api/tag", "/api/transcribe", "/api/service-logs", "/api/caregiver-requests", "/api/caregiver-todos"]) {
+    assert.deepEqual(decide(p, "on", W), { kind: "pass" }, p);
+    const d = decide(p, "on", S);
+    assert.equal(d.kind === "deny" && d.status, 403, p);
+  }
+});

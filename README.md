@@ -149,7 +149,7 @@ npm run build     # 배포용 빌드
 | [`data/`](data/) | 예시 어르신 1명 |
 | [`public/`](public/) | 어르신 그림, 아이콘, 아우리 캐릭터 |
 | [`readme-images/`](readme-images/) | 이 설명에 쓴 화면 사진 |
-| [`tests/`](tests/) | 자동 시험 114개 (인터넷과 키 없이) |
+| [`tests/`](tests/) | 자동 시험 115개 (인터넷과 키 없이) |
 | `run.bat` | Windows에서 더블클릭으로 실행 |
 | `.env.example` | 키 이름 견본 |
 
