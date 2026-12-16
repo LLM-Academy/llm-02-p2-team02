@@ -1425,6 +1425,9 @@ table.f td:first-child .ai{margin:4px 0 0;display:inline-block}
 /* 첫 화면 덜어 내기 (12/14 채은 "정보가 너무 많아서"): 브리핑 한 줄 · 목록은 이름과 이유 · 상세는 한 문장, 원문, 막대 */
 .lr-w { color: var(--sub); }
 .wl-rows > .li-wrap { max-height: 92px; }
+@media (min-width: 1101px) and (min-height: 600px) {
+  .wl-rows:not(.more):has(> .li-wrap:nth-child(8)) > .li-wrap { max-height: none; } /* 8명이 다 있으면 칸을 꽉 채워요 (혜림 12/16) · 적게 남으면 줄이 너무 커지지 않게 92px까지만 */
+}
 .dash .det { padding: 16px 22px; }
 .whyrow { display: flex; flex-direction: column; gap: 22px; }
 .why-r { font-size: 20px; letter-spacing: -.02em; }
