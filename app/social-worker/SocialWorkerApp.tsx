@@ -52,7 +52,7 @@ const NC_WHO = ["보호자", "이웃", "경로당", "관리사무소", "기타"]
 const REJECT_WHY = ["어르신이 원하지 않으심", "이미 받고 계심", "기록과 맞지 않음", "기타"];
 // 비서 이름 (쉬운 말 + 원래 이름)
 const WHO: Record<AgentLog["who"], [string, string]> = { "01": ["비서 1 · 기록 정리", "Agent 01"], "02": ["비서 2 · 우선순위", "Agent 02"], "03": ["비서 3 · 연계", "Agent 03"], 사람: ["전담복지사", "사람"] };
-const REREAD_MS = 5 * 60_000; // 창으로 돌아왔을 때 다시 읽는 가장 짧은 간격
+const REREAD_MS = 60_000; // 설정값: 창으로 돌아왔을 때 다시 읽는 가장 짧은 간격 (1분). 새 기록·순위를 빨리 보이게 하면서 DB 읽기 한도를 아껴요
 const REVEAL_MS = 900; // 새 활동 줄이 하나씩 나타나는 간격
 function activityTarget(entry: AgentLog) {
   if (entry.em || /긴급 칸|제13호 초안/.test(entry.text)) return "em";
@@ -185,7 +185,7 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
     readAt.current = Date.now(); load();
     // 같은 브라우저의 생활지원사 화면에서 저장하면 바로 다시 읽어요 (시연용)
     const onStorage = (ev: StorageEvent) => { if (ev.key === STORAGE_KEY) load(); };
-    // 창으로 돌아올 때: 마지막으로 읽은 뒤 5분이 지났을 때만 다시 읽어요 (DB 읽기 한도 · 12/16). 저장·처리한 뒤에는 바로 새로 읽어요
+    // 창으로 돌아올 때: 마지막으로 읽은 뒤 REREAD_MS(1분)가 지났을 때만 다시 읽어요 (DB 읽기 한도 · 12/16). 저장·처리한 뒤에는 바로 새로 읽어요
     const onFocus = () => { if (Date.now() - readAt.current < REREAD_MS) return; readAt.current = Date.now(); load(); };
     window.addEventListener("storage", onStorage); window.addEventListener("focus", onFocus);
     return () => { window.removeEventListener("storage", onStorage); window.removeEventListener("focus", onFocus); };
