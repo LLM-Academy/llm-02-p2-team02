@@ -29,8 +29,8 @@ export const DEMO_META = DEMO.meta;
 // 기준일 = 더미데이터의 마지막 기록 날 (12/15 화). 데이터가 이 날까지 있어요
 export const DEMO_TODAY = { md: DEMO.meta.md, label: DEMO.meta.label, iso: DEMO.meta.iso };
 const BASE_M = Number(DEMO_TODAY.md.split("/")[0]);
-// "1/2"처럼 해가 바뀌는 날짜도 맞게 (기준일에서 6달 넘게 앞이면 다음 해)
-const toDate = (md: string) => { const [m, d] = md.split("/").map(Number); return new Date(m < BASE_M - 6 ? 2027 : 2026, m - 1, d); };
+// "1/2"처럼 해가 바뀌는 날짜도 맞게 (기준일보다 6달 이상 앞이면 다음 해 · 12월에 보는 6/11은 내년 6월)
+const toDate = (md: string) => { const [m, d] = md.split("/").map(Number); return new Date(m <= BASE_M - 6 ? 2027 : 2026, m - 1, d); };
 export const daysSince = (md: string) => Math.round((+toDate(DEMO_TODAY.md) - +toDate(md)) / 864e5);
 export const addDays = (md: string, n: number) => { const t = toDate(md); t.setDate(t.getDate() + n); return `${t.getMonth() + 1}/${t.getDate()}`; };
 export const nowHM = () => { const t = new Date(); return `${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}`; };

@@ -14,7 +14,7 @@ export type LogPatch = { text: string; start: string; end: string };
 /** 이번에 화면에서 저장한 줄 (예시 모드에서 오늘 줄을 채우는 데 써요) */
 export type FreshLog = { id: string; recId?: string; date: string; way: string; text: string; start?: string; end?: string; memo?: string; services?: string[] };
 
-export const hm = (v: string) => { const d = v.replace(/\D/g, "").slice(0, 4); return d.length > 2 ? `${d.slice(0, 2)}:${d.slice(2)}` : d; };
+export const hm = (v: string) => { const d = v.replace(/\D/g, "").slice(0, 4); if (d.length === 3 && +d.slice(0, 2) > 23) return `0${d[0]}:${d.slice(1)}`; return d.length > 2 ? `${d.slice(0, 2)}:${d.slice(2)}` : d; }; // "930" → "09:30"
 export const isHm = (t: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
 const toMin = (t: string) => +t.slice(0, 2) * 60 + +t.slice(3);
 export const minsOf = (s: string, e: string) => (isHm(s) && isHm(e) && toMin(e) > toMin(s) ? toMin(e) - toMin(s) : null);

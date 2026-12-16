@@ -3,7 +3,8 @@ import { COOKIE, findAccount, loginMode, makeToken, MAX_AGE, passwordOk } from "
 
 // 로그인 칸에서 보낸 계정·비밀번호를 확인하고, 맞으면 서명한 쿠키를 주고 그 직군 화면으로 보내요.
 export async function POST(request: Request) {
-  const back = (to: string) => NextResponse.redirect(new URL(to, request.url), 303);
+  // 주소 앞부분 없이 보내야 127.0.0.1이나 같은 와이파이의 휴대폰으로 열었을 때도 그 주소 그대로 돌아와요
+  const back = (to: string) => new NextResponse(null, { status: 303, headers: { Location: to } });
   if (loginMode(process.env) !== "on") return back("/");
   const form = await request.formData();
   const who = findAccount(String(form.get("id") ?? ""));

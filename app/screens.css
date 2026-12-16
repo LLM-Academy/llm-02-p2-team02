@@ -2232,3 +2232,11 @@ body:has(.dash) :is(.btn.pri, .chip.on, .hok, .pause-btn.pause-go, .acts3 button
 /* 기록의 "지난 모니터링 뒤" 칸: 위아래를 40% 줄여요 (혜림 12/16) */
 .dash .cr.embed .cr-2 .cr-2m > section.cr-tl { padding-block: 11px !important; }
 .dash .cr.embed .cr-2 .cr-2m > section.cr-tl h4 { margin-bottom: 0; }
+
+/* 방금 처리한 긴급 · 되돌리기 / 같이 들어온 긴급 (12/16 오류 고침) */
+.em-last { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; padding: 10px 14px; border-radius: 12px; background: var(--brand-50); font-size: 16px; }
+.em-last .link { flex: none; min-height: 40px; font-size: 16px; font-weight: 700; }
+.ea-more { margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--attn-50); color: var(--attn-600); font-size: 16px; line-height: 1.5; }
+/* 숫자 칸이 서로 겹치지 않게: 좁은 창에서는 두 줄로 나뉘어요 */
+@media (min-width: 641px) and (max-width: 1100px) { .brf-t button { flex: 1 1 auto; min-width: max-content; padding-inline: 14px; gap: 8px; } }
+@media (min-width: 641px) and (max-width: 1100px) { .dash .dhead { flex-wrap: wrap; } .dash .dhead > div:not(.dh-r) { flex: 1 1 180px; min-width: 180px; } .dash .dh-r { width: 100%; } } /* 어르신 이름이 한 글자씩 세로로 깨지던 것 */

@@ -6,12 +6,16 @@
 import { useEffect, useState } from "react";
 import { DEMO_TODAY, EMERGENCY_TYPES, nameOf } from "@/lib/mock";
 import type { Elder, RegisterInput } from "@/lib/types";
+import { useModalFocus } from "./useModalFocus";
 
 type Props = { elders: Elder[]; elderId: string | null; from: string | null; onClose: () => void; onSave: (input: RegisterInput) => Promise<void> };
 
 export default function EmergencyRegister({ elders, elderId, from, onClose, onSave }: Props) {
   const [f, setF] = useState<RegisterInput>({ elderId: elderId ?? "", type: "", note: from ?? "", atDay: "", at: "", foundDay: "", found: "", place: "", finder: "" });
   const [busy, setBusy] = useState(false); // 저장하는 동안 두 번 눌러 카드가 두 장 생기지 않게
+  // 하나라도 적었으면 Esc나 바깥을 눌러도 안 닫혀요 (적던 글이 사라지지 않게). 닫을 때는 [취소]나 ✕를 눌러요
+  const dirty = f.elderId !== (elderId ?? "") || f.note !== (from ?? "") || Boolean(f.type || f.atDay || f.at || f.foundDay || f.found || f.place || f.finder);
+  const box = useModalFocus<HTMLDivElement>();
   const set = <K extends keyof RegisterInput>(k: K, v: RegisterInput[K]) => setF((x) => ({ ...x, [k]: v }));
   const today = DEMO_TODAY.iso, yesterday = new Date(Date.parse(today) - 864e5).toISOString().slice(0, 10);
   const future = [f.atDay, f.foundDay].some((d) => d && d > today);
@@ -28,13 +32,13 @@ export default function EmergencyRegister({ elders, elderId, from, onClose, onSa
   );
 
   useEffect(() => {
-    const onKey = (ev: KeyboardEvent) => { if (ev.key === "Escape") onClose(); };
+    const onKey = (ev: KeyboardEvent) => { if (ev.key === "Escape" && !dirty) onClose(); };
     window.addEventListener("keydown", onKey); return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [onClose, dirty]);
 
   return (
-    <div className="modal-bg" onClick={(ev) => { if (ev.target === ev.currentTarget) onClose(); }}>
-      <div className="modal reg" role="dialog" aria-modal="true" aria-labelledby="reg-t">
+    <div className="modal-bg" onClick={(ev) => { if (ev.target === ev.currentTarget && !dirty) onClose(); }}>
+      <div className="modal reg" ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="reg-t">
         <div className="m-head"><div><div className="muted">{elderId ? "어르신 상세에서 [긴급으로 올리기]" : "전화로 먼저 보고받은 긴급"}</div><h2 id="reg-t">긴급 직접 등록</h2></div>
           <button className="ghost" onClick={onClose}>닫기 ✕</button></div>
         <div className="m-warn"><b>시스템은 신고·보고를 대신하지 않습니다.</b> 카드를 만들어 기록만 남겨요. 카드에는 &ldquo;전담사 등록&rdquo;이 표시돼요.</div>

@@ -8,7 +8,7 @@ import { mockMemo } from "./mockMemo";
 import type { TagResult } from "./tags.ts";
 import type { CaregiverTodo, CheckRequest, Elder, Meal } from "./types";
 import type { 기록, 메모결과, 메모보내기 } from "./memoTypes";
-import { buildAsk, emptyResult, fromServerAsks, toScreen, toTagResult, urgentWords } from "./voiceLink";
+import { buildAsk, fromServerAsks, toScreen, toTagResult, urgentWords } from "./voiceLink";
 
 export const LIVE = process.env.NEXT_PUBLIC_CAREGIVER_LIVE === "true";
 
@@ -17,12 +17,13 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 export const todayIso = () => new Date().toLocaleDateString("sv-SE");
 
 type Posted<T> = { ok: true; data: T } | { ok: false; status: number; error: string };
-async function post<T>(url: string, body: unknown): Promise<Posted<T>> {
+async function post<T>(url: string, body: unknown, waitMs?: number): Promise<Posted<T>> {
   try {
-    const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), ...(waitMs ? { signal: AbortSignal.timeout(waitMs) } : {}) });
     const data = await res.json().catch(() => ({}));
     return res.ok ? { ok: true, data } : { ok: false, status: res.status, error: data.error || "서버에서 오류가 났어요." };
-  } catch {
+  } catch (err) {
+    if ((err as Error)?.name === "TimeoutError") return { ok: false, status: 0, error: "AI 답이 오지 않아서 멈췄어요." };
     return { ok: false, status: 0, error: "서버에 연결하지 못했어요. 인터넷을 확인해 주세요." };
   }
 }
@@ -50,7 +51,9 @@ export async function answerRequest(elderId: string, topic: string, text: string
 
 /** 진짜 연결일 때 어르신 목록 (재훈 lib/elders.ts → 화면 모양, app/api/elders) */
 export async function listElders(): Promise<Elder[]> {
-  const res = await fetch("/api/elders");
+  let res: Response;
+  try { res = await fetch("/api/elders"); }
+  catch { throw new Error("서버에 연결하지 못했어요. 인터넷을 확인해 주세요."); }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || "어르신 목록을 불러오지 못했어요.");
   return data;
@@ -72,9 +75,9 @@ export async function analyze(body: 메모보내기, 기록자: string): Promise
     return { ...r, 긴급_확인: urgentWords(body.메모, r.기록.체크해야할점.flatMap((c) => c.긴급)), 뺀것: [], 칸: { 서비스명: { 값: [body.방식 === "전화" ? "전화 안부확인" : "방문 안부확인"] } } };
   }
   const res = await post<{ result: TagResult; issues: string[]; urgentHints: string[]; fields?: 제공칸; 되묻기?: Parameters<typeof fromServerAsks>[0] }>(
-    "/api/tag", { elderId: body.사례번호, visitDate: body.일자, method: body.방식, memo: body.메모 });
+    "/api/tag", { elderId: body.사례번호, visitDate: body.일자, method: body.방식, memo: body.메모 }, 45_000); // 45초가 지나면 멈추고 다시 하기·메모만 저장을 보여 줘요
   if (!res.ok) {
-    const 종류 = res.status === 429 ? "한도 초과" : res.status === 400 && res.error.includes("메모") ? "메모 없음" : "AI 응답 오류";
+    const 종류 = res.status === 429 ? "한도 초과" : res.status === 400 && res.error.includes("비어") ? "메모 없음" : res.status === 400 && res.error.includes("길어") ? "메모 길이" : "AI 응답 오류";
     return { 성공: false, 오류: { 종류, 안내: `${res.error} 메모는 그대로 있어요.` } };
   }
   const { result, issues, urgentHints } = res.data;

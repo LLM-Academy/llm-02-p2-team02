@@ -2,6 +2,7 @@
 // 서식 제13호 대상자 특이사항 보고 · 초안 편집 (칸: 노인맞춤돌봄_서식_2026.pdf 4장)
 // 제출은 사람이 직접 해요. 이 화면에는 제출 버튼이 없어요 (B 요구사항 v1).
 import { useEffect, useState } from "react";
+import { useModalFocus } from "./useModalFocus";
 import { FORM13_TYPES, addDays, nameOf } from "@/lib/mock";
 import type { Emergency, Form13 } from "@/lib/types";
 
@@ -11,6 +12,7 @@ type Key = Exclude<keyof Form13, "types">;
 export default function Form13Drawer({ em, onClose, onSave }: Props) {
   const [f, setF] = useState<Form13>(em.form13!);
   const [copied, setCopied] = useState("");
+  const box = useModalFocus<HTMLDivElement>(); // 창이 열린 동안 뒤 화면 단추는 Tab으로 못 가요
   const day = em.at.split(" ")[0];
   const set = (k: Key, v: string) => setF((x) => ({ ...x, [k]: v }));
   const [busy, setBusy] = useState(false), [failed, setFailed] = useState(false);
@@ -49,7 +51,7 @@ export default function Form13Drawer({ em, onClose, onSave }: Props) {
 
   return (
     <div className="modal-bg" onClick={(ev) => { if (ev.target === ev.currentTarget) close(); }}>
-      <div className="modal" role="dialog" aria-modal="true" aria-labelledby="m-t">
+      <div className="modal" ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="m-t">
         <div className="m-head"><div><div className="muted">{em.type} · {nameOf(em.elderId)} · {em.at} · 처리 {em.status}</div><h2 id="m-t">서식 제13호 대상자 특이사항 보고 · 초안</h2></div>
           <button className="ghost" onClick={close}>닫기 ✕</button></div>
         <div className="m-warn"><b>제출은 사람이 직접 해요.</b> 이 화면에는 제출 버튼이 없어요. 초안을 확인·수정한 뒤 기관 절차대로 제출해요. · 유선 보고 {addDays(day, 1)}까지 · 서류 {addDays(day, 3)}까지</div>

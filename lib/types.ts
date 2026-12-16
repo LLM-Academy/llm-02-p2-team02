@@ -140,6 +140,7 @@ export type Emergency = {
   id: string;
   elderId: string;
   type: string;
+  also?: string[]; // 한 기록에서 같이 나온 다른 긴급 종류
   at: string; // "12/11 10:42"
   text: string;
   status: EmergencyStatus | null;

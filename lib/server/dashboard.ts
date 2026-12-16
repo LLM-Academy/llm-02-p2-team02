@@ -1,12 +1,13 @@
 // GET /api/social-worker/dashboard — 화면의 Dashboard 모양(lib/types.ts)을 DB에서 만들어요.
 // lib/mock.ts 의 seedDashboard 가 돌려주는 것과 같은 모양이에요. 읽기는 한 번에 8번(나란히), 쓰기는 "오늘의목록"의 바뀐 줄만.
 import { splitEvidence } from "@/lib/emergencyEvidence.ts";
+import { splitTypes } from "@/lib/emergencyOrder.ts";
 import type { AgentLog, CheckRequest, Dashboard, Elder, Emergency, EmergencyStatus, Feedback, FeedbackKind, Form13, LinkRec, Meal, News, NoContact, ServiceStatus } from "@/lib/types";
 import { syncToday, toItem, type Rec, type Stored } from "./ranking.ts";
 import { elderMarks, type OkEv } from "./marks.ts";
 import { neglectSignals, scoreAll, SCORE, worseStreaks, type ChangeEv, type Ev, type FallEv, type MealEv, type NeglectEv, type NeglectSignal, type ScoreElder, type Streak } from "./score.ts";
 import {
-  addDaysIso, dayOf, EMERGENCY_TYPES, hmOf, md, MEALS, MISSED, mondayOf, NOTE_AFTER, NOTE_NO_CONTACT, NOTE_TOPICS, q, SW_ID, todayIso, TOP_N,
+  addDaysIso, dayOf, hmOf, md, MEALS, MISSED, mondayOf, NOTE_AFTER, NOTE_NO_CONTACT, NOTE_TOPICS, q, SW_ID, todayIso, TOP_N,
   type EmergencyRow,
 } from "./sw.ts";
 import { fromSaved } from "./emergency.ts";
@@ -353,7 +354,7 @@ export function toEmergency(x: EmRow): Emergency {
   const scene = x.등록자 || x.발생일시 || x.발견일시 || x.발생장소 || x.최초발견자
     ? { scene: { atDay: (x.발생일시 ?? "").slice(0, 10), at: (x.발생일시 ?? "").slice(11, 16), foundDay: (x.발견일시 ?? "").slice(0, 10), found: (x.발견일시 ?? "").slice(11, 16), place: place as "" | "집 안" | "집 밖", finder: x.최초발견자 ?? "" } } : {};
   return {
-    id: x.긴급번호, elderId: x.사례번호, type: EMERGENCY_TYPES.includes(x.종류) ? x.종류 : x.종류.split(";")[0], at, text, ...(evidence.length ? { evidence } : {}),
+    id: x.긴급번호, elderId: x.사례번호, ...splitTypes(x.종류), at, text, ...(evidence.length ? { evidence } : {}),
     status: (x.처리결과 as EmergencyStatus | null) ?? null, decidedAt: x.처리시각 ? `${md(dayOf(x.처리시각))} ${hmOf(x.처리시각)}` : "",
     form13: form13 as Form13 | null, checked: x.서식13호_확인 === 1,
     isNew: !x.처리결과 && !x.등록자 && Date.now() - Date.parse(arrivedOf(x)) < 86_400_000, assumed: false, // isNew "방금 들어옴": 들어온 지 하루 안
