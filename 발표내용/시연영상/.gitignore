@@ -7,8 +7,8 @@ out/
 !녹화원본/*/
 !녹화원본/v2_*/events.json
 # 옛 영상(Demo)용 녹화본과 연습 화면
-public/rec/normal_*
-public/rec/urgent_*
+public/rec/normal_*.mp4
+public/rec/urgent_*.mp4
 연습/
 둘러보기/
 __pycache__/
