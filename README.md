@@ -5,7 +5,7 @@
 - **최종 코드와 실행 방법**: [`main` 브랜치](https://github.com/LLM-Academy/llm-02-p2-team02/blob/main/README.md)
 - **배포 주소**: https://auri-team02.vercel.app (가상 데이터 · 로그인 필요)
 
-> 오류를 고친 최종본은 `main`에 있으니 실행은 `main`에서 해 주세요.
+> 이 브랜치에는 권혜림이 만든 파일만 있어요. 혼자서는 실행되지 않으니, 오류까지 고친 최종본은 `main`에서 실행해 주세요. 로그인 화면 디자인도 `main`에 있어요.
 
 ## 화면
 
@@ -17,7 +17,6 @@
 
 | 화면 | 코드 |
 |---|---|
-| 로그인 | [app/login](app/login) |
 | 생활지원사: 인사, 홈, 말하기와 기록, 기록 보기 | [CaregiverApp.tsx](app/caregiver/CaregiverApp.tsx) · [Greeting.tsx](app/caregiver/Greeting.tsx) |
 | 전담복지사: 오늘의 목록, 긴급 상황, 사례 일정 | [SocialWorkerApp.tsx](app/social-worker/SocialWorkerApp.tsx) · [CaseBoard.tsx](app/social-worker/CaseBoard.tsx) |
 | 연계 추천과 연계 진행 중 | [LinkPrograms.tsx](app/social-worker/LinkPrograms.tsx) · [LinkBoard.tsx](app/social-worker/LinkBoard.tsx) |
