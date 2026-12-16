@@ -211,7 +211,7 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
     timers.current = [];
     seenRef.current = null;
     setNotices([]); setHighlights([]); setNewLinks([]); setAlarm(false); setSeenRise({}); setDoneTodos([]); setAskOpen(null); try { localStorage.removeItem(SEEN_KEY); localStorage.removeItem(DONE_KEY); } catch { /* 없어도 괜찮아요 */ }
-    setAlertEm(null); const fresh = await api.resetDemo(); setDb(fresh); setSel(fresh.today[0]?.elderId ?? null); setFbOpen(null); setMade({}); setLtc({}); setMore(false); setReject(null); setNcOpen(null); setResumeOpen(null); setRec(null); setBackRec(null); setTab("today"); setLinkOf(null); setRunning(0); setReqNotes({}); setSaveFail(""); // 열어 둔 연계 추천도 닫아요 (혜림 12/16)
+    setAlertEm(null); setAlertMore(0); setEmHold(false); setEmLast(null); const fresh = await api.resetDemo(); setDb(fresh); setSel(fresh.today[0]?.elderId ?? null); setFbOpen(null); setMade({}); setLtc({}); setMore(false); setReject(null); setNcOpen(null); setResumeOpen(null); setRec(null); setBackRec(null); setTab("today"); setLinkOf(null); setRunning(0); setReqNotes({}); setSaveFail(""); // 열어 둔 연계 추천도 닫아요 (혜림 12/16)
   };
   // 시연 장면: 생활지원사가 긴급 메모를 저장한 것처럼
   const DEMO = api.USE_MOCK; // 실제 DB 연결이면 시연용 버튼을 숨겨요 (누르면 예시 데이터로 바뀌어서 · 재훈 12/14 요청)
