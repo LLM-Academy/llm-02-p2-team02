@@ -1909,3 +1909,19 @@ mark.tn-bad { background: #FAECE7; color: #712B13; border-radius: 3px; padding: 
   }
   .dmain > .dtop { border-bottom-color: color-mix(in srgb, var(--brand-500) 20%, var(--surface)); }
 }
+
+/* 오늘의 목록과 어르신 찾기의 오른쪽 끝을 한 줄로 맞춰요 (혜림 12/16). 폭은 --list-w 하나만 고치면 둘 다 바뀌어요 */
+@media (min-width: 1101px) {
+  .dmain { --list-w: 34.4%; }
+  .dmain .wb:not(.shut):not(.a3) { grid-template-columns: var(--list-w) minmax(0, 1fr); }
+  .dmain > .dtop .finder { flex: 1 1 0; padding-right: 0; }
+  .dmain > .dtop .finder kbd { right: 12px; }
+  .dmain > .dtop .brf-t { width: calc(100% - var(--list-w)); min-width: max-content; padding-left: 12px; } /* 12px = 목록과 상세 사이 간격 */
+  .dmain > .dtop .brf-t button { flex: 1 1 auto; justify-content: center; }
+  .dmain > .dtop .brf-t button:first-child { border-left: 0; }
+}
+@media (min-width: 1101px) and (max-width: 1240px) { /* 좁은 창: 위쪽 숫자 칸이 화면 밖으로 넘치지 않게 */
+  .dmain > .dtop .brf-t button { padding-inline: 7px; gap: 5px; }
+  .dmain > .dtop .brf-t button > b { font-size: 24px; }
+  .dmain > .dtop .brf-t span { font-size: 15px; }
+}

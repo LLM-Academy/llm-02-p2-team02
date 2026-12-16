@@ -268,7 +268,7 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
     return (
       <div className="finder" role="search">
         <svg className="find-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg>
-        <input ref={findRef} value={find} onChange={(ev) => setFind(ev.target.value)} placeholder="어르신 찾기 · 이름, 번호(E-076), 동" aria-label="어르신 찾기"
+        <input ref={findRef} value={find} onChange={(ev) => setFind(ev.target.value)} placeholder="어르신 이름, 번호, 동" title="이름, 번호(E-076), 동으로 찾아요" aria-label="어르신 찾기"
           onKeyDown={(ev) => { if (ev.key === "Enter" && hits[0]) go(hits[0].id); if (ev.key === "Escape") setFind(""); }} />
         <kbd aria-hidden="true">Ctrl K</kbd>
         {q && (
