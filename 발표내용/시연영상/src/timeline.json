@@ -1,0 +1,533 @@
+{
+ "fps": 30,
+ "total": 7092,
+ "scenes": [
+  {
+   "id": "intro1",
+   "kind": "intro",
+   "view": "visit",
+   "lines": [
+    {
+     "text": "생활지원사는 어르신 댁을 방문한 뒤, 그날 보고 들은 것을 기록으로 남깁니다.",
+     "audio": "voice/62891d804fa7.mp3",
+     "start": 0.45,
+     "dur": 6.312
+    },
+    {
+     "text": "한 사람이 맡는 어르신은 평균 열다섯 명쯤입니다.",
+     "audio": "voice/a4c390e70d3a.mp3",
+     "start": 7.082,
+     "dur": 4.641
+    }
+   ],
+   "from": 0,
+   "frames": 368
+  },
+  {
+   "id": "intro2",
+   "kind": "intro",
+   "view": "burden",
+   "lines": [
+    {
+     "text": "대구의 한 기관 생활지원사는, 서너 분 기록에 이삼십 분이 걸린다고 답했습니다.",
+     "audio": "voice/39a27f584b97.mp3",
+     "start": 0.45,
+     "dur": 6.288
+    },
+    {
+     "text": "점심시간 차 안이나, 퇴근 뒤 집에서 적는다고 했습니다.",
+     "audio": "voice/a5792bc5e810.mp3",
+     "start": 7.058,
+     "dur": 5.11
+    },
+    {
+     "text": "같은 기관 전담사회복지사는, 전화로 들은 내용을 그대로 다시 적는 일이 가장 번거롭다고 했습니다.",
+     "audio": "voice/9e82a2a622a3.mp3",
+     "start": 12.488,
+     "dur": 7.598
+    }
+   ],
+   "from": 368,
+   "frames": 619
+  },
+  {
+   "id": "intro3",
+   "kind": "intro",
+   "view": "idea",
+   "lines": [
+    {
+     "text": "연심은, 방문 뒤 짧은 메모 하나로 기록과 전달이 함께 끝나도록 돕습니다.",
+     "audio": "voice/4ee0eace2a86.mp3",
+     "start": 0.45,
+     "dur": 6.095
+    },
+    {
+     "text": "어르신은 AI를 만나지 않습니다. 판단과 결정은 사람이 합니다.",
+     "audio": "voice/fe652b046469.mp3",
+     "start": 6.865,
+     "dur": 6.31
+    }
+   ],
+   "from": 987,
+   "frames": 412
+  },
+  {
+   "id": "agents",
+   "kind": "agents",
+   "lines": [
+    {
+     "text": "AI 비서는 셋입니다.",
+     "audio": "voice/de4e705dbded.mp3",
+     "start": 0.45,
+     "dur": 2.634
+    },
+    {
+     "text": "첫째는 메모를 정리해 태그를 붙이고, 업무일지 초안을 씁니다. 메모에 있는 말만 쓰고, 짐작하지 않습니다.",
+     "audio": "voice/7b1e72868651.mp3",
+     "start": 3.404,
+     "dur": 9.17
+    },
+    {
+     "text": "둘째는 먼저 챙길 어르신을 순서대로 보여 줍니다. 순서는 정해진 규칙으로 계산하고, 근거를 함께 보여 줍니다.",
+     "audio": "voice/8a5345e3a40d.mp3",
+     "start": 12.894,
+     "dur": 9.399
+    },
+    {
+     "text": "셋째는 어르신께 맞는 지역 기관을 후보로 추천합니다. 채택은 전담사회복지사가 합니다.",
+     "audio": "voice/90a213962b80.mp3",
+     "start": 22.613,
+     "dur": 7.644
+    }
+   ],
+   "from": 1399,
+   "frames": 924
+  },
+  {
+   "id": "t_normal",
+   "kind": "title",
+   "tone": "normal",
+   "title": "평소와 조금 다른 날",
+   "sub": "일반 기록 · 황귀남 어르신 (가상)",
+   "lines": [
+    {
+     "text": "먼저, 평소와 조금 다른 날입니다.",
+     "audio": "voice/536309abdc90.mp3",
+     "start": 0.45,
+     "dur": 3.752
+    }
+   ],
+   "from": 2323,
+   "frames": 143
+  },
+  {
+   "id": "n1",
+   "kind": "screen",
+   "rec": "normal",
+   "side": "cg",
+   "a": 2.63,
+   "b": 16.39,
+   "step": 0,
+   "rate": 1.4963,
+   "lines": [
+    {
+     "text": "생활지원사가 황귀남 어르신 댁 방문을 마쳤습니다.",
+     "audio": "voice/a40451b4bb71.mp3",
+     "start": 0.45,
+     "dur": 4.545
+    },
+    {
+     "text": "방문 기록에서 어르신을 고릅니다.",
+     "audio": "voice/5766fabae8c1.mp3",
+     "start": 5.315,
+     "dur": 3.331
+    }
+   ],
+   "from": 2466,
+   "frames": 276
+  },
+  {
+   "id": "n2",
+   "kind": "screen",
+   "rec": "normal",
+   "side": "cg",
+   "a": 16.39,
+   "b": 25.54,
+   "step": 0,
+   "rate": 0.9924,
+   "lines": [
+    {
+     "text": "오늘 본 것을 말하거나 적습니다.",
+     "audio": "voice/fc81fc8d6534.mp3",
+     "start": 0.45,
+     "dur": 3.175
+    },
+    {
+     "text": "점심을 반 공기만 드셨고, 입맛이 없다고 하셨습니다.",
+     "audio": "voice/facccef571f9.mp3",
+     "start": 3.945,
+     "dur": 4.725
+    }
+   ],
+   "from": 2742,
+   "frames": 277
+  },
+  {
+   "id": "n3",
+   "kind": "screen",
+   "rec": "normal",
+   "side": "cg",
+   "a": 25.54,
+   "b": 35.529999999999994,
+   "step": 1,
+   "rate": 1.0049,
+   "lines": [
+    {
+     "text": "AI 비서가 메모를 정리하고, 빠진 것을 되묻습니다.",
+     "audio": "voice/9b5e5f26f4dc.mp3",
+     "start": 0.45,
+     "dur": 4.773
+    },
+    {
+     "text": "식사량이 줄어든 이유를 버튼으로 고릅니다.",
+     "audio": "voice/08cf4a31c511.mp3",
+     "start": 5.543,
+     "dur": 3.848
+    }
+   ],
+   "from": 3019,
+   "frames": 298
+  },
+  {
+   "id": "n4",
+   "kind": "screen",
+   "rec": "normal",
+   "side": "cg",
+   "a": 35.529999999999994,
+   "b": 49.269999999999996,
+   "step": 1,
+   "rate": 0.9781,
+   "lines": [
+    {
+     "text": "정리된 결과입니다. 식사량은 소량, 변화는 나빠짐으로 붙었습니다.",
+     "audio": "voice/d018acdde6b9.mp3",
+     "start": 0.45,
+     "dur": 6.719
+    },
+    {
+     "text": "근거는 메모 원문 그대로입니다. 틀린 곳은 사람이 고칩니다.",
+     "audio": "voice/60a55d3afc7d.mp3",
+     "start": 7.489,
+     "dur": 6.009
+    }
+   ],
+   "from": 3317,
+   "frames": 421
+  },
+  {
+   "id": "n5",
+   "kind": "screen",
+   "rec": "normal",
+   "side": "cg",
+   "a": 49.269999999999996,
+   "b": 55.620000000000005,
+   "step": 2,
+   "rate": 1.2052,
+   "lines": [
+    {
+     "text": "저장하면 업무일지 초안까지 함께 만들어집니다.",
+     "audio": "voice/2d2659ec992c.mp3",
+     "start": 0.45,
+     "dur": 4.269
+    }
+   ],
+   "from": 3738,
+   "frames": 158
+  },
+  {
+   "id": "n6",
+   "kind": "screen",
+   "rec": "normal",
+   "side": "sw",
+   "a": 55.46,
+   "b": 63.22,
+   "step": 2,
+   "handoff": true,
+   "rate": 0.7806,
+   "lines": [
+    {
+     "text": "같은 기록이 전담사회복지사 화면으로 이어집니다.",
+     "audio": "voice/aeb4d2aba44b.mp3",
+     "start": 0.45,
+     "dur": 4.22
+    },
+    {
+     "text": "AI 비서 칸에 황귀남 어르신이 새로 들어왔습니다.",
+     "audio": "voice/8b226bc5f0d7.mp3",
+     "start": 4.99,
+     "dur": 4.401
+    }
+   ],
+   "from": 3896,
+   "frames": 298
+  },
+  {
+   "id": "n7",
+   "kind": "screen",
+   "rec": "normal",
+   "side": "sw",
+   "a": 63.22,
+   "b": 72.66,
+   "step": 3,
+   "rate": 0.9037,
+   "lines": [
+    {
+     "text": "오늘의 목록에 올라온 이유와 근거 메모가 함께 보입니다.",
+     "audio": "voice/f27e6e4f5b5e.mp3",
+     "start": 0.45,
+     "dur": 4.665
+    },
+    {
+     "text": "확인 전화를 다시 하지 않아도 상황을 알 수 있습니다.",
+     "audio": "voice/efc331449b3f.mp3",
+     "start": 5.435,
+     "dur": 4.461
+    }
+   ],
+   "from": 4194,
+   "frames": 313
+  },
+  {
+   "id": "t_urgent",
+   "kind": "title",
+   "tone": "urgent",
+   "title": "급한 일이 생긴 날",
+   "sub": "긴급 기록 · 윤동수 어르신 (가상)",
+   "lines": [
+    {
+     "text": "이번에는, 급한 일이 생긴 날입니다.",
+     "audio": "voice/36cbbe29a8aa.mp3",
+     "start": 0.45,
+     "dur": 3.511
+    }
+   ],
+   "from": 4507,
+   "frames": 135
+  },
+  {
+   "id": "u1",
+   "kind": "screen",
+   "rec": "urgent",
+   "side": "cg",
+   "a": 2.72,
+   "b": 16.79,
+   "step": 0,
+   "rate": 2.3,
+   "lines": [
+    {
+     "text": "생활지원사가 윤동수 어르신 댁에 방문했습니다.",
+     "audio": "voice/f2e3397cd12d.mp3",
+     "start": 0.45,
+     "dur": 4.425
+    }
+   ],
+   "from": 4642,
+   "frames": 184
+  },
+  {
+   "id": "u2",
+   "kind": "screen",
+   "rec": "urgent",
+   "side": "cg",
+   "a": 16.79,
+   "b": 26.18,
+   "step": 0,
+   "rate": 0.9596,
+   "lines": [
+    {
+     "text": "화장실 앞에 넘어져 계셨고, 119를 불러 입원하셨습니다.",
+     "audio": "voice/a41e0286c404.mp3",
+     "start": 0.45,
+     "dur": 5.086
+    },
+    {
+     "text": "메모는 같은 방법으로 남깁니다.",
+     "audio": "voice/3608b739cfd7.mp3",
+     "start": 5.856,
+     "dur": 3.379
+    }
+   ],
+   "from": 4826,
+   "frames": 294
+  },
+  {
+   "id": "u3",
+   "kind": "screen",
+   "rec": "urgent",
+   "side": "cg",
+   "a": 26.18,
+   "b": 43.379999999999995,
+   "step": 1,
+   "rate": 1.2457,
+   "lines": [
+    {
+     "text": "AI 비서가 긴급으로 분류했습니다. 사고, 부상과 입원입니다.",
+     "audio": "voice/06814454c71a.mp3",
+     "start": 0.45,
+     "dur": 6.406
+    },
+    {
+     "text": "신고와 유선 보고는 사람이 직접 합니다. AI는 표시만 합니다.",
+     "audio": "voice/90d316ad9c1e.mp3",
+     "start": 7.176,
+     "dur": 6.082
+    }
+   ],
+   "from": 5120,
+   "frames": 414
+  },
+  {
+   "id": "u4",
+   "kind": "screen",
+   "rec": "urgent",
+   "side": "cg",
+   "a": 43.379999999999995,
+   "b": 49.49,
+   "step": 2,
+   "rate": 1.9909,
+   "lines": [
+    {
+     "text": "저장합니다.",
+     "audio": "voice/19470e305f84.mp3",
+     "start": 0.45,
+     "dur": 2.069
+    }
+   ],
+   "from": 5534,
+   "frames": 92
+  },
+  {
+   "id": "u5",
+   "kind": "screen",
+   "rec": "urgent",
+   "side": "sw",
+   "a": 49.53,
+   "b": 55.71,
+   "step": 2,
+   "handoff": true,
+   "rate": 0.715,
+   "lines": [
+    {
+     "text": "전담사회복지사 화면 맨 위에 바로 뜹니다.",
+     "audio": "voice/ea70ea86480d.mp3",
+     "start": 0.45,
+     "dur": 3.992
+    },
+    {
+     "text": "긴급은 순서를 기다리지 않습니다.",
+     "audio": "voice/0754a1bfef7a.mp3",
+     "start": 4.762,
+     "dur": 3.331
+    }
+   ],
+   "from": 5626,
+   "frames": 259
+  },
+  {
+   "id": "u6",
+   "kind": "screen",
+   "rec": "urgent",
+   "side": "sw",
+   "a": 55.71,
+   "b": 62.65,
+   "step": 3,
+   "rate": 1.0607,
+   "lines": [
+    {
+     "text": "긴급 카드에는 메모 원문과 보고 기한, 신고 순서가 있습니다.",
+     "audio": "voice/8247aa61ba5b.mp3",
+     "start": 0.45,
+     "dur": 5.543
+    }
+   ],
+   "from": 5885,
+   "frames": 196
+  },
+  {
+   "id": "u7",
+   "kind": "screen",
+   "rec": "urgent",
+   "side": "sw",
+   "a": 62.65,
+   "b": 81.22,
+   "step": 3,
+   "rate": 1.919,
+   "lines": [
+    {
+     "text": "입원 사고로 처리하면, 특이사항 보고 서식 초안이 만들어집니다.",
+     "audio": "voice/d9e56d1c6e57.mp3",
+     "start": 0.45,
+     "dur": 5.242
+    },
+    {
+     "text": "확인과 제출은 사람이 합니다.",
+     "audio": "voice/c7de319302be.mp3",
+     "start": 6.012,
+     "dur": 3.115
+    }
+   ],
+   "from": 6081,
+   "frames": 290
+  },
+  {
+   "id": "compare",
+   "kind": "compare",
+   "lines": [
+    {
+     "text": "같은 메모 한 번입니다.",
+     "audio": "voice/5682dcfabd6e.mp3",
+     "start": 0.45,
+     "dur": 2.694
+    },
+    {
+     "text": "평소와 다른 변화는 오늘의 목록에 근거와 함께 쌓이고,",
+     "audio": "voice/1517411f18f1.mp3",
+     "start": 3.464,
+     "dur": 4.858
+    },
+    {
+     "text": "급한 일은 바로 맨 위로 올라갑니다.",
+     "audio": "voice/111734d61cfd.mp3",
+     "start": 8.642,
+     "dur": 3.632
+    }
+   ],
+   "from": 6371,
+   "frames": 385
+  },
+  {
+   "id": "outro",
+   "kind": "outro",
+   "lines": [
+    {
+     "text": "기록은 AI가 돕고, 판단은 사람이 합니다.",
+     "audio": "voice/aa658317a70f.mp3",
+     "start": 0.45,
+     "dur": 4.449
+    },
+    {
+     "text": "두 사람의 관심이 한 어르신에게 이어지도록. 연심입니다.",
+     "audio": "voice/67f732f778a2.mp3",
+     "start": 5.219,
+     "dur": 5.445
+    }
+   ],
+   "from": 6756,
+   "frames": 336
+  }
+ ],
+ "lastFrame": {
+  "normal_cg": 55.42,
+  "urgent_cg": 49.49
+ }
+}

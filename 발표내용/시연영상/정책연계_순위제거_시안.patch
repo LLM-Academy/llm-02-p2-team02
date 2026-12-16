@@ -1,0 +1,196 @@
+diff --git a/app/social-worker/SocialWorkerApp.tsx b/app/social-worker/SocialWorkerApp.tsx
+index c8ee159..1811390 100644
+--- a/app/social-worker/SocialWorkerApp.tsx
++++ b/app/social-worker/SocialWorkerApp.tsx
+@@ -21,6 +21,7 @@ import { mockTryMemo } from "@/lib/mock";
+ import { AccountBox } from "@/components/Logout";
+ import type { AgentLog, Dashboard, Elder, Emergency, EmergencyStatus, FeedbackKind, LinkRec, TodayItem } from "@/lib/types";
+ import { DEMO_ANSWERS, F7, INST, WIDE, planFor, usualPlace, type Inst, type LinkKind } from "@/lib/links";
++import { policiesFor } from "@/lib/policies";
+ import {
+   IconCalendar, IconCheck, IconGrid, IconHome, IconInbox, IconPeople, IconReport, IconPin, IconReset, IconSend, IconWarn, IconWhy,
+ } from "@/components/icons";
+@@ -55,7 +56,7 @@ function activityTarget(entry: AgentLog) {
+   if (entry.em || /긴급 칸|제13호 초안/.test(entry.text)) return "em";
+   if (entry.who === "03") return "link";
+   if (/연락 안 됨.*맨 위에 올렸어요/.test(entry.text)) return "contact";
+-  if (/다시 계산 → \d+위/.test(entry.text)) return "rank";
++  if (/다시 계산 → 오늘의 목록/.test(entry.text)) return "rank";
+   if (entry.text.includes("소식 칸")) return "news";
+   return "record";
+ }
+@@ -418,17 +419,15 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean })
+   const shortReason = (t: string) => t.replace(/ \(.*$/, "");
+   // "식사량 최근 4주 중 3주 나빠짐" → "식사량이 최근 4주 중 3주 나빠졌어요" (그 밖의 이유는 글 그대로)
+   const sayReason = (t: string) => shortReason(t).replace(/^(\S+) (.*)나빠짐$/, (_, k: string, w: string) => `${k}${(k.charCodeAt(k.length - 1) - 0xac00) % 28 ? "이" : "가"} ${w}나빠졌어요`);
+-  // 새 기록 때문에 오른 분: 바로 전 순위 (활동 기록에 남은 것)
+-  const fromRank = (id: string) => db.log.findLast((l) => l.elderId === id && /\(\d+위 → \d+위\)/.test(l.text))?.text.match(/\((\d+)위 →/)?.[1];
+   const markOf = (x: TodayItem) => x.back ? <span className="delta new" title={`${x.back} 확인함`}>다시 들어옴</span>
+-    : x.up ? <span className="delta up" title={`${x.up}에 새 기록이 들어와서 순위가 올랐어요`}>{fromRank(x.elderId) ? `↑ ${fromRank(x.elderId)}위에서 올라옴` : "새로 올라옴"}</span>
++    : x.up ? <span className="delta up" title={`${x.up}에 새 기록이 들어왔어요`}>새 기록</span>
+     : x.fresh ? <span className="delta new" title={x.fresh}>새로 들어옴</span> : null;
+   const liRow = (x: TodayItem, no?: number) => {
+     const f = db.feedback[x.elderId], e = byId(x.elderId);
+     return (
+       <div key={x.elderId} id={`activity-rank-${x.elderId}`} className={`lr ${sel === x.elderId ? "on" : ""} ${f && f.kind !== "수정" ? "dim" : ""}${highlightFor(x.elderId, "rank") || highlightFor(x.elderId, "link")}`}>
+         <button className="lr-b" aria-pressed={sel === x.elderId} onClick={() => choose(x.elderId)}>
+-          <span className="rk">{no ?? "·"}</span><Image className="pf" src={avatarOf(x.elderId)} alt="" width={40} height={40} unoptimized />
++          <span className="rk" aria-hidden="true">·</span><Image className="pf" src={avatarOf(x.elderId)} alt="" width={40} height={40} unoptimized />
+           <span className="lr-t">
+             <span className="lr-n"><b>{nameOf(x.elderId)}</b>{isNewcomer(e) && <span className="tag-new" title="새 대상자 · 평소 기록이 적어요">새</span>}{e.group === "중점" && <span className="tag-focus" title="중점돌봄군">중점</span>}{f ? <span className="badge gray">{FB_LABEL[f.kind]}</span> : markOf(x)}</span>
+             <span className="lr-w" title={x.reason}>{shortReason(x.reason)}</span>
+@@ -782,6 +781,17 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean })
+           : <div className="lk-f7">{F7[k]}{k === "특화" && insts[0] ? ` · 제공자 ${insts[0].name}` : ""}</div>}
+         {/* AI 목표·상세 문장이 들어올 자리 (비서 3 연결 뒤 · AI 꼬리표와 함께) */}
+         <div className="lk-ev"><b>근거:</b> {mx ? mx.reason.replace(/ \(.*\)$/, "") : "최근 기록"} · 이유: {cause}{why.quote ? <span className="q">{why.date} 메모 &ldquo;{why.quote}&rdquo;</span> : q && <span className="q">{q.date} &ldquo;{q.text.length > 46 ? `${q.text.slice(0, 46)}…` : q.text}&rdquo;</span>}</div>
++        {(() => { const ps = policiesFor(e, k, cause, `${mx?.reason ?? ""} ${memos(e).filter((r) => daysSince(r.date) <= 28).map((r) => r.text).join(" ")} ${(e.needs ?? []).join(" ")}`); return ps.length > 0 && (
++          <div style={{ marginTop: 10, padding: "12px 14px", borderRadius: 14, background: "#F7F4FD", border: "1px solid #E6DEFA" }}>
++            <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 6 }}>함께 확인해 볼 지원 사업 <small className="muted" style={{ fontWeight: 400 }}>· 받을 수 있는지는 사람이 확인해요</small></div>
++            {ps.map((p) => (
++              <div key={p.name} style={{ padding: "8px 0", borderTop: "1px dashed #E0D7F5" }}>
++                <div><b>{p.name}</b> <span className="muted">· {p.what}</span></div>
++                <div style={{ fontSize: 13, marginTop: 3 }}>{p.fits.map((f) => <span key={f} style={{ display: "inline-block", marginRight: 6, padding: "1px 8px", borderRadius: 10, background: "#E5F4EA", color: "#22703F" }}>✓ {f}</span>)}<span style={{ display: "inline-block", padding: "1px 8px", borderRadius: 10, background: "#FFF1DC", color: "#9A5A00" }}>? {p.check}</span></div>
++                <div className="muted" style={{ fontSize: 13, marginTop: 3 }}>대상: {p.who} · 문의: {p.contactFor} · <a href={p.url} target="_blank" rel="noreferrer">출처 보기</a></div>
++              </div>))}
++            <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>출처 · 복지로, 달서구청 (2026-12-11 확인) · 2026년 기준이라 해가 바뀌면 다시 확인해요</div>
++          </div>); })()}
+         {other && <ul className="lk-warn"><li>어르신 동의가 필요해요 (사업안내 54쪽)</li><li>등급을 받으시면 노인맞춤돌봄과 함께 이용할 수 없어요 (사업안내 5쪽)</li>{e.group === "일반" && <li>돌봄군 전환(일반 → 중점)도 함께 검토해 보세요</li>}</ul>}
+         {k === "특화" && /술 냄새|술병|막걸리|빈 병|술을|약을 너무|과다/.test(`${cause} ${memos(e).filter((r) => daysSince(r.date) <= 28).map((r) => r.text).join(" ")}`) && <div className="lk-warn1">알코올 상담 여부는 센터에 확인</div>}
+         {k === "사회참여" && (e.group === "일반"
+@@ -943,7 +953,7 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean })
+             onCheck={async (on) => { if (c) setDb(await api.checkAlert(c.elderId, c.kind, on ? "확인" : null)); }} onBack={() => { setCaseDraft(null); setRec(null); setLinkOf(null); }} onDraft={() => setCaseDraft(e.id)}
+             move={moves.find((g) => g.elderId === e.id) ?? null} moved={movedOf(e.id)} onMove={async (k) => setDb(await api.checkAlert(e.id, "돌봄군 전환", k))}
+             backName={backName}
+-            listWhy={mxRec && !isTry(e) && <div className="cr-td"><p><mark>오늘의 목록 {shownRank[e.id] ?? mxRec.rank}위</mark><button onClick={() => choose(e.id)}>오늘의 목록에서 보기 ›</button></p>{whyRow(e, mxRec)}</div>} marks={marks} onWork={(k) => { if (isTry(e) || k === "link") { setSideTab(k); setLinkOf(e.id); } else { choose(e.id); setDtab(k); } }} trial={isTry(e)} embed={embed} onLinkNow={() => { setSideTab("link"); setLinkOf(e.id); }} />;
++            listWhy={mxRec && !isTry(e) && <div className="cr-td"><p><mark>오늘의 목록에 있어요</mark><button onClick={() => choose(e.id)}>오늘의 목록에서 보기 ›</button></p>{whyRow(e, mxRec)}</div>} marks={marks} onWork={(k) => { if (isTry(e) || k === "link") { setSideTab(k); setLinkOf(e.id); } else { choose(e.id); setDtab(k); } }} trial={isTry(e)} embed={embed} onLinkNow={() => { setSideTab("link"); setLinkOf(e.id); }} />;
+   };
+   const goCase = (k: "late" | "week" | "next") => { go("cases"); setCalMonth(null); setCasePick({ col: k }); setCaseDraft(null); };
+   const lateRows = openOf("late"), answered = Object.keys(db.answers ?? {});
+diff --git a/app/social-worker/TownMap.tsx b/app/social-worker/TownMap.tsx
+index 6db010d..d435adc 100644
+--- a/app/social-worker/TownMap.tsx
++++ b/app/social-worker/TownMap.tsx
+@@ -83,7 +83,7 @@ export default function TownMap({ head, elders, emergencies, today, dong, onDong
+   const why = (e: Elder) => {
+     const k = kindOf(e);
+     if (k === "em") return `긴급 ${emergencies.find((x) => x.elderId === e.id && !x.status)?.type ?? ""}`;
+-    if (k === "list") return `오늘의 목록 ${rank(e.id)}위 · ${today.find((t) => t.elderId === e.id)?.reason ?? ""}`;
++    if (k === "list") return `오늘의 목록 · ${today.find((t) => t.elderId === e.id)?.reason ?? ""}`;
+     if (k === "stop") return `${svcOf(e)}${e.svcNote ? ` (${e.svcNote})` : ""}`;
+     return "지금 올라온 신호 없음";
+   };
+@@ -122,7 +122,7 @@ export default function TownMap({ head, elders, emergencies, today, dong, onDong
+     }
+     for (const e of pts) {
+       const el = document.createElement("div"), k2 = kindOf(e), r = rank(e.id);
+-      if (k2 === "list" && r && r <= 8) el.textContent = String(r);
++      void r; // 순위 숫자는 보여 주지 않아요 (해나 12/16)
+       el.setAttribute("role", "button");
+       el.setAttribute("aria-label", `${nameOf(e.id)} · ${e.dong} · ${why(e)}`);
+       el.onmouseenter = () => setHover(e.id);
+@@ -188,7 +188,7 @@ export default function TownMap({ head, elders, emergencies, today, dong, onDong
+                   onMouseEnter={() => setHover(e.id)} onMouseLeave={() => setHover(null)} onClick={() => onChoose(e.id)}>
+                   {k === "em" && <circle r={18} className="pulse" />}
+                   <circle r={r} />
+-                  {k === "list" && rank(e.id)! <= 8 && <text y={3.5} textAnchor="middle">{rank(e.id)}</text>}
++                  
+                   <title>{`${nameOf(e.id)} · ${e.dong} · ${why(e)}`}</title>
+                 </g>
+               );
+diff --git a/lib/mock.ts b/lib/mock.ts
+index 1540d76..5c19f4d 100644
+--- a/lib/mock.ts
++++ b/lib/mock.ts
+@@ -308,12 +308,12 @@ function rescore(db: Dashboard, elderId: string, at: string, signal: boolean, se
+     const fb = db.feedback[elderId];
+     if (fb?.kind === "확인" && signal) { me.back = fb.date; me.up = undefined; delete db.feedback[elderId]; note = `● 다시 들어옴 (${fb.date} 확인함)`; }
+     else if (oldRank == null) { me.fresh = at; note = "● 새로 들어옴"; }
+-    else if ((oldRank > TOP_N && me.rank <= TOP_N) || oldRank - me.rank >= UP_STEPS) { me.up = at; note = `↑ 방금 올라옴 (${oldRank}위 → ${me.rank}위)`; }
++    else if ((oldRank > TOP_N && me.rank <= TOP_N) || oldRank - me.rank >= UP_STEPS) { me.up = at; note = "↑ 새 기록으로 다시 살펴볼 분"; }
+   }
+   return { me, oldRank, note };
+ }
+ const rescoreLog = (who: string, id: string, at: string, r: ReturnType<typeof rescore>) => !r ? null
+-  : r.me ? L(at, "02", `${who} · 지난 기록과 비교해 다시 계산 → ${r.me.rank}위 (${r.me.reason})${r.note ? ` · ${r.note}` : ""}`, { elderId: id })
++  : r.me ? L(at, "02", `${who} · 지난 기록과 비교해 다시 계산 → 오늘의 목록 (${r.me.reason})${r.note ? ` · ${r.note}` : ""}`, { elderId: id })
+   : r.oldRank ? L(at, "02", `${who} · 다시 계산 → 신호가 없어져 목록에서 내려갔어요`, { elderId: id })
+   : L(at, "02", `${who} · 지난 기록과 비교 · 평소와 크게 다르지 않아요`, { elderId: id });
+ /** 선정조사지 23문항 (서식 제3호, 책 157쪽 · 문항 이름은 은혜 태그 구조 2-2 표) — 재사정 초안 */
+diff --git a/lib/policies.ts b/lib/policies.ts
+new file mode 100644
+index 0000000..acf8c46
+--- /dev/null
++++ b/lib/policies.ts
+@@ -0,0 +1,59 @@
++// 연계 카드 아래 "확인해 볼 지원 사업" (시안 · 해나 12/16)
++// 자료: 재훈 「대구 어르신 지원 정책 데이터·API 정리 v2」 (2026-12-11 확인) 3절 표에서 골랐어요.
++// - 판정이 아니라 "받을 수 있을지 확인해 볼 사업"으로만 보여 줘요 (같은 문서 3절).
++// - 더미데이터에 소득·급여 종류가 없어서 소득 기준은 늘 "확인 필요"로 둬요.
++// - 노인맞춤돌봄과 겹치는 사업(안부살핌 우편, 긴급돌봄, 가사·간병, 장기요양)은 넣지 않아요 (같은 문서 5절).
++import type { Elder } from "./types";
++import type { LinkKind } from "./links";
++
++export type Policy = {
++  name: string; what: string; who: string; contact: string; url: string;
++  kinds: LinkKind[];            // 어느 연계 종류에서 보여 줄지
++  causes?: RegExp;              // 이 이유일 때만 (없으면 종류만 맞으면)
++  minAge?: number; guOnly?: string; groupOnly?: string;
++  check: string;                // 사람이 확인할 것
++  hint?: string;                // causes가 맞았을 때 보여 줄 말
++};
++
++const B = "https://www.bokjiro.go.kr/ssis-tbu/twataa/wlfareInfo/moveTWAT52011M.do?wlfareInfoId=";
++export const POLICIES: Policy[] = [
++  { name: "달서구 무료 틀니", what: "틀니 본인부담금 지원", who: "달서구 65세 이상 의료급여 수급자·차상위 건강보험전환자", contact: "달서구보건소 053-667-5611",
++    url: `${B}WLF00004553&wlfareInfoReldBztpCd=02`, kinds: ["건강지원 · 보건소", "건강지원 · 틀니"], causes: /틀니|잇몸|씹기|치과|이가 아프/, hint: "틀니·잇몸 불편 기록", minAge: 65, guOnly: "달서구", check: "의료급여·차상위 여부" },
++  { name: "의료급여 틀니·임플란트", what: "틀니 7년에 1번, 임플란트 평생 2개", who: "65세 이상 의료급여 수급자", contact: "치과 사전 등록 · 129",
++    url: `${B}WLF00001169&wlfareInfoReldBztpCd=01`, kinds: ["건강지원 · 보건소", "건강지원 · 틀니"], causes: /틀니|잇몸|씹기|치과|이가 아프/, hint: "틀니·잇몸 불편 기록", minAge: 65, check: "의료급여 수급 여부" },
++  { name: "저소득 재가노인 식사배달", what: "도시락·밑반찬 배달", who: "60세 이상 저소득, 거동이 불편해 끼니를 거를 걱정이 있는 분", contact: "행정복지센터 · 시 어르신복지과 053-803-4141",
++    url: `${B}WLF00000758&wlfareInfoReldBztpCd=02`, kinds: ["건강지원 · 보건소", "생활지원"], causes: /끼니를 거르|안 드셨|숟갈|식사 준비|장보기|씹기|삼키기/, hint: "식사량이 줄었다는 기록", minAge: 60, check: "소득 기준 · 거동 불편 정도" },
++  { name: "성인용 보행기", what: "최대 20만 원, 5년에 1번", who: "대구 1년 이상 거주 65세 이상, 보행이 불편한 저소득", contact: "행정복지센터·구청 053-803-4143 (예산 소진 시 마감)",
++    url: `${B}WLF00004083&wlfareInfoReldBztpCd=02`, kinds: ["건강지원 · 보건소", "주거지원"], causes: /무릎|걷기|보행|미끄러|넘어지/, hint: "무릎·걷기 불편 기록", minAge: 65, check: "소득 기준 · 대구 거주 기간" },
++  { name: "치매검사비", what: "진단검사 최대 15만 원 (센터 검사는 소득과 상관없이 무료)", who: "60세 이상, 중위소득 120% 이하", contact: "주소지 치매안심센터",
++    url: `${B}WLF00005004&wlfareInfoReldBztpCd=01`, kinds: ["건강지원 · 치매안심센터"], minAge: 60, check: "소득 기준 (센터 검사는 무료)" },
++  { name: "정신건강 심리상담 바우처", what: "심리상담 8번 (수급자·차상위 무료)", who: "우울·불안으로 상담이 필요한 분 (센터 의뢰서·의사 소견서·PHQ-9 10점 이상 중 하나)", contact: "행정복지센터",
++    url: `${B}WLF00005567&wlfareInfoReldBztpCd=01`, kinds: ["특화"], check: "의뢰서·소견서 등 필요 서류" },
++  { name: "달서구 통합돌봄", what: "가사·식사·이동, 방문 진료·운동, 집 환경 개선", who: "노인맞춤돌봄 중점군, 퇴원 환자 등", contact: "사는 동 행정복지센터",
++    url: "https://www.dalseo.daegu.kr/index.do?menu_id=00005411", kinds: ["생활지원", "건강지원 · 보건소", "주거지원"], guOnly: "달서구", groupOnly: "중점", check: "본인 부담 (수급자·차상위 무료, 기초연금 20%)" },
++  { name: "에너지바우처", what: "여름 전기, 겨울 난방비", who: "생계·의료·주거·교육급여 수급 + 1961.12.31 이전 출생", contact: "행정복지센터 · 1600-3190",
++    url: `${B}WLF00000072&wlfareInfoReldBztpCd=01`, kinds: ["생활지원"], causes: /난방|아끼느라|돈/, hint: "난방·생활비 부담 기록", check: "급여 종류 (더미에는 없음)" },
++  { name: "문화누리카드", what: "연 15만 원 (문화·여행·체육)", who: "기초생활수급자·차상위", contact: "행정복지센터 · 1544-3412",
++    url: `${B}WLF00000055&wlfareInfoReldBztpCd=01`, kinds: ["사회참여"], check: "수급·차상위 여부" },
++];
++
++// 동 이름 → 달서구 통합돌봄 창구 (같은 문서 4절)
++const CARE_DESK: Record<string, string> = { 성당동: "053-667-4031", 두류1·2동: "053-667-4068", 두류3동: "053-667-4122", 본리동: "053-667-4149", 감삼동: "053-667-4176", 죽전동: "053-667-4205", 장기동: "053-667-4242", 용산1동: "053-667-4264", 용산2동: "053-667-4300", 이곡1동: "053-667-4326", 이곡2동: "053-667-4360", 신당동: "053-667-4406", 월성1동: "053-667-4414", 월성2동: "053-667-4952", 진천동: "053-667-4488", 유천동: "053-667-4099", 상인1동: "053-667-4616", 상인2동: "053-667-4637", 상인3동: "053-667-4676", 도원동: "053-667-4700", 송현1동: "053-667-4732", 송현2동: "053-667-4771", 본동: "053-667-4793" };
++
++export type PolicyHit = Policy & { fits: string[]; contactFor: string };
++/** 이 어르신·연계 종류에 맞는 지원 사업 (최대 2개).
++ *  ctx = 이유 + 최근 4주 메모 + 상담지 욕구. 그 안에 이 사업과 이어지는 말이 있을 때만 보여 줘요.
++ *  맞는 점은 더미데이터에 있는 것만 적어요. 소득·급여 종류는 늘 "확인"으로 남겨요. */
++export function policiesFor(e: Elder, k: LinkKind, cause: string, ctx = ""): PolicyHit[] {
++  const text = `${cause} ${ctx}`;
++  return POLICIES
++    .map((p) => ({ p, m: p.causes ? text.match(p.causes) : null }))
++    .filter(({ p, m }) => p.kinds.includes(k) && (!p.causes || m) && (!p.minAge || (e.age ?? 0) >= p.minAge) &&
++      (!p.guOnly || e.gu === p.guOnly) && (!p.groupOnly || String(e.group).includes(p.groupOnly)))
++    .slice(0, 2)
++    .map(({ p, m }) => ({
++      ...p,
++      fits: [p.minAge ? `${e.age}세` : "", p.guOnly ? `${e.gu} 거주` : "", p.groupOnly ? `${e.group}돌봄군` : "", m ? (p.hint ?? "관련 기록") : ""].filter(Boolean),
++      contactFor: p.name === "달서구 통합돌봄" && CARE_DESK[e.dong] ? `${e.dong} 행정복지센터 ${CARE_DESK[e.dong]}` : p.contact,
++    }));
++}
+diff --git a/lib/server/dashboard.ts b/lib/server/dashboard.ts
+index 0ec1fb4..e682d9b 100644
+--- a/lib/server/dashboard.ts
++++ b/lib/server/dashboard.ts
+@@ -273,7 +273,7 @@ export async function buildDashboard(): Promise<{ db: DashboardOut; writes: numb
+     const s = todayRows.find((r) => r.사례번호 === t.elderId)!;
+     if (dayOf(s.만든시각) !== today || (!t.fresh && !t.up)) continue;
+     log.push({ id: `lg-rk-${t.elderId}-${s.만든시각}`, at: hmOf(s.만든시각), who: "02", elderId: t.elderId,
+-      text: `${nameOf(t.elderId)} · 지난 기록과 비교해 다시 계산 → ${t.rank}위 (${t.reason}) · ${t.fresh ? "● 새로 들어옴" : `↑ 방금 올라옴 (${t.prevRank}위 → ${t.rank}위)`}` });
++      text: `${nameOf(t.elderId)} · 지난 기록과 비교해 다시 계산 → 오늘의 목록 (${t.reason}) · ${t.fresh ? "● 새로 들어옴" : "↑ 새 기록으로 다시 살펴볼 분"}` });
+   }
+   for (const x of emRows) {
+     if (dayOf(x.등록자 ? x.등록시각 : arrivedOf(x)) === today) log.push(x.등록자

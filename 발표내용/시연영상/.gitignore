@@ -1,0 +1,14 @@
+node_modules/
+.profiles/
+out/
+검사프레임/
+# 녹화 원본은 크기가 커서 빼고, 강조 박스 시각(events.json)만 올려요
+녹화원본/**
+!녹화원본/*/
+!녹화원본/v2_*/events.json
+# 옛 영상(Demo)용 녹화본과 연습 화면
+public/rec/normal_*
+public/rec/urgent_*
+연습/
+둘러보기/
+__pycache__/
