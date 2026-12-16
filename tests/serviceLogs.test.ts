@@ -12,10 +12,10 @@ const { DatabaseSync } = (await import(SQLITE)) as { DatabaseSync: new (path: st
 function fakeDb() {
   const db = new DatabaseSync(":memory:");
   db.exec(`
-    CREATE TABLE "어르신" ("사례번호" TEXT PRIMARY KEY, "담당_생활지원사" TEXT NOT NULL);
+    CREATE TABLE "어르신" ("사례번호" TEXT PRIMARY KEY, "담당_생활지원사" TEXT NOT NULL, "담당_전담복지사" TEXT);
     CREATE TABLE "방문기록" ("기록번호" TEXT PRIMARY KEY, "사례번호" TEXT, "일자" TEXT, "방식" TEXT, "서비스명" TEXT, "시작시간" TEXT, "종료시간" TEXT,
       "소요분" INTEGER, "업무내용_초안" TEXT, "안전확인_결과" TEXT, "저장시각" TEXT);
-    INSERT INTO "어르신" VALUES ('E-1', 'W-01'), ('E-9', 'W-02');
+    INSERT INTO "어르신" VALUES ('E-1', 'W-01', 'S-01'), ('E-9', 'W-02', 'S-01'), ('E-7', 'W-03', 'S-02');
     INSERT INTO "방문기록" VALUES
       ('R-11월', 'E-1', '2026-11-30', '전화', '전화 안부확인', '09:00', '09:05', 5, '전화 안부 확인. 11월 줄.', '연결됨', '2026-11-30T00:10:00Z'),
       ('R-방문', 'E-1', '2026-12-04', '방문', '방문 안부확인;지지·격려·공감', '12:05', '12:50', 45, '안부 확인. 식사 조금 함.', '연결됨', '2026-12-04T04:00:00Z'),
@@ -127,4 +127,20 @@ test("메모 원문도 같이 나와요 (없으면 빈 글)", async () => {
   const rows = (await monthLog(deps, "E-1", "2026-12")).rows;
   assert.equal(rows.find((r) => r.id === "R-방문")?.memo, "점심은 조금 드셨어요.");
   assert.equal(rows.find((r) => r.id === "R-전화")?.memo, "");
+});
+
+// ---------- 전담복지사 보기 ----------
+test("전담복지사는 담당 어르신이면 어느 생활지원사의 기록이든 봐요. 다른 전담복지사의 어르신은 404예요", async () => {
+  const { deps } = fakeDb();
+  const sw: LogDeps = { run: deps.run, workerId: "S-01", as: "전담복지사" };
+  assert.equal((await monthLog(sw, "E-1", "2026-12")).rows.length, 6);
+  assert.deepEqual((await monthLog(sw, "E-9", "2026-12")).rows.map((r) => r.id), ["R-남"]);
+  assert.equal(await status(monthLog(sw, "E-7", "2026-12")), 404);
+});
+
+test("전담복지사는 고쳐 저장할 수 없어요 (403, 기록 그대로)", async () => {
+  const { db, deps } = fakeDb();
+  const sw: LogDeps = { run: deps.run, workerId: "S-01", as: "전담복지사" };
+  assert.equal(await status(updateLog(sw, "R-방문", { text: "고침" })), 403);
+  assert.equal((rowOf(db, "R-방문") as { t: string }).t, "안부 확인. 식사 조금 함.");
 });
