@@ -39,3 +39,6 @@ md를 고친 뒤 저장소 맨 위 폴더에서 실행해요. `reportlab`, Windo
 python interview/3_이전_질문지/tools/make_interview_pdf.py interview/3_이전_질문지/interview_guide.md interview/3_이전_질문지/인터뷰_질문지_전화용.pdf
 python interview/3_이전_질문지/tools/make_interview_pdf.py interview/3_이전_질문지/interview_short_15min.md interview/3_이전_질문지/인터뷰_질문지_15분.pdf
 ```
+
+---
+이재훈이 한 일 전체는 [이 브랜치의 첫 화면](../README.md)에서 볼 수 있어요.
