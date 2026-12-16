@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>안부드림 관제 대시보드와 우리 프로젝트 비교</title>
+<style>
+  :root {
+    --bg: #f6f5f1; --card: #ffffff; --ink: #22262b; --sub: #5d6670;
+    --line: #e2dfd8; --accent: #2f6f5e; --accent-bg: #e6f1ed;
+    --warn: #a4531a; --warn-bg: #fbeee2; --blue: #2c5a8c; --blue-bg: #e7eef7;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+    line-height: 1.7; font-size: 16px;
+  }
+  main { max-width: 860px; margin: 0 auto; padding: 40px 20px 80px; }
+  h1 { font-size: 28px; line-height: 1.35; margin: 0 0 8px; }
+  h2 { font-size: 21px; margin: 44px 0 12px; padding-bottom: 8px; border-bottom: 2px solid var(--ink); }
+  h3 { font-size: 17px; margin: 0 0 6px; }
+  p { margin: 0 0 12px; }
+  .meta { color: var(--sub); font-size: 14px; margin-bottom: 24px; }
+  .meta a { color: var(--sub); }
+  .box { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; margin: 12px 0; }
+  .key { background: var(--warn-bg); border-color: #efd3b8; }
+  .key strong { color: var(--warn); }
+  .note { background: var(--blue-bg); border-color: #cfdcec; font-size: 15px; }
+  ul { margin: 0; padding-left: 20px; }
+  li { margin-bottom: 8px; }
+  li:last-child { margin-bottom: 0; }
+  .tablewrap { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
+  table { border-collapse: collapse; width: 100%; min-width: 560px; font-size: 15px; }
+  th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  th { background: #efede7; font-weight: 700; }
+  td:first-child { font-weight: 600; white-space: nowrap; }
+  .people { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .person { background: var(--accent-bg); border: 1px solid #c9e0d8; border-radius: 10px; padding: 18px 20px; }
+  .tag { display: inline-block; background: var(--accent); color: #fff; font-size: 13px; font-weight: 700; border-radius: 999px; padding: 2px 12px; margin-bottom: 8px; }
+  .src { color: var(--sub); font-size: 13px; }
+  @media (max-width: 640px) { .people { grid-template-columns: 1fr; } h1 { font-size: 23px; } }
+</style>
+</head>
+<body>
+<main>
+
+<h1>안부드림 관제 대시보드와 우리 프로젝트 비교</h1>
+<p class="meta">
+  정리한 날: 2026-12-11 · 정리: 해나 · 받는 사람: 채은, 은혜<br>
+  읽은 페이지: <a href="https://anbudream.com/dashboard-features.html">anbudream.com/dashboard-features.html</a> (관제 대시보드 기능 안내, "구현된 기능 A~H" 목록 포함)
+</p>
+
+<div class="box key">
+  <strong>먼저 알아 둘 것:</strong> 안부드림에는 음성메모로 기록 초안 만들기, 방문 전 브리핑, 특이사항을 전담사회복지사에게 넘기는 기능이 있다고 적혀 있어요. 우리 Agent 01과 꽤 겹쳐요. 그래서 <code>project.md</code> 6절의 "생활지원사를 직접 겨냥한 서비스는 없다"는 판단은 팀에서 다시 봐야 해요.
+</div>
+
+<div class="box note">
+  아래 내용은 모두 안부드림이 자기 홈페이지에 쓴 <strong>자기 소개(회사 주장)</strong>예요. 실제로 그렇게 동작하는지는 확인하지 못했어요. 화면 캡처 이미지는 설명 글만 읽었고, "생활지원사 앱" 안내 페이지는 따로 읽지 않았어요.
+</div>
+
+<h2>1. 안부드림이 어떤 앱인가</h2>
+<p>AI가 어르신에게 <strong>직접 안부 전화</strong>를 걸어요. 통화에서 이상 신호(위험 발화, 도움 요청, 미응답, 활동 급감, 인지 관찰)를 잡아서 기관 담당자 화면에 띄워요. 그 알림이 담당 생활지원사의 "오늘 할 일"로 넘어가고, 현장에서 확인한 결과가 다시 화면에 남아요.</p>
+
+<h2>2. 장점</h2>
+<div class="box">
+  <ul>
+    <li><strong>근거를 함께 보여 줘요.</strong> "위험합니다" 대신 어르신이 한 말, 최근 며칠의 응답 흐름, 미응답 일수를 같이 보여 줘요. AI는 진단하지 않고 판단은 사람이 한다고 적혀 있어요.</li>
+    <li><strong>위험 알림은 사람이 닫아요.</strong> 담당자가 확인하기 전에는 종결되지 않고, 종결하면 다음 날 재확인 업무가 자동으로 생겨요.</li>
+    <li><strong>음성메모에 없는 말은 기록에서 빼요.</strong> 각 항목의 근거가 되는 말이 실제로 있었는지 서버가 대조한다고 해요. AI가 지어낸 내용이 기록에 남지 않게 하는 장치예요.</li>
+    <li><strong>알림이 지치지 않게 설계했어요.</strong> 화면을 보고 있으면 조용히, 자리를 비우면 소리와 휴대폰으로 알려요. 밤에는 울리지 않고, 하루 건수에 상한이 있어요.</li>
+    <li><strong>잘못된 경보를 줄여요.</strong> 휴무일이나 입원 기간은 미응답으로 세지 않아요. 활동 급감 알림이 실제로 맞았는지 정확도도 세요.</li>
+    <li><strong>기록이 그대로 실적 보고가 돼요.</strong> 기간을 골라 집계하고 엑셀(CSV)로 내려받아요.</li>
+    <li><strong>권한과 열람 기록이 있어요.</strong> 생활지원사는 배정된 어르신만 보고, 누가 언제 무엇을 봤는지 남아요.</li>
+  </ul>
+</div>
+
+<h2>3. 단점과 개선할 점</h2>
+<div class="box">
+  <ul>
+    <li><strong>어르신이 AI 전화를 받아야 해요.</strong> 전화를 안 받거나 귀가 어두운 분은 신호가 비어요. <span class="src">(참고: <code>project.md</code> 6절 "기관 56%가 어르신 거부감으로 AI 돌봄을 안 씀", 2024 연구)</span></li>
+    <li><strong>전화로 들리는 것만 알 수 있어요.</strong> 집 안 상태, 냉장고, 걸음걸이처럼 방문해야 보이는 것은 통화로 잡기 어려워요.</li>
+    <li><strong>"오늘의 위기"에 맞춰져 있어요.</strong> 몇 주에 걸쳐 천천히 나빠지는 변화를 어르신별로 비교하는 기능은, 규칙 예시("식사 나쁨이 최근 3일 중 2일")와 활동 급감 외에는 이 페이지에서 확인되지 않았어요.</li>
+    <li><strong>복지자원 연계 추천은 이 페이지에서 확인되지 않았어요.</strong> 알림 이후는 전화 연결, 방문 요청, 종결까지예요.</li>
+    <li><strong>화면이 무거워요.</strong> 어르신 상세가 15갈래, 상태 필터가 9종이에요. 전담복지사가 하루 종일 모니터를 지켜보는 "상황실"을 전제로 해요.</li>
+    <li><strong>민감 정보가 많아요.</strong> 도어락 비밀번호와 현재 위치까지 저장해요. 열람 기록은 남기지만 부담이 큰 정보예요.</li>
+    <li><strong>정부 시스템(노인맞춤돌봄시스템)과의 연결은 확인되지 않았어요.</strong> CSV로 내려받아 기관 서식에 붙여 쓰는 방식이에요.</li>
+  </ul>
+</div>
+
+<h2>4. 우리 프로젝트와 다른 점</h2>
+<div class="tablewrap">
+  <table>
+    <tr><th></th><th>안부드림</th><th>우리</th></tr>
+    <tr><td>정보가 들어오는 곳</td><td>AI가 어르신과 통화</td><td>생활지원사가 <strong>방문 후</strong> 남기는 30초 음성·텍스트 메모</td></tr>
+    <tr><td>어르신과 AI</td><td>직접 만남</td><td>만나지 않음</td></tr>
+    <tr><td>주로 보는 것</td><td>오늘의 위기 신호</td><td>평소와 달라진 정도, 이번 주 우선순위 (Agent 02)</td></tr>
+    <tr><td>알림 이후</td><td>전화·방문·종결</td><td>대구 복지자원 연계 추천, 자격·신청 안내 (Agent 03)</td></tr>
+    <tr><td>범위</td><td>기관 운영 전체 (자동 발신, 권한, 보험 확인까지)</td><td>페이지 2개, 대구 한정</td></tr>
+  </table>
+</div>
+
+<div class="box key" style="margin-top:14px">
+  <h3>겹치는 부분</h3>
+  <ul>
+    <li>음성메모 → 기록 초안 (우리 Agent 01의 업무일지 자동 작성)</li>
+    <li>방문 전 브리핑 (우리 5-4절 "방문 전 알림")</li>
+    <li>특이사항을 전담사회복지사에게 넘기는 사건함 (우리 Agent 01의 특이사항 전달)</li>
+  </ul>
+</div>
+
+<h2>5. 우리가 더 잘할 수 있는 점</h2>
+<div class="box">
+  <ul>
+    <li><strong>입력이 방문 관찰이에요.</strong> 전화로는 안 보이는 것을 담고, 어르신이 AI를 만나지 않아서 거부감 문제가 없어요.</li>
+    <li><strong>기록 시간을 줄이는 데 집중해요.</strong> 12/11에 정한 주 목표(보고·기록 시간을 줄이고 편하게 기록)와 맞고, 업무일지(서식 제10호) 초안까지 이어져요.</li>
+    <li><strong>어르신별 변화를 여러 태그로 조합해서 순서를 매겨요.</strong> 정해진 규칙 하나가 아니에요. (계산 방식은 미정, 채은 님이 정해요)</li>
+    <li><strong>연계 추천까지 가요.</strong> 안부드림 페이지에는 보이지 않는 부분이라, 발표에서 가장 뚜렷한 차별점이 될 수 있어요.</li>
+  </ul>
+</div>
+
+<h2>6. 두 분께 드리는 제안</h2>
+<p>마감(12/17)까지 작업일이 5일 남아서 작은 것만 골랐어요. 넣을지 말지는 두 분이 정해 주세요.</p>
+<div class="people">
+  <div class="person">
+    <span class="tag">은혜 님 · Agent 01</span>
+    <h3>메모에 없는 내용은 넣지 않기</h3>
+    <p>생활지원사가 말하지 않은 것을 AI가 태그나 업무일지에 채워 넣지 않게 해요. 안부드림은 "근거가 없는 항목은 기록에서 빠진다"를 강점으로 내세워요.</p>
+    <p style="margin:0">우리 "기록 누락 확인·추가 질문" 기능과 잘 맞아요. 빠진 항목은 지어내지 않고 생활지원사에게 물어보는 흐름이에요.</p>
+  </div>
+  <div class="person">
+    <span class="tag">채은 님 · Agent 02·03</span>
+    <h3>추천 옆에 근거 원문 보여 주기</h3>
+    <p>우선 확인 대상자를 추천할 때, 근거가 된 메모 원문과 최근 흐름을 같이 보여 줘요. 안부드림의 "판단이 아니라 근거" 원칙과 같은 방향이에요.</p>
+    <p style="margin:0">Agent 03(연계 추천)은 안부드림 페이지에서 확인되지 않은 기능이라, 발표에서 차별점으로 앞세울 만해요.</p>
+  </div>
+</div>
+
+<div class="box" style="margin-top:14px">
+  <h3>발표에서 "이후 과제"로만 말할 것</h3>
+  <p style="margin:0">권한 관리와 열람 기록, 알림 정책(조용한 시간, 하루 상한), 자동 발신 운영은 기한 안에 따라가기 어려워요. 만들지 않고 "다음 단계"로 소개하는 쪽이 맞아 보여요.</p>
+</div>
+
+<h2>7. 팀에서 정할 것</h2>
+<div class="box">
+  <ul>
+    <li><code>project.md</code> 6절 비교표에 안부드림을 한 줄 추가할지</li>
+    <li>6절의 "생활지원사를 직접 겨냥한 서비스는 없다" 문장을 어떻게 고칠지</li>
+    <li>발표에서 안부드림과의 차이를 어떻게 말할지 (입력이 방문 관찰 / 어르신이 AI를 만나지 않음 / 연계 추천)</li>
+  </ul>
+</div>
+
+<p class="src" style="margin-top:28px">출처: 안부드림 "관제 대시보드 기능 안내" 페이지 (2026-12-11에 읽음), 우리 팀 <code>project.md</code> 3·5·6·8절.</p>
+
+</main>
+</body>
+</html>

@@ -14,6 +14,13 @@ export type VisitRecord = {
 };
 
 /** 가상 어르신 (실제 개인정보 아님) */
+/** 이어진 나빠짐 한 줄 (재훈 lib/server/score.ts Streak 과 같은 모양) */
+export type Streak = { 항목: string; 주: number; 시작: string };
+/** 자기방임 의심 신호 한 건 (재훈 NeglectSignal 과 같은 모양) · 술약 = 같은 기록 복약·음주가 "나쁨" */
+export type NeglectSignal = { 날짜: string; 근거: string; 비교한_기록: string[]; 술약: boolean };
+/** 방문 전 알림 한 줄 (GET /api/caregiver-todos, lib/server/caregiverTodos.ts · 은혜 12/14) */
+export type CaregiverTodo = { elderId: string; date: string; topic: string; text: string; missed?: string };
+
 export type Elder = {
   id: string;
   name?: string; // 가명 (모두 가상 인물 · 해나 더미데이터 / 재훈 음성 에이전트)
@@ -33,8 +40,11 @@ export type Elder = {
   first?: string; // 첫 기록일 "9/29" — 재사정 초안 "기준: 첫 기록일 ~ 오늘"
   firstYear?: number;
   survey?: string[]; // 작년 선정조사 23문항 답 (S-1~9, P-1~7, M-1~7 순서)
+  worseStreaks?: Streak[]; // 2주 이상 이어진 나빠짐 (재훈 dashboard · 채은 12/14) — 연계 카드·장기요양 버튼에 써요
+  neglectSignals?: NeglectSignal[]; // 자기방임 의심 신호 최근 4주 (재훈 dashboard · 채은 12/14) — 판정 아님
   tests?: Record<string, string>; // 마지막 검사일 {우울, 기억력, 낙상} "2026-08-12" · 하반기 검사 안 한 분 (채은 12/14)
-  visitTodos?: { date: string; text: string }[]; // 방문 전 알림: 지난 기록에서 "다음 방문 확인"으로 남긴 할 일 (은혜가 재훈 DB에서 꺼내 줄 자리)
+  visitTodos?: { date: string; text: string; topic?: string; missed?: string }[]; // 방문 전 알림: 지난 기록에서 "다음 방문 확인"으로 남긴 할 일 (진짜 연결은 GET /api/caregiver-todos · missed: 그 뒤 확인 못 한 날)
+  weekPlan?: { 방문?: number; 전화?: number } | null; // 주마다 안부확인 횟수 (제공계획 · 더미 일반 방문1+전화2 / 중점 방문2+전화1) — 생활지원사 첫 화면 "이번 주"
   lat?: number | null; // 지도로 보기: 더미데이터의 가짜 위치 (위도)
   lng?: number | null; // (경도)
   samples?: { label: string; text: string }[]; // 견본 메모 (재훈 data/E-001.json)
@@ -107,6 +117,7 @@ export type SaveRecordInput = {
   worklog: string;
   emergency: { type: string } | null;
   todos?: string[]; // 이번 기록의 "다음 방문 확인" 할 일 → 다음 방문 전 알림 (B 요구사항 버전 3 UI-8-2)
+  way?: "방문" | "전화"; // 방문인지 전화인지 (생활지원사 첫 화면 "이번 주 방문·전화" 세기)
   direct?: boolean; // 긴급을 생활지원사가 태그 확인 화면에서 직접 골랐어요 (체크해야 할 점 직접_표시, 은혜 12/11)
 };
 

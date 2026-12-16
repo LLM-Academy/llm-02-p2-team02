@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>칠판 대시보드 — 전담사회복지사용 (예시)</title>
+<style>
+  :root{--board:#2c4a3e;--board2:#274237;--frame:#8a6a45;--chalk:#f4f1e6;--ink:#1f2a30;--sub:#5d6b73;--line:#e1e5e3;--card:#fffdf7;--teal:#1f8a84;--orange:#e07b1a;--red:#c93636}
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%;font-family:"Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif;color:var(--ink);background:#1d2f28}
+  header{position:sticky;top:0;z-index:50;background:var(--frame);color:#fff;padding:10px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+  header h1{font-size:17px;margin:0 6px 0 0}
+  header small{opacity:.85;font-size:12px}
+  .sp{flex:1}
+  .btn{font:inherit;font-size:13px;border:1px solid rgba(255,255,255,.5);background:rgba(255,255,255,.12);color:#fff;border-radius:8px;padding:6px 12px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+  .btn:hover{background:rgba(255,255,255,.25)}
+  .btn.on{background:var(--chalk);color:var(--ink)}
+  .chalks{display:none;gap:6px;align-items:center}
+  .chalks.show{display:flex}
+  .chalks button{width:22px;height:22px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0}
+  .chalks button.on{border-color:#fff;outline:2px solid var(--ink)}
+  #tray{position:absolute;right:16px;top:52px;background:var(--card);color:var(--ink);border-radius:10px;padding:8px;box-shadow:0 8px 30px rgba(0,0,0,.35);display:none;flex-direction:column;min-width:220px;z-index:60}
+  #tray.show{display:flex}
+  #tray button{font:inherit;font-size:14px;text-align:left;border:0;background:none;padding:8px 10px;border-radius:6px;cursor:pointer}
+  #tray button:hover{background:#eaf3f1}
+  #tray button[disabled]{color:#aab3b0;cursor:default;background:none}
+  #wrap{overflow:auto}
+  #board{position:relative;min-width:1240px;height:1500px;margin:14px;border-radius:10px;border:10px solid var(--frame);
+    background:radial-gradient(ellipse at 30% 20%,rgba(255,255,255,.06),transparent 60%),linear-gradient(var(--board),var(--board2))}
+  #ink{position:absolute;inset:0;width:100%;height:100%;z-index:1}
+  #board.pen #ink{cursor:crosshair;z-index:40}
+  #board.pen .card{opacity:.55;pointer-events:none}
+  .card{position:absolute;background:var(--card);border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.35);display:flex;flex-direction:column;overflow:hidden;z-index:2;min-width:180px;min-height:110px}
+  .card.drag{box-shadow:0 14px 34px rgba(0,0,0,.5);opacity:.95}
+  .card .hd{display:flex;align-items:center;gap:6px;padding:8px 8px 8px 12px;cursor:grab;user-select:none;border-bottom:1px solid var(--line);font-weight:700;font-size:14px;touch-action:none}
+  .card .hd:active{cursor:grabbing}
+  .card .hd .x{margin-left:auto;border:0;background:none;font-size:18px;line-height:1;color:var(--sub);cursor:pointer;border-radius:6px;width:26px;height:26px}
+  .card .hd .x:hover{background:#f0e6e6;color:var(--red)}
+  .card .bd{padding:10px 12px;overflow:auto;flex:1;font-size:13px;line-height:1.5}
+  .card .rz{position:absolute;right:0;bottom:0;width:20px;height:20px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 50%,#c5ccc9 50%,#c5ccc9 60%,transparent 60%,transparent 72%,#c5ccc9 72%,#c5ccc9 82%,transparent 82%)}
+  .card.note{background:#fff3a8}
+  .card.note .hd{border-bottom-color:rgba(0,0,0,.08);font-weight:400;color:var(--sub);font-size:12px}
+  .card.note textarea{flex:1;border:0;background:none;resize:none;font:inherit;font-size:15px;line-height:1.5;padding:10px 12px;outline:none;color:var(--ink)}
+  .card.note[data-c="1"]{background:#ffd3d9}.card.note[data-c="2"]{background:#cfeadf}.card.note[data-c="3"]{background:#d5e3fb}
+  .swatch{width:14px;height:14px;border-radius:50%;border:1px solid rgba(0,0,0,.2);cursor:pointer;padding:0}
+  .nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(74px,1fr));gap:8px}
+  .num{background:#f3f6f4;border-radius:8px;padding:8px 10px}
+  .num b{display:block;font-size:24px;font-variant-numeric:tabular-nums}
+  .num span{color:var(--sub);font-size:12px}
+  .it{display:flex;gap:8px;align-items:baseline;padding:5px 6px;border-radius:6px;cursor:pointer;width:100%;border:0;background:none;font:inherit;font-size:13px;text-align:left;color:var(--ink)}
+  .it:hover{background:#eaf3f1}
+  .it .r{margin-left:auto;color:var(--sub);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .it .m{color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
+  .pill{border-radius:999px;padding:0 7px;font-size:11px;white-space:nowrap}
+  .pill.red{background:#fde8e8;color:#a52323}.pill.or{background:#fdebd8;color:#96500d}.pill.g{background:#e4efec;color:#18605c}
+  .barrow{display:grid;grid-template-columns:70px 1fr 34px;gap:8px;align-items:center;padding:2px 0;font-size:12px}
+  .barrow i{display:block;height:10px;border-radius:5px;background:var(--teal)}
+  .barrow span:last-child{text-align:right;font-variant-numeric:tabular-nums;color:var(--sub)}
+  table{border-collapse:collapse;width:100%;font-size:12px}
+  th,td{padding:4px 6px;text-align:right;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+  th:first-child,td:first-child{text-align:left}
+  th{color:var(--sub);font-weight:400}
+  .note-s{color:var(--sub);font-size:11px;margin-top:6px}
+  #modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:100;padding:16px}
+  #modal.show{display:flex}
+  #modal .box{background:#fff;border-radius:14px;max-width:520px;width:100%;max-height:86vh;overflow:auto;padding:18px 20px;font-size:14px;line-height:1.6}
+  #modal h3{margin:0 0 6px;font-size:18px}
+  #modal .rec{border-left:3px solid var(--line);padding:2px 0 2px 10px;margin:8px 0;font-size:13px}
+  #modal .rec small{color:var(--sub)}
+  #modal .close{float:right;border:0;background:#eef2f1;border-radius:8px;padding:6px 12px;font:inherit;cursor:pointer}
+  footer{color:#c9d6cf;font-size:12px;padding:0 18px 18px;line-height:1.6}
+</style>
+</head>
+<body>
+<header>
+  <h1>칠판 대시보드</h1><small>전담사회복지사용 예시 · 가상의 더미데이터 · 기준일 <span id="asof"></span></small>
+  <span class="sp"></span>
+  <span class="chalks" id="chalks"></span>
+  <button class="btn" id="penBtn" aria-pressed="false">✎ 분필로 쓰기</button>
+  <button class="btn" id="wipeBtn">분필 지우기</button>
+  <button class="btn" id="addBtn">＋ 카드 넣기</button>
+  <button class="btn" id="resetBtn">처음 배치로</button>
+  <a class="btn" href="대구_3D지도.html">3D 지도 열기 →</a>
+  <div id="tray"></div>
+</header>
+<div id="wrap"><div id="board"><canvas id="ink"></canvas></div></div>
+<footer>
+  카드 윗부분을 끌면 옮겨지고, 오른쪽 아래 모서리를 끌면 크기가 바뀌어요. 배치·메모·분필 글씨는 이 브라우저에 저장돼요.<br>
+  데이터: 달서구 더미데이터 240명(가상). 이 화면은 기록에 적힌 값만 그대로 세어 보여 줘요. 우선순위 판단(Agent 02)은 들어 있지 않아요.
+</footer>
+<div id="modal"><div class="box" id="modalBox"></div></div>
+
+<script>window.DATA = "__DATA__";</script>
+<script>
+const D = window.DATA, E = D.elders, KEY = 'chalkboard-demo-v1';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const byId = Object.fromEntries(E.map(e => [e.id, e]));
+const days = (a, b) => Math.round((new Date(b) - new Date(a)) / 864e5);
+const who = e => `${esc(e.nm)} <span style="color:var(--sub)">${e.age}세 · ${esc(e.dong)}</span>`;
+const item = (e, mid, right) => `<button class="it" data-eid="${e.id}"><span>${who(e)}</span><span class="m">${mid}</span><span class="r">${right}</span></button>`;
+$('asof').textContent = D.asof;
+
+// ── 카드 종류 ──
+const W = {
+  sum: { t: '한눈에 보기', w: 440, h: 200, r() {
+    const c = f => E.filter(f).length;
+    return `<div class="nums">
+      <div class="num"><b>${E.length}</b><span>담당 어르신</span></div>
+      <div class="num"><b>${c(e => e.grp === '중점돌봄군')}</b><span>중점돌봄군</span></div>
+      <div class="num"><b>${c(e => e.house === '독거')}</b><span>독거</span></div>
+      <div class="num"><b>${c(e => e.status === '중지')}</b><span>서비스 중지</span></div>
+      <div class="num"><b>${E.reduce((s, e) => s + e.urg.length, 0)}</b><span>긴급 기록</span></div>
+    </div>`; } },
+  urg: { t: '긴급 기록', w: 440, h: 300, r() {
+    const l = E.flatMap(e => e.urg.map(u => ({ e, ...u }))).sort((a, b) => b.d.localeCompare(a.d));
+    return l.map(x => item(x.e, esc(x.memo), `<span class="pill red">${x.d.slice(5)}</span>`)).join('') || '긴급 기록이 없어요.'; } },
+  meal: { t: '식사량 "소량"이 잦은 어르신 (최근 4주)', w: 380, h: 300, r() {
+    const l = E.filter(e => e.low4 > 0).sort((a, b) => b.low4 - a.low4).slice(0, 15);
+    return l.map(e => item(e, '', `<span class="pill or">소량 ${e.low4}회</span>`)).join('') + '<div class="note-s">생활지원사가 방문기록에 "소량"으로 적은 횟수예요.</div>'; } },
+  dong: { t: '동별 어르신 수', w: 320, h: 520, r() {
+    const m = {}; E.forEach(e => m[e.dong] = (m[e.dong] || 0) + 1);
+    const l = Object.entries(m).sort((a, b) => b[1] - a[1]), mx = l[0][1];
+    return l.map(([k, n]) => `<div class="barrow"><span>${esc(k)}</span><span><i style="width:${n / mx * 100}%"></i></span><span>${n}명</span></div>`).join(''); } },
+  mon: { t: '모니터링한 지 오래된 순', w: 380, h: 300, r() {
+    const l = E.filter(e => e.lastMon && e.status === '서비스중').sort((a, b) => a.lastMon.localeCompare(b.lastMon)).slice(0, 15);
+    return l.map(e => item(e, '', `${e.lastMon.slice(2)} · ${days(e.lastMon, D.asof)}일 전`)).join(''); } },
+  end: { t: '제공기간이 곧 끝나는 순', w: 380, h: 300, r() {
+    const l = E.filter(e => e.end && e.end >= D.asof).sort((a, b) => a.end.localeCompare(b.end)).slice(0, 15);
+    return l.map(e => item(e, '', `${e.end.slice(2)} · ${days(D.asof, e.end)}일 남음`)).join('') + '<div class="note-s">재사정을 준비할 때 참고해요.</div>'; } },
+  wk: { t: '생활지원사별 담당', w: 380, h: 520, r() {
+    const m = {}; E.forEach(e => { const x = m[e.worker] ??= { n: 0, k: 0, u: 0, l: 0 }; x.n++; x.k += e.grp === '중점돌봄군'; x.u += e.urg.length; x.l += e.low4; });
+    return `<table><tr><th>생활지원사</th><th>담당</th><th>중점</th><th>긴급</th><th>소량(4주)</th></tr>${Object.entries(m).sort().map(([k, x]) => `<tr><td>${esc(k)}</td><td>${x.n}</td><td>${x.k}</td><td>${x.u || '–'}</td><td>${x.l || '–'}</td></tr>`).join('')}</table>`; } },
+  phq: { t: '우울 검사(PHQ-9) 점수 높은 순', w: 380, h: 300, r() {
+    const l = E.filter(e => e.phq !== '').sort((a, b) => b.phq - a.phq).slice(0, 15);
+    return l.map(e => item(e, '', `<span class="pill g">${e.phq}점</span>`)).join('') + '<div class="note-s">더미데이터에 적힌 점수 그대로예요. 판단은 전담복지사가 해요.</div>'; } },
+};
+const DEFAULT = [
+  { type: 'sum', x: 20, y: 20 }, { type: 'urg', x: 20, y: 240 }, { type: 'meal', x: 480, y: 20 },
+  { type: 'mon', x: 480, y: 340 }, { type: 'dong', x: 880, y: 20 }, { type: 'end', x: 20, y: 560 },
+  { type: 'note', x: 480, y: 660, w: 220, h: 180, text: '오늘 할 일\n- 긴급 기록 확인 전화\n- ', c: 0 },
+];
+
+// ── 상태 저장 ──
+let S; try { S = JSON.parse(localStorage.getItem(KEY)); } catch { }
+if (!S || !Array.isArray(S.cards)) S = { cards: structuredClone(DEFAULT), strokes: [] };
+S.cards.forEach((c, i) => c.uid ??= 'c' + i + Date.now());
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { } };
+
+// ── 카드 그리기 ──
+const board = $('board'); let z = 10;
+const snap = v => Math.round(v / 10) * 10;
+function fit() { const b = S.cards.reduce((m, c) => Math.max(m, c.y + c.h + 60), 900); board.style.height = Math.max(b, innerHeight - 120) + 'px'; sizeInk(); }
+function mount(c) {
+  const isNote = c.type === 'note', def = W[c.type];
+  if (!isNote && !def) return;
+  c.w ??= def.w; c.h ??= def.h;
+  const el = document.createElement('section'); el.className = 'card' + (isNote ? ' note' : ''); el.dataset.uid = c.uid;
+  if (isNote) el.dataset.c = c.c || 0;
+  Object.assign(el.style, { left: c.x + 'px', top: c.y + 'px', width: c.w + 'px', height: c.h + 'px' });
+  el.innerHTML = `<div class="hd"><span>${isNote ? '메모지' : esc(def.t)}</span>${isNote ? '<span style="display:flex;gap:4px;margin-left:8px">' + ['#fff3a8', '#ffd3d9', '#cfeadf', '#d5e3fb'].map((k, i) => `<button class="swatch" data-c="${i}" style="background:${k}" aria-label="메모지 색 ${i + 1}"></button>`).join('') + '</span>' : ''}<button class="x" aria-label="카드 빼기">×</button></div>`
+    + (isNote ? '<textarea aria-label="메모"></textarea>' : `<div class="bd">${def.r()}</div>`) + '<div class="rz"></div>';
+  if (isNote) { const ta = el.querySelector('textarea'); ta.value = c.text || ''; ta.oninput = () => { c.text = ta.value; save(); }; el.querySelectorAll('.swatch').forEach(s => s.onclick = () => { c.c = +s.dataset.c; el.dataset.c = c.c; save(); }); }
+  el.querySelector('.x').onclick = () => { S.cards = S.cards.filter(k => k !== c); el.remove(); save(); drawTray(); };
+  el.addEventListener('pointerdown', () => el.style.zIndex = ++z);
+  dragify(el.querySelector('.hd'), el, (dx, dy, o) => { c.x = Math.max(0, snap(o.x + dx)); c.y = Math.max(0, snap(o.y + dy)); el.style.left = c.x + 'px'; el.style.top = c.y + 'px'; }, c, e => !e.target.closest('button'));
+  dragify(el.querySelector('.rz'), el, (dx, dy, o) => { c.w = Math.max(180, snap(o.w + dx)); c.h = Math.max(110, snap(o.h + dy)); el.style.width = c.w + 'px'; el.style.height = c.h + 'px'; }, c);
+  board.appendChild(el);
+}
+function dragify(handle, el, move, c, ok = () => true) {
+  handle.addEventListener('pointerdown', e => {
+    if (!ok(e)) return; e.preventDefault(); handle.setPointerCapture(e.pointerId);
+    const o = { x: c.x, y: c.y, w: c.w, h: c.h }, sx = e.clientX, sy = e.clientY; el.classList.add('drag');
+    const mv = ev => move(ev.clientX - sx, ev.clientY - sy, o);
+    const up = () => { handle.removeEventListener('pointermove', mv); handle.removeEventListener('pointerup', up); handle.removeEventListener('pointercancel', up); el.classList.remove('drag'); save(); fit(); };
+    handle.addEventListener('pointermove', mv); handle.addEventListener('pointerup', up); handle.addEventListener('pointercancel', up);
+  });
+}
+function drawAll() { board.querySelectorAll('.card').forEach(n => n.remove()); S.cards.forEach(mount); fit(); drawTray(); }
+
+// ── 카드 넣기 ──
+function drawTray() {
+  const used = new Set(S.cards.map(c => c.type));
+  $('tray').innerHTML = Object.entries(W).map(([k, d]) => `<button data-t="${k}" ${used.has(k) ? 'disabled' : ''}>${esc(d.t)}${used.has(k) ? ' (있음)' : ''}</button>`).join('') + '<button data-t="note">메모지 (여러 장 가능)</button>';
+  $('tray').querySelectorAll('button:not([disabled])').forEach(b => b.onclick = () => {
+    const t = b.dataset.t, c = { type: t, uid: 'c' + Date.now(), x: snap(40 + scrollX + Math.random() * 80), y: snap(40 + scrollY + Math.random() * 80) };
+    if (t === 'note') Object.assign(c, { w: 220, h: 180, text: '', c: Math.floor(Math.random() * 4) });
+    S.cards.push(c); mount(c); board.lastElementChild.style.zIndex = ++z; save(); fit(); drawTray(); $('tray').classList.remove('show');
+  });
+}
+$('addBtn').onclick = e => { e.stopPropagation(); $('tray').classList.toggle('show'); };
+document.addEventListener('click', e => { if (!e.target.closest('#tray')) $('tray').classList.remove('show'); });
+$('resetBtn').onclick = () => { if (confirm('카드 배치를 처음으로 되돌릴까요? (메모지 내용도 처음으로 돌아가요)')) { S.cards = structuredClone(DEFAULT); S.cards.forEach((c, i) => c.uid = 'c' + i + Date.now()); save(); drawAll(); } };
+
+// ── 분필 ──
+const ink = $('ink'), ctx = ink.getContext('2d'), CH = ['#f4f1e6', '#ffe27a', '#ffb3c1', '#a8dcff']; let chalk = 0, pen = false, cur = null;
+function sizeInk() { const r = devicePixelRatio || 1, w = board.clientWidth, h = board.clientHeight; if (ink.width !== w * r || ink.height !== h * r) { ink.width = w * r; ink.height = h * r; ctx.setTransform(r, 0, 0, r, 0, 0); redraw(); } }
+function stroke(s) { if (s.p.length < 2) return; ctx.strokeStyle = CH[s.c]; ctx.lineWidth = 4; ctx.lineCap = ctx.lineJoin = 'round'; ctx.globalAlpha = .9; ctx.beginPath(); ctx.moveTo(s.p[0], s.p[1]); for (let i = 2; i < s.p.length; i += 2) ctx.lineTo(s.p[i], s.p[i + 1]); ctx.stroke(); }
+function redraw() { ctx.clearRect(0, 0, ink.width, ink.height); S.strokes.forEach(stroke); }
+$('chalks').innerHTML = CH.map((c, i) => `<button data-i="${i}" style="background:${c}" class="${i ? '' : 'on'}" aria-label="분필 색 ${i + 1}"></button>`).join('');
+$('chalks').querySelectorAll('button').forEach(b => b.onclick = () => { chalk = +b.dataset.i; $('chalks').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
+$('penBtn').onclick = () => { pen = !pen; board.classList.toggle('pen', pen); $('penBtn').classList.toggle('on', pen); $('penBtn').setAttribute('aria-pressed', pen); $('penBtn').textContent = pen ? '✓ 쓰기 끝내기' : '✎ 분필로 쓰기'; $('chalks').classList.toggle('show', pen); };
+$('wipeBtn').onclick = () => { if (S.strokes.length && confirm('분필로 쓴 것을 모두 지울까요?')) { S.strokes = []; save(); redraw(); } };
+const pos = e => { const r = ink.getBoundingClientRect(); return [Math.round(e.clientX - r.left), Math.round(e.clientY - r.top)]; };
+ink.addEventListener('pointerdown', e => { if (!pen) return; ink.setPointerCapture(e.pointerId); cur = { c: chalk, p: pos(e) }; S.strokes.push(cur); });
+ink.addEventListener('pointermove', e => { if (!cur) return; cur.p.push(...pos(e)); redraw(); });
+const endStroke = () => { if (cur) { cur = null; save(); } };
+ink.addEventListener('pointerup', endStroke); ink.addEventListener('pointercancel', endStroke);
+ink.style.touchAction = 'none';
+
+// ── 어르신 자세히 ──
+board.addEventListener('click', e => { const b = e.target.closest('[data-eid]'); if (b) openElder(byId[b.dataset.eid]); });
+function openElder(e) {
+  $('modalBox').innerHTML = `<button class="close">닫기</button><h3>${esc(e.nm)} <small style="font-weight:400;color:var(--sub)">${e.id} · ${e.sex === '여' ? '할머니' : '할아버지'} · ${e.age}세</small></h3>
+    <span class="pill g">${esc(e.grp)}</span> <span class="pill g">${esc(e.house)}</span> <span class="pill g">${esc(e.status)}</span> ${e.urg.length ? `<span class="pill red">긴급 기록 ${e.urg.length}건</span>` : ''}
+    <p>사는 곳: 달서구 ${esc(e.dong)}${e.apt ? ' ' + esc(e.apt) : ''}<br>담당 생활지원사: ${esc(e.worker)}<br>주요 욕구: ${esc(e.need)}<br>마지막 모니터링: ${esc(e.lastMon || '-')} · 제공기간 끝: ${esc(e.end || '-')}</p>
+    <b>최근 기록</b>${e.recent.map(r => `<div class="rec"><small>${r.d} · ${esc(r.how)}${r.meal ? ' · 식사량 ' + esc(r.meal) : ''}</small><br>${esc(r.memo)}</div>`).join('')}`;
+  $('modal').classList.add('show'); $('modalBox').querySelector('.close').focus();
+}
+$('modal').addEventListener('click', e => { if (e.target === $('modal') || e.target.closest('.close')) $('modal').classList.remove('show'); });
+addEventListener('keydown', e => { if (e.key === 'Escape') { $('modal').classList.remove('show'); $('tray').classList.remove('show'); } });
+addEventListener('resize', fit);
+drawAll();
+</script>
+</body>
+</html>

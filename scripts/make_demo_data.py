@@ -1,7 +1,7 @@
 """해나 님 달서구 240명 더미데이터(zip)를 화면 시연용 lib/demoData.json 으로 바꿔요.
 
 실행: python scripts/make_demo_data.py  (저장소 맨 위 폴더에서)
-- 읽는 것: data/달서구_더미데이터_240명_통합본_2026-12-11.zip 의 어르신·방문기록·선정조사 표
+- 읽는 것: data/달서구_최종본_2026-12-14.zip (해나 최종본, 241명) 의 어르신·방문기록·선정조사 표
   (정답_·근거_ 표는 읽지 않아요. 답이 적혀 있어서 화면 계산에 쓰면 안 돼요)
 - 기준일: 2026-12-15 (화). 데이터의 방문기록이 이 날까지 있어요. 그 뒤 기록(기준일이후 표)은 쓰지 않아요.
 - 오늘의 목록은 화면(lib/mock.ts)이 기록으로 직접 계산해요 (B 요구사항 버전 2: 기록이 들어올 때마다 다시 계산)
@@ -12,7 +12,9 @@ from datetime import date, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-ZIP = ROOT / "data" / "달서구_더미데이터_240명_통합본_2026-12-11.zip"
+ZIP = ROOT / "data" / "달서구_최종본_2026-12-14.zip"  # 해나 최종본 (241명 · 12/14). 예전: 달서구_더미데이터_240명_통합본_2026-12-11.zip
+# zip 이 없으면(다른 컴퓨터) 저장소에 올라 있는 같은 최종본 폴더를 읽어요. 두 곳의 파일 9개는 똑같아요 (12/14 직접 비교)
+DIR = ROOT / "scenario" / "더미데이터" / "달서구_240_최종"
 OUT = ROOT / "lib" / "demoData.json"
 TODAY = date(2026, 12, 15)
 KEEP = 16  # 어르신마다 화면에 넣는 최근 기록 수 (4주 비교가 되게 · 브라우저 저장 공간 때문에)
@@ -21,17 +23,39 @@ WD = "월화수목금토일"
 def read_zip_csv(z, name):
     for i in z.infolist():
         n = i.filename if i.flag_bits & 0x800 else i.filename.encode("cp437").decode("utf-8")
-        if n == f"달서구_240_통합본/{name}":
+        if n.split("/")[-1] == name:  # 최종본은 폴더 없이, 통합본은 "달서구_240_통합본/" 안에 있어요
             return list(csv.DictReader(io.StringIO(z.read(i).decode("utf-8-sig"))))
     raise SystemExit(f"zip 안에 {name} 이 없어요")
 
 def d(s): return date.fromisoformat(s)
 def md(x): return f"{x.month}/{x.day}"
+def month_end(x): return (x.replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1)
+def add_months(x, n):
+    y, m = divmod(x.month - 1 + n, 12)
+    first = date(x.year + y, m + 1, 1)
+    return first.replace(day=min(x.day, month_end(first).day))
+def last_week(x):  # 그 달 마지막 날이 들어 있는 주(월~일)인지
+    end = month_end(x)
+    return end - timedelta(days=end.weekday()) <= x
+# 연락된 것으로 세지 않는 기록 (채은 12/14) + 지금 더미 메모의 "받지 않" 표현
+NO_REACH = r"전화 안 받음|방문했는데 안 계심|장기부재|받지 않"
 
-z = zipfile.ZipFile(ZIP)
-E = read_zip_csv(z, "어르신_001-240.csv")
-V = read_zip_csv(z, "방문기록_001-240.csv")
-S = read_zip_csv(z, "선정조사_001-240.csv")
+def read_dir_csv(_, name):
+    return list(csv.DictReader(open(DIR / name, encoding="utf-8-sig")))
+if ZIP.exists():
+    z, read_csv = zipfile.ZipFile(ZIP), read_zip_csv
+else:
+    z, read_csv = None, read_dir_csv
+E = read_csv(z, "어르신_001-240.csv")
+V = read_csv(z, "방문기록_001-240.csv")
+S = read_csv(z, "선정조사_001-240.csv")
+P = read_csv(z, "제공계획_001-240.csv")
+# 주마다 안부확인 횟수 (제공계획 "안부확인 서비스", 주기=주): 생활지원사 첫 화면 "이번 주" 세기 (혜림 12/14)
+# 사업안내 40~41쪽 제공빈도 예시 "안부확인 주 3회" · 더미는 일반 방문1+전화2 / 중점 방문2+전화1
+week_plan = collections.defaultdict(dict)
+for p in P:
+    if p["중분류"] == "안부확인 서비스" and p["주기"] == "주":
+        week_plan[p["사례번호"]]["방문" if p["소분류"].startswith("방문") else "전화"] = int(p["횟수"] or 0)
 
 recs = collections.defaultdict(list)
 for r in V:
@@ -72,6 +96,7 @@ for e in E:
         # 사례 일정 맨 아래 "하반기 검사 안 한 분" (채은 12/14): 마지막 검사일 (우울 PHQ-9 / 기억력 MMSE-DS / 낙상 진단)
         "tests": {"우울": e["PHQ9_검사일"], "기억력": e["MMSEDS_검사일"], "낙상": e["낙상진단_검사일"]},
         # 지도로 보기 (12/14): 더미데이터의 가짜 위치 (위도·경도). 실제 주소가 아니에요
+        "weekPlan": week_plan.get(eid) or None,
         "lat": float(e["위도"]) if e["위도"] else None, "lng": float(e["경도"]) if e["경도"] else None,
     }
     if e["재사정_대체"] == "예":
@@ -90,11 +115,35 @@ for e in E:
                      "date": md(d(last["일자"])) if last else md(start), **({"due": md(end)} if (end - TODAY).days <= 14 else {})})
         if (end - TODAY).days <= 7:  # 중지 만료 알림은 7일 전부터 (B 요구사항 버전 2 G절, 기관 설정값)
             cases.append({"kind": "서비스 중지 만료", "elderId": eid, "iso": end.isoformat(), "date": md(end), "todo": f'중지({e["중지_사유"]}) 기간이 끝나요', **({"overdue": True} if end < TODAY else {})})
-    # 재사정: 직전 상담(사정)일에서 1년 (사업안내 55쪽 연 1회). 앞으로 30일 안인 분만
-    due = d(e["상담일시"][:10]).replace(year=d(e["상담일시"][:10]).year + 1)
-    if due <= TODAY + timedelta(days=30):  # 30일 전부터 알림, 지났으면 "기한 지남" (B 요구사항 버전 2 G절)
-        note = {"note": "지난번에 대체해서 이번에는 대체할 수 없어요 (업무매뉴얼 p.70)"} if e["재사정_대체"] == "예" else {}  # 채은 12/14 문구
-        cases.append({"kind": "재사정 도래", "elderId": eid, "iso": due.isoformat(), "date": md(due), "todo": "연 1회 재사정 (사업안내 55쪽)", "draft": True, **note, **({"overdue": True} if due < TODAY else {})})
+    # 사례 일정 기한 세는 법 (채은 12/14). 사후관리인 분은 재사정·모니터링 알림에서 빼요
+    after_care = e["서비스상태"] == "사후관리"
+    if after_care:
+        el["svc"] = "사후관리"
+    soon = TODAY + timedelta(days=30)  # 30일 전부터 알림, 지났으면 "기한 지남" (B 요구사항 버전 2 G절)
+    def due_case(kind, due, todo, **more):
+        cases.append({"kind": kind, "elderId": eid, "iso": due.isoformat(), "date": md(due), "todo": todo, **more, **({"overdue": True} if due < TODAY else {})})
+    # ① 재사정: 제공기간_종료 날짜 (채은 12/14 · 예전 "상담일시 + 1년"에서 바꿈)
+    if not after_care and e["제공기간_종료"]:
+        due = d(e["제공기간_종료"])
+        if due <= soon:
+            note = {"note": "지난번에 대체해서 이번에는 대체할 수 없어요 (업무매뉴얼 p.70)"} if e["재사정_대체"] == "예" else {}  # 채은 12/14 문구
+            due_case("재사정 도래", due, "재사정 (제공기간 종료일 기준)", draft=True, **note)
+    # ② 모니터링: 마지막_모니터링일 + 일반 6개월 / 중점 4개월. 빈칸이면 알림 없음 (새 어르신)
+    if not after_care and e["마지막_모니터링일"]:
+        due = add_months(d(e["마지막_모니터링일"]), 4 if e["대상자군"] == "중점돌봄군" else 6)
+        if due <= soon:
+            due_case("모니터링 도래", due, f'정기 모니터링 ({"중점 4개월" if e["대상자군"] == "중점돌봄군" else "일반 6개월"}마다)')
+    # ③ 사후관리: 종결일 + 6개월
+    if e["종결일"]:
+        due = add_months(d(e["종결일"]), 6)
+        if due <= soon:
+            due_case("사후관리 도래", due, "종결 6개월 뒤 사후관리")
+    # ④ 연락 확인: 사후관리인 분 중 이번 달에 연락된 기록이 없는 분. 매달 마지막 주(그 달 마지막 날이 있는 월~일)에만
+    if after_care and last_week(TODAY):
+        month = [r for r in rs if d(r["일자"]).year == TODAY.year and d(r["일자"]).month == TODAY.month]
+        if not any(not re.search(NO_REACH, r["메모"]) for r in month):
+            end = month_end(TODAY)
+            cases.append({"kind": "연락 확인", "elderId": eid, "iso": end.isoformat(), "date": md(end), "todo": "이번 달 연락된 기록이 없어요 (사후관리)"})
     elders.append(el)
 
     # 긴급: 기준일 7일 안에 "긴급=예"인 기록 (분류는 메모 낱말로 어림한 시연값)
@@ -131,7 +180,7 @@ welfare = [{"name": r["기관명"], "address": "대구 " + r["주소"], "kind": 
 
 cases.sort(key=lambda c: c["iso"])
 out = {
-    "meta": {"source": ZIP.name, "iso": TODAY.isoformat(), "md": md(TODAY), "label": f"{TODAY.month}월 {TODAY.day}일 ({WD[TODAY.weekday()]})", "gu": "달서구",
+    "meta": {"source": "달서구_최종본_2026-12-14.zip", "iso": TODAY.isoformat(), "md": md(TODAY), "label": f"{TODAY.month}월 {TODAY.day}일 ({WD[TODAY.weekday()]})", "gu": "달서구",
              "count": len(elders), "records": sum(len(recs[e["사례번호"]]) for e in E)},
     "elders": elders, "emergencies": emergencies, "noContact": no_contact, "news": news, "cases": cases,
     "orgs": orgs, "welfare": welfare,
