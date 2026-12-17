@@ -3,7 +3,7 @@
 **아우리**를 만들면서 조사하고, 정하고, 확인한 기록을 모아 둔 브랜치예요. 앱 코드는 여기에 없고 [`main` 브랜치](https://github.com/LLM-Academy/llm-02-p2-team02/tree/main)에 있어요.
 
 - **앱 설명과 실행 방법**: [`main`의 README](https://github.com/LLM-Academy/llm-02-p2-team02/blob/main/README.md)
-- **배포 주소**: https://auri-team02.vercel.app (가상 데이터 · 로그인 필요)
+- **배포 주소**: https://auri-daegu.vercel.app (가상 데이터 · 로그인 필요)
 
 > 문서는 쓴 날의 내용 그대로예요. 예전 이름(연심)이나 예전 주소, 나중에 바뀐 결정이 남아 있을 수 있어요. **지금의 앱은 `main`이 기준**이에요.
 
