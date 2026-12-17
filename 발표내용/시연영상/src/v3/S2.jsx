@@ -17,8 +17,8 @@ const Today = ({ t, d }) => {
   return (
     <>
       <Back x={68} color="#FFE9D6" />
-      <Pic src="bae_4" cx={1070} h={730} />
-      <Pic src="worker_1" cx={1560} h={790} dx={(1 - ease(t, 0, 12)) * 420} />
+      {/* 두 사람이 처음부터 함께 있고, 천천히 밝아져요 (옆에서 튀어나오면 무서워 보여요) */}
+      <AbsoluteFill style={{ opacity: 0.15 + 0.85 * ease(t, 0, 16) }}><Pic src="bae_4" cx={1070} h={730} /><Pic src="worker_1" cx={1560} h={790} /></AbsoluteFill>
       <div style={{ position: 'absolute', left: 130, top: 210 }}>
         <div style={{ display: 'inline-block', background: C.cg, color: '#fff', fontSize: 44, fontWeight: 800, padding: '10px 32px', borderRadius: 99 }}>오늘 방문</div>
         <div style={{ opacity: name, transform: `translateY(${(1 - name) * 24}px)`, marginTop: 30, lineHeight: 1.16 }}>

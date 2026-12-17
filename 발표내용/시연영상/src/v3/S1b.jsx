@@ -5,13 +5,13 @@ import React from 'react';
 import { AbsoluteFill, Audio, Img, OffthreadVideo, Sequence, staticFile, useCurrentFrame, interpolate, Easing } from 'remotion';
 import { C, Source, ease } from './공통.jsx';
 
-export const timing = { lead: 5.5, gaps: [0.29], tail: 0.5, caption: false };
+export const timing = { lead: 2.9, gaps: [1.94, 1.04], tail: 0.7, caption: false };
 
 const BRAND = '#5A31AE';
-// 아래 시간은 해설에 맞춘 프레임이에요. 첫 문장이 48, 둘째 문장이 168에 시작해요 (화면 프레임 - 62)
-const L1 = 48, L2 = 168, say = (line, sec) => line + Math.round(sec * 20); // sec = 음성 파일 속 초 (1.5배라서 1초가 20프레임)
-const TALK = L1, CATCH = 78, CARD = say(L1, 3.45), NAME = 160; // 말하면 / 받아서 물들기 / 알림 / 이름
-const POPS = [36, 47, 58]; // 말풍선이 나오는 때
+// 아래 시간은 해설에 맞춘 프레임이에요. "생활지원사가 말하면"이 48, 다음 문장이 160에 시작해요 (화면 프레임 - 82). 인사 "안녕, 난 아우리!"는 휴대폰 화면에서 먼저 나와요
+const L1 = 48, L2 = 160, say = (line, sec) => line + Math.round(sec * 20); // sec = 음성 파일 속 초 (1.5배라서 1초가 20프레임)
+const TALK = L1, CATCH = 67, CARD = say(L1, 2.55), NAME = 152; // 말하면 / 받아서 물들기 / 알림 / 이름
+const POPS = [30, 40, 50]; // 말풍선이 나오는 때
 const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' };
 const mix = (p, a, b) => a + (b - a) * p;
 /** 살짝 튀어 올랐다가 멈추는 움직임 (0→1) */
@@ -78,7 +78,7 @@ function Main() {
   const back = real >= RISE, cx = hi ? mix(ease(real, RISE, RISE + 12), 960, SPOT[0]) : key([960, 960, back ? SPOT[0] : 960, 440, 440, 510, 510, 510, 510, 960]), cy = hi ? mix(ease(real, RISE, RISE + 12), 880, SPOT[1]) : key([1400, 900, back ? SPOT[1] : 880, 540, 540, 630, 630, 600, 600, 270]), size = hi ? mix(ease(real, RISE, RISE + 12), 1500, SPOT[2]) : key([1500, 1500, back ? SPOT[2] : 1500, 520, 520, 340, 340, 210, 210, 330]);
   // 말풍선이 나올 때마다, 또 말을 받을 때 통통 튀어요
   const hit = (a, n, k) => (f >= a && f < a + n ? Math.sin(((f - a) / n) * Math.PI) * k : 0);
-  const bounce = POPS.reduce((s, a) => s + hit(a, 10, 0.06), 0) + hit(CATCH + 6, 12, 0.18) + hit(NAME + 13, 10, 0.07) + hit(say(L2, 6), 14, 0.1) - hit(11, 9, 0.05);
+  const bounce = POPS.reduce((s, a) => s + hit(a, 10, 0.06), 0) + hit(CATCH + 6, 12, 0.18) + hit(NAME + 13, 10, 0.07) + hit(say(L2, 5.42), 14, 0.1) - hit(11, 9, 0.05);
   const blink = hit(17, 6, 1) + hit(70, 6, 1) + hit(140, 6, 1) + hit(NAME + 32, 6, 1);
   const look = interpolate(f, [24, 38, CATCH + 14, CATCH + 24, NAME, NAME + 12], [0, 1, 1, 0.5, 0.5, 0], clamp);
   // 보라색이 아우리에게서 퍼졌다가, 이름이 나올 때 걷혀요
@@ -89,7 +89,7 @@ function Main() {
     <>
       {/* 말하면 */}
       <div style={{ position: 'absolute', left: 800, top: 168, opacity: talkOut }}>
-        <Words f={f} at={[TALK, say(L1, 1.05)]} words={[['생활지원사가', C.cg], ['말하면', C.ink]]} style={{ fontSize: 78, fontWeight: 900, letterSpacing: -4 }} />
+        <Words f={f} at={[TALK, say(L1, 0.95)]} words={[['생활지원사가', C.cg], ['말하면', C.ink]]} style={{ fontSize: 78, fontWeight: 900, letterSpacing: -4 }} />
       </div>
 
       {/* 화면이 보라색으로 물들어요 */}
@@ -97,7 +97,7 @@ function Main() {
 
       {/* 먼저 챙길 일을 알려 줘요 */}
       {out > 0 && f >= CATCH + 14 && <div style={{ opacity: out }}>
-        <Words f={f} at={[say(L1, 2.14), say(L1, 3.6), say(L1, 4.5)]} words={[['전담복지사에게', '#FFE9A8'], ['먼저 챙길 일을', '#fff'], ['알려 줘요', '#fff']]} style={{ position: 'absolute', left: 0, right: 0, top: 230, textAlign: 'center', fontSize: 88, fontWeight: 900, letterSpacing: -4 }} />
+        <Words f={f} at={[say(L1, 1.64), say(L1, 2.72), say(L1, 3.8)]} words={[['전담복지사에게', '#FFE9A8'], ['먼저 챙길 일을', '#fff'], ['알려 줘요', '#fff']]} style={{ position: 'absolute', left: 0, right: 0, top: 230, textAlign: 'center', fontSize: 88, fontWeight: 900, letterSpacing: -4 }} />
         <div style={{ position: 'absolute', left: 340, top: 450, width: 1240, height: 300, borderRadius: 64, background: 'rgba(255,255,255,.96)', boxShadow: '0 30px 80px rgba(50,20,110,.35)', opacity: Math.min(1, card * 1.4), transform: `scale(${0.82 + 0.18 * card})` }}>
           <div style={{ position: 'absolute', left: 46, top: 26, width: 248, height: 248, borderRadius: 58, background: 'linear-gradient(150deg, #8F72F7, #6238C6)' }} />
           <div style={{ position: 'absolute', left: 346, top: 62, whiteSpace: 'nowrap' }}>
@@ -113,8 +113,8 @@ function Main() {
 
       {/* 이름 */}
       {f >= NAME && <>
-        <Words f={f} at={[L2, say(L2, 1), say(L2, 2.03), say(L2, 3.2)]} words={[['생활지원사는', C.cg], ['말하고,', C.ink], ['전담사회복지사는', C.sw], ['판단하는', C.ink]]} style={{ position: 'absolute', left: 0, right: 0, top: 490, textAlign: 'center', fontSize: 78, fontWeight: 900, letterSpacing: -3.5 }} />
-        <Words f={f} at={[say(L2, 4.24), say(L2, 6)]} words={[['돌봄 AI 서비스,', C.ink], ['아우리입니다', BRAND]]} style={{ position: 'absolute', left: 0, right: 0, top: 625, textAlign: 'center', fontSize: 132, fontWeight: 900, letterSpacing: -7 }} />
+        <Words f={f} at={[L2, say(L2, 0.93), say(L2, 1.66), say(L2, 2.95)]} words={[['생활지원사는', C.cg], ['말하고,', C.ink], ['전담사회복지사는', C.sw], ['판단하는', C.ink]]} style={{ position: 'absolute', left: 0, right: 0, top: 490, textAlign: 'center', fontSize: 78, fontWeight: 900, letterSpacing: -3.5 }} />
+        <Words f={f} at={[say(L2, 4.1), say(L2, 5.42)]} words={[['돌봄 AI 서비스,', C.ink], ['아우리입니다', BRAND]]} style={{ position: 'absolute', left: 0, right: 0, top: 625, textAlign: 'center', fontSize: 132, fontWeight: 900, letterSpacing: -7 }} />
       </>}
 
       {f >= POPS[0] && f < NAME && <Source label="참고" color={flood > 0.8 ? '#EDE6FF' : C.sub}>말풍선과 알림 글은 이해를 돕는 예시예요 (가상 데이터)</Source>}
@@ -123,7 +123,7 @@ function Main() {
 }
 
 /* ---------- 앱 인사 화면. 아우리가 작아지며 휴대폰 속 자리로 들어가요 (public/s1b/, 앱을 담은 것) ---------- */
-const RISE = 30, HELLO = 56; // 아우리가 올라오는 때까지 · 인사 화면 길이 (프레임)
+const RISE = 30, HELLO = 76; // 아우리가 올라오는 때까지 · 인사 화면 길이 (프레임)
 const SPOT = [959, 800, 208]; // 휴대폰 화면 속 아우리의 자리와 크기
 const Hello = () => {
   const f = useCurrentFrame();

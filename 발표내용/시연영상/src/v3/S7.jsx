@@ -3,9 +3,9 @@
 // 움직임 시각은 "문장 길이의 몇 %"로 적어서, 음성이 바뀌어도 저절로 맞아요.
 import React from 'react';
 import { AbsoluteFill, Img, staticFile } from 'remotion';
-import { AiNote, AiTime, C, Source, ease, useLine } from './공통.jsx';
+import { C, Source, ease, useLine } from './공통.jsx';
 
-export const timing = { lead: 0.3, gaps: [0.3, 1.5, 0.3], tail: 1.5 }; // 둘째 문장 뒤 1.5초: 시간 막대를 읽을 시간
+export const timing = { lead: 0.3, gaps: [0.3, 1.5], tail: 1.5 }; // 둘째 문장 뒤 1.5초: 시간 비교를 읽을 시간
 
 // 캐릭터 그림 둘레가 하얘서, 그림 뒤는 하얗게 둬요
 const Back = ({ x }) => <AbsoluteFill style={{ background: `radial-gradient(circle at ${x}% 50%, #fff 38%, #EBE1FC 100%)` }} />; // 서비스 소개와 같은 연보라
@@ -50,8 +50,6 @@ const Worker = ({ t, d }) => {
         <div style={{ fontSize: 110, fontWeight: 900, color: C.sub, marginTop: 34, opacity: ease(t, b, b + 6) }}>→</div>
         <Step icon={<Check />} text="확인만" color={C.green} p={ease(t, b, b + 8)} />
       </div>
-      <AiTime x={955} y={380} p={ease(t, b, b + 8)} />
-      <AiNote x={804} y={826} p={ease(t, b + 4, b + 12)} />
       <Source label="참고">우리 서비스를 쓸 때의 흐름이에요 · 긴급한 일은 지금처럼 전화로 먼저 알려요</Source>
     </>
   );
@@ -80,10 +78,10 @@ const Manager = ({ t, d }) => {
   );
 };
 
-/* ---------- 2-나. 기록이 오가는 시간 (해나 모의 측정, 발표내용/검증근거/시간재기_결과_해나.md) ---------- */
-// 가상 메모 3건 합. 지금 = ① 기록 242.3 + ② 전화 61.6 + ③ 다시 적기 171.1 = 475.0초 / 아우리 = 165.0 + 긴급 전화 21.6 = 186.6초
-const TIME = { now: [[242.3, C.cg, '① 기록'], [61.6, '#F0A36E', '② 전화'], [171.1, C.sw, '③ 다시 적기']], auri: [[165.0, C.green, '말하고 확인'], [21.6, '#F0A36E', '']] };
-const FULL = 1000 / 475.0; // 1초 = 몇 px
+/* ---------- 2-나. 기록이 오가는 시간 (해나·재훈 모의 측정, 발표내용/검증근거/시간재기_합친_분석.md) ---------- */
+// 가상 메모 3건 합, ②③은 두 사람 평균. 지금 = ① 242.3 + ② 61.24 + ③ 172.52 = 476.06초 / 아우리 = 165.0 + 긴급 전화 16.35 = 181.35초
+const TIME = { now: [[242.3, C.cg, '① 기록'], [61.24, '#F0A36E', '② 전화'], [172.52, C.sw, '③ 다시 적기']], auri: [[165.0, C.green, '말하고 확인'], [16.35, '#F0A36E', '']] };
+const FULL = 1000 / 476.06; // 1초 = 몇 px
 const Bar = ({ y, label, parts, total, p, q }) => {
   let x = 0; const all = parts.reduce((n, [v]) => n + v * FULL, 0); // 막대 끝까지 p에 맞춰 자라요
   return (
@@ -107,10 +105,33 @@ const Manager2 = ({ t, d }) => {
         <div style={{ fontSize: 30, fontWeight: 700, color: C.sub, marginTop: 6 }}>가상 메모 3건 · 팀 모의 측정</div>
       </div>
       <Before src="sw3" text="듣고 또 적기" p={ease(t, 0, 8)} />
-      <Bar y={330} label="지금" total="7분 55초" parts={TIME.now} p={a} q={ease(t, 18, 26)} />
-      <Bar y={555} label={<span style={{ color: C.green }}>아우리</span>} total={<span style={{ color: C.green }}>3분 7초</span>} parts={TIME.auri} p={b} q={ease(t, d * 0.34 + 10, d * 0.34 + 18)} />
+      <Bar y={330} label="지금" total="약 8분" parts={TIME.now} p={a} q={ease(t, 18, 26)} />
+      <Bar y={555} label={<span style={{ color: C.green }}>아우리</span>} total={<span style={{ color: C.green }}>약 3분</span>} parts={TIME.auri} p={b} q={ease(t, d * 0.34 + 10, d * 0.34 + 18)} />
       <div style={{ position: 'absolute', left: 790, top: 770, background: C.sw, color: '#fff', fontSize: 50, fontWeight: 900, letterSpacing: -2, padding: '18px 40px', borderRadius: 26, whiteSpace: 'nowrap', ...up(ease(t, c, c + 8)) }}>같은 내용을 다시 적지 않아요</div>
-      <Source>해나 1명이 가상 메모 3건으로 잰 팀 모의 측정이에요 (2026-12-17) · 현장 시간이 아니에요 · 긴급한 일은 전화 포함</Source>
+      <Source>팀 모의 측정 (2026-12-17) · 가상 메모 3건 · 2명이 단계별로 잰 값을 합침 · 긴급 전화 포함 · 현장 시간이 아니에요</Source>
+    </>
+  );
+};
+
+/* ---------- 2-다. 또 적기가 지워져요 (해나가 고른 화면, 2026-12-17). 숫자 근거: 발표내용/검증근거/시간재기_합친_분석.md ---------- */
+// 지금 ①+②+③ 476.06초(약 8분) → 아우리 + 긴급 전화 181.34초(약 3분). 가상 메모 3건 합
+const Box = ({ x, y, w, h = 180, color, bg, size = 62, children, style }) => <div style={{ position: 'absolute', left: x, top: y, width: w, height: h, borderRadius: 28, background: bg, border: `5px solid ${color}`, boxSizing: 'border-box', display: 'grid', placeItems: 'center', fontSize: size, fontWeight: 900, letterSpacing: -2, color, whiteSpace: 'nowrap', ...style }}>{children}</div>;
+const Manager3 = ({ t }) => {
+  const gray = '#7C7388', k = ease(t, 40, 54), q = ease(t, 58, 68), n = ease(t, 74, 82), red = up(ease(t, 18, 26));
+  return (
+    <>
+      <Back x={22} />
+      <Pic src="char/manager_3" cx={330} h={780} />
+      <div style={{ position: 'absolute', left: 640, top: 64, fontSize: 82, fontWeight: 900, letterSpacing: -4, whiteSpace: 'nowrap' }}>같은 내용 <span style={{ color: C.red }}>또 적기</span>가 없어져요</div>
+      <Box x={640} y={240} w={300} color={gray} bg="#F1EEF5" style={up(ease(t, 2, 10))}>적고</Box>
+      <Box x={990} y={240} w={300} color={gray} bg="#F1EEF5" style={up(ease(t, 10, 18))}>전하고</Box>
+      <Box x={1340} y={240} w={300} color={C.red} bg="#FDEBEE" style={{ ...red, opacity: red.opacity * (1 - k * 0.45) }}>또 적고</Box>
+      <div style={{ position: 'absolute', left: 1318, top: 322, width: 344 * k, height: 16, borderRadius: 8, background: C.red }} />
+      <Box x={640} y={480} w={1000} h={150} size={66} color={C.green} bg={C.green} style={up(q)}><span style={{ color: '#fff' }}>남겨진 기록을 바로 확인</span></Box>
+      <div style={{ position: 'absolute', left: 640, top: 668, fontSize: 34, fontWeight: 700, letterSpacing: -1, color: C.sub, whiteSpace: 'nowrap', ...up(n) }}>가상 메모 3건을 기록하고 전하는 데 걸린 시간</div>
+      <div style={{ position: 'absolute', left: 640, top: 716, fontSize: 72, fontWeight: 900, letterSpacing: -3, whiteSpace: 'nowrap', ...up(n) }}><span style={{ color: gray }}>약 8분</span> <span style={{ color: C.sub }}>→</span> <span style={{ color: C.green }}>약 3분</span></div>
+      <div style={{ position: 'absolute', left: 640, top: 826, fontSize: 28, fontWeight: 600, letterSpacing: -1, color: C.sub, whiteSpace: 'nowrap', ...up(n) }}>약 3분 = 생활지원사가 말하고 확인 + 급한 일 전화</div>
+      <Source>팀 모의 측정 (2026-12-17) · 가상 메모 3건 · 2명이 단계별로 잰 값을 합침 · 긴급 전화 포함 · 현장 시간이 아니에요</Source>
     </>
   );
 };
@@ -168,6 +189,6 @@ const Handover = ({ t, d }) => {
 
 export default function S7({ lines }) {
   const { i, t } = useLine(lines);
-  const Cut = [Worker, Manager2, Early, Handover][i]; // 예시: 시간 막대(Manager2). 예전 화면은 Manager
+  const Cut = [Worker, Manager3, Early][i]; // 쓰지 않는 화면: Handover(인수인계, 해나가 빼기로 함), Manager(2번 → 1번), Manager2(시간 막대)
   return <Cut t={Math.max(0, t)} d={lines[i].to - lines[i].from} />;
 }
