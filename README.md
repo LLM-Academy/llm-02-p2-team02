@@ -17,6 +17,7 @@
 | 12/14 | 두 화면을 DB에 잇고, 오늘의 목록 점수 계산과 비서 2의 AI 서버를 만들었어요 |
 | 12/15 | 로그인과 로그아웃을 넣고, 시험 사이트를 배포하고, 로그인 · 태그 · 연계 추천 오류를 고쳤어요 |
 | 12/16 | 태그 시험 136건과 최종 점검을 하고, 오류를 고쳐 `main`에 합친 뒤 배포했어요 |
+| 12/17 | 기록 화면 오류 10가지와 긴급 [서비스 중지]를 고치고, 좁은 창에서 표가 잘리던 것을 고쳤어요. 팀 깃허브의 `main`이 바로 배포되게 새 사이트를 만들었어요 |
 
 ## 만든 에이전트와 AI 서버
 
@@ -81,3 +82,6 @@
 | [19번](https://github.com/LLM-Academy/llm-02-p2-team02/pull/19) | 최종 점검에서 찾은 오류 고치기 |
 | [21번](https://github.com/LLM-Academy/llm-02-p2-team02/pull/21) | `문서자료` 브랜치 정리 |
 | [23번](https://github.com/LLM-Academy/llm-02-p2-team02/pull/23) | README에 팀원별로 한 일 표 넣기 |
+| [24번](https://github.com/LLM-Academy/llm-02-p2-team02/pull/24) | 생활지원사 기록 화면 오류 10가지 고치기 |
+| [26번](https://github.com/LLM-Academy/llm-02-p2-team02/pull/26) | 긴급 [서비스 중지]를 누르면 실제로 중지되게 하기 |
+| [27번](https://github.com/LLM-Academy/llm-02-p2-team02/pull/27) | 좁은 창에서 표가 잘리던 것 고치기, README 새 주소 |

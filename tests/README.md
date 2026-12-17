@@ -14,3 +14,4 @@
 | [weekPlan.test.ts](weekPlan.test.ts) | 이번 주 횟수 |
 | [inputs.test.ts](inputs.test.ts) | 시간과 날짜 읽기 |
 | [ai.test.ts](ai.test.ts) | AI 서버 코드 (가짜 답으로 시험) |
+| [memoFixes.test.ts](memoFixes.test.ts) | 식사량과 시간 계산 (12월 17일 오류 고침) |
