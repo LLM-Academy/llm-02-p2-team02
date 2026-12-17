@@ -96,7 +96,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 button { font: inherit; color: inherit; cursor: pointer; }
-:focus-visible { outline: 3px solid var(--brand-100); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--brand-500); outline-offset: 2px; }
 .muted { color: var(--sub); font-size: var(--fs-caption); }
 .num { font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) {

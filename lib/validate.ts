@@ -33,6 +33,12 @@ export const findUrgentWords = (memo: string, tags: TagConfig, already: string[]
   tags.체크해야_할_점.긴급.filter((u) => !already.includes(u.값) && u.낱말.some((w) => memo.includes(w))).map((u) => u.값);
 
 /** AI 답을 검사해서 저장할 모양으로 바꿔요. 어떤 답이 와도 멈추지 않아요. */
+/** "절반쯤이면 소량" (태그 구조 2-1절). AI가 "반 공기만 드셨고"를 보통으로 볼 때가 있어서 근거 글로 다시 봐요.
+ *  원래 적게 드시는 분이 평소만큼 드신 것과 "반 공기 더 드심"은 건드리지 않아요 */
+const HALF = /절반(?!\s?이상)|(?<!(\d\s?시|[한두세네섯덟홉열]\s시|공기|그릇)\s?)반\s?(공기|그릇|접시|컵|만|쯤|정도)/; // "10시 반쯤", "한 공기 반"은 빼요
+const NOT_HALF = /(평소|원래)(?!\s?(의|보다))|(?<!오)늘 |항상|여느|더\s?(드셨|드심|달라)/; // "오늘"의 "늘"은 빼요
+export const isHalf = (quote: string) => HALF.test(quote) && !NOT_HALF.test(quote);
+
 export function validate(raw: unknown, memo: string, tags: TagConfig): Validated {
   const issues: string[] = [];
   const answer: Raw = typeof raw === "object" && raw !== null && !Array.isArray(raw) ? (raw as Raw) : {};
@@ -72,6 +78,8 @@ export function validate(raw: unknown, memo: string, tags: TagConfig): Validated
   const seen = meal[ate.보는_칸];
   if (seen?.값 === ate.값 && !seen.확인필요 && meal[ate.채울_칸].값 === tags.비어있을때 && !ate.덜_드신_낱말.some((w) => (seen.근거 ?? "").includes(w)))
     meal[ate.채울_칸] = { 값: ate.채울_값, 근거: seen.근거 };
+  const amount = meal[ate.채울_칸];
+  if (amount.값 === ate.채울_값 && !amount.확인필요 && isHalf(amount.근거 ?? "")) meal[ate.채울_칸] = { ...amount, 값: "소량" };
 
   // 상태
   const state: Record<string, StateValue> = {};

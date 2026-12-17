@@ -63,6 +63,12 @@ const getToday = () => {
   return { iso, md: memoApi.md(iso), label: `${d.getMonth() + 1}월 ${d.getDate()}일 (${"일월화수목금토"[d.getDay()]})` };
 };
 
+/** 새로고침하기 전에 적어 둔 "다시 연락" 시각. 서버에서 그릴 때는 비어 있고, 목록이 뜨기 전에는 화면에 안 나와요 */
+function readAgain(): Record<string, string> {
+  if (typeof window === "undefined") return {};
+  try { return JSON.parse(sessionStorage.getItem(`again:${getToday().iso}`) ?? "{}"); } catch { return {}; }
+}
+
 export default function CaregiverApp() {
   const [elders, setElders] = useState<Elder[] | null>(null);
   const [loadError, setLoadError] = useState("");
@@ -89,7 +95,9 @@ export default function CaregiverApp() {
   const [moreText, setMoreText] = useState("");
   const [spoken, setSpoken] = useState<string[]>([]); // 직접 말한 내용 (긴급 낱말 확인용)
   const [saved, setSaved] = useState<Saved | null>(null);
-  const [againAt, setAgainAt] = useState<Record<string, string>>({});
+  const [againAt, setAgainAt] = useState<Record<string, string>>(readAgain);
+  const [saidYes, setSaidYes] = useState<string[]>([]); // 긴급 확인에 "네"라고 답한 종류 (잘못 눌렀을 때 되돌려요)
+  const mealBad = useRef<기록["변화한점"]>([]); // 식사량을 고쳐서 뺀 "식사량 나빠짐" 줄 (다시 고치면 되살려요)
   const [busy, setBusy] = useState(false);
   // 전담복지사 확인 요청 (12/14 혜림 결정: 생활지원사 화면에서 받고 답해요 · 지금은 예시 모드만, 진짜 연결 주소는 아직 없어요)
   const [reqs, setReqs] = useState<CheckRequest[]>([]);
@@ -145,10 +153,16 @@ export default function CaregiverApp() {
     if (!LIVE) return;
     const nextDay = new Date();
     nextDay.setHours(24, 0, 0, 0);
-    const timer = window.setTimeout(() => setToday(getToday()), nextDay.getTime() - Date.now());
+    const timer = window.setTimeout(() => { setToday(getToday()); setAgainAt({}); }, nextDay.getTime() - Date.now());
     return () => window.clearTimeout(timer);
   }, [today.iso]);
-  useEffect(() => { sp.cancel(); window.scrollTo(0, 0); }, [scr, who, met]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 목록으로 돌아오면 보던 자리로, 다른 화면은 맨 위부터
+  const listY = useRef(0);
+  useEffect(() => { sp.cancel(); if (scr === "home") listY.current = 0; window.scrollTo(0, scr === "list" ? listY.current : 0); }, [scr, who, met]); // eslint-disable-line react-hooks/exhaustive-deps
+  // "다시 연락" 시각은 새로고침해도 남게 이 창에 오늘 것만 적어 둬요 (readAgain)
+  useEffect(() => {
+    if (elders) try { sessionStorage.setItem(`again:${today.iso}`, JSON.stringify(againAt)); } catch { /* 저장 공간을 못 쓰면 화면에서만 기억해요 */ }
+  }, [elders, againAt, today.iso]);
   useEffect(() => { if (who && scr === "record" && met) keepDraft(who, today.iso, memo); }, [who, scr, met, memo, today.iso]);
   // AI가 안 됐다는 안내는 화면 가운데로 올려서 바로 보이게 해요
   useEffect(() => { if (fail && scr === "record") document.querySelector(".fail-box")?.scrollIntoView({ block: "center" }); }, [fail, scr]);
@@ -174,6 +188,7 @@ export default function CaregiverApp() {
 
   /* ---------- 동작 ---------- */
   const pick = (id: string, screen: "history" | "record") => {
+    if (scr === "list") listY.current = window.scrollY;
     const old = screen === "record" ? draftOf(id, today.iso) : "";
     setWho(id); setSaved(null); setMemo(old); setRestored(Boolean(old)); setReqUrgent(null); setWay(null); setRes(null); setFail(null); setMet(null); setMissedPick(""); setSaveErr(""); setReqErr(null); sp.setError("");
     setCalMonth(null); setCalPick(null); setHistBack(scr === "elders" ? "elders" : "list");
@@ -184,7 +199,7 @@ export default function CaregiverApp() {
   const analyze = async () => {
     if (!way || !e) return;
     const my = ++tagTurn.current;
-    setScr("loading"); setFail(null); setAns({}); setMoreQ([]); setMoreText(""); setSpoken([]); setSaveErr("");
+    setScr("loading"); mealBad.current = []; setSaidYes([]); setFail(null); setAns({}); setMoreQ([]); setMoreText(""); setSpoken([]); setSaveErr("");
     try {
       const r = await memoApi.analyze({ 사례번호: e.id, 일자: today.iso, 방식: way, 메모: memo.trim() }, e.worker);
       if (my !== tagTurn.current) return;
@@ -263,11 +278,16 @@ export default function CaregiverApp() {
     return { ...r, 체크해야할점: [{ ...row, 할_일: `${kind} — 생활지원사가 직접 고름 · 바로 전화로 보고`, 직접_표시: [kind] }, ...r.체크해야할점] };
   });
   // 긴급 확인 답하기: 네 → 체크해야 할 점에 긴급 줄을 더해요 / 아니에요 → 저장할 때 "긴급 아님 확인"으로 남겨요
-  const answerHint = (kind: string, yes: boolean) => setRes((d) => d && {
+  const answerHint = (kind: string, yes: boolean) => { if (yes) setSaidYes((a) => [...a, kind]); setRes((d) => d && {
     ...d,
     hints: d.hints.filter((h) => h !== kind),
     ...(yes ? { rec: { ...d.rec, 체크해야할점: [urgentRow(kind, d.hintFrom[kind] ?? d.rec.메모), ...d.rec.체크해야할점] } } : { notUrgent: [...d.notUrgent, kind] }),
-  });
+  }); };
+  // [네, 긴급이에요]를 잘못 눌렀을 때: 그 줄을 빼고 다시 물어봐요
+  const undoHint = (kind: string) => { setSaidYes((a) => a.filter((k) => k !== kind)); setRes((d) => {
+    const at = d ? d.rec.체크해야할점.findIndex((c) => c.긴급.some((g) => g === kind) && !c.직접_표시?.length) : -1;
+    return d && at >= 0 ? { ...d, hints: [...d.hints, kind], rec: { ...d.rec, 체크해야할점: d.rec.체크해야할점.filter((_, n) => n !== at) } } : d;
+  }); };
 
   const save = async () => {
     if (!res || !e || res.hints.length) return;
@@ -459,6 +479,7 @@ export default function CaregiverApp() {
               <b>{x.name ?? `가상 어르신 ${x.id}`}</b>
               <span>{[x.age && `${x.age}세`, x.sex, x.dong].filter(Boolean).join(" · ")}</span>
               <span className={`badge ${x.group === "중점" ? "attn" : "gray"}`}>{x.group}돌봄군</span>
+              {reqs.some((q) => q.elderId === x.id) && <span className="badge req">확인 요청</span>}
             </button>
           ))}
         </div>
@@ -494,8 +515,10 @@ export default function CaregiverApp() {
     });
     const hasPlan = order.some(({ planned }) => planned);
     const completed = order.filter(({ planComplete }) => planComplete);
-    const pending = order.filter(({ planComplete }) => !planComplete);
-    const weekComplete = completed.length;
+    // 확인 요청이 왔거나 다시 연락할 분은 이번 주 계획을 다 채웠어도 위에 보여 줘요
+    const waiting = (x: Elder) => isToday && (callAgain(x) || reqs.some((q) => q.elderId === x.id));
+    const pending = order.filter(({ x, planComplete }) => !planComplete || waiting(x)).sort((a, b) => Number(waiting(b.x)) - Number(waiting(a.x)));
+    const weekComplete = completed.length, below = completed.filter(({ x }) => !waiting(x));
     const oldest = new Date(base); oldest.setDate(base.getDate() - 28); // 4주 전까지 (화면에 넣은 기록 범위)
     return (
       <div className="cg-shell">
@@ -551,8 +574,8 @@ export default function CaregiverApp() {
             };
             return (<>
               {pending.map(row)}
-              {completed.length > 0 && <div className="wk-title"><b className="soft">{hasPlan ? "이번 주 계획만큼 연락한 분" : "이번 주 방문한 분"} {completed.length}명</b></div>}
-              {completed.map(row)}
+              {below.length > 0 && <div className="wk-title"><b className="soft">{hasPlan ? "이번 주 계획만큼 연락한 분" : "이번 주 방문한 분"} {below.length}명</b></div>}
+              {below.map(row)}
             </>);
           })()}
           <p className="muted">{LIVE ? `담당 어르신 ${elders.length}명` : `가상 생활지원사 ${DEMO_WORKER} 담당 ${elders.length}명 (해나 달서구 더미데이터)`} · 실제는 평균 약 15명 (사업안내 76·78쪽)</p>
@@ -765,6 +788,7 @@ export default function CaregiverApp() {
         )}
         {!saved?.missed && callAgain(e) && <div className="again-box"><b>오늘 연락이 안 됐어요</b><span>{againAt[e.id] ? `${againAt[e.id]}쯤 ` : ""}다시 연락해 주세요. 다시 한 결과도 따로 기록돼요.</span></div>}
         {!!saved?.unsaved?.length && <div className="srmsg">DB에 넣을 칸이 없어서 저장하지 못한 것: <b>{saved.unsaved.join(", ")}</b></div>}
+        {reqs.some((q) => q.elderId === e.id) && <div className="again-box"><b>전담복지사 확인 요청이 있어요</b><button className="btn sm pri" onClick={() => pick(e.id, "record")}>보고 답하기</button></div>}
         <section className="pf-card">
           <Image className="pf-img" src={avatarOf(e.id)} alt="" width={84} height={84} unoptimized />
           <div className="pf-main">
@@ -1046,7 +1070,14 @@ export default function CaregiverApp() {
     const ems = r.체크해야할점.filter((c) => c.긴급.length);
     const shown = (Object.entries(r.상태) as [상태항목, 기록["상태"][상태항목]][]).filter(([, v]) => v.값 !== "언급 없음");
     const hidden = Object.keys(r.상태).length - shown.length;
-    const setMeal = (k: "양" | "끼니", v: 양값 | 끼니값) => setRec((x) => ({ ...x, 식사량: { ...x.식사량, [k]: { ...x.식사량[k], 값: v } } }));
+    // 식사량을 "괜찮다"로 고치면 달라진 점의 "식사량 나빠짐"도 같이 빠져요. 다시 걱정되는 값으로 바꾸면 돌아와요
+    const setMeal = (k: "양" | "끼니", v: 양값 | 끼니값) => setRec((x) => {
+      const 식사량 = { ...x.식사량, [k]: { ...x.식사량[k], 값: v } }, bad = 식사량.양.값 === "소량" || 식사량.끼니.값 === "거름";
+      if (bad === (x.식사량.양.값 === "소량" || x.식사량.끼니.값 === "거름")) return { ...x, 식사량 }; // 걱정되는 값인지가 안 바뀌면 그대로 둬요
+      const isBad = (c: (typeof x.변화한점)[number]) => c.항목 === "식사량" && c.방향 === "나빠짐", has = x.변화한점.filter(isBad);
+      if (has.length) mealBad.current = has;
+      return { ...x, 식사량, 변화한점: bad ? (has.length ? x.변화한점 : [...mealBad.current, ...x.변화한점]) : x.변화한점.filter((c) => !isBad(c)) };
+    });
     const setState = (k: 상태항목, v: 상태값) => setRec((x) => ({ ...x, 상태: { ...x.상태, [k]: { ...x.상태[k], 값: v } } }));
     const cf = (b?: boolean) => b ? <span className="badge cf" title="AI가 댄 근거가 메모에 없어요">확인 필요</span> : null;
     const chk = (c: 체크, i: number) => {
@@ -1140,8 +1171,8 @@ export default function CaregiverApp() {
             <div className="chips direct-em" role="group" aria-label="긴급 직접 고르기">
               {직접_고를_긴급.map((k) => {
                 const mine = r.체크해야할점.some((c) => c.직접_표시?.includes(k));
-                const ai = !mine && r.체크해야할점.some((c) => c.긴급.includes(k));
-                return <button key={k} className={`chip sm ${mine || ai ? "on" : ""} ${mine ? "mine" : ""}`} disabled={ai} title={ai ? "AI가 이미 붙였어요" : mine ? "다시 누르면 빼요" : "긴급으로 표시해요"} onClick={() => toggleDirect(k)}>{k}{ai ? " · AI" : ""}</button>;
+                const yes = !mine && saidYes.includes(k), ai = !mine && !yes && r.체크해야할점.some((c) => c.긴급.includes(k));
+                return <button key={k} className={`chip sm ${mine || yes || ai ? "on" : ""} ${mine || yes ? "mine" : ""}`} disabled={ai} title={ai ? "AI가 이미 붙였어요" : mine || yes ? "다시 누르면 빼요" : "긴급으로 표시해요"} onClick={() => yes ? undoHint(k) : toggleDirect(k)}>{k}{ai ? " · AI" : ""}</button>;
               })}
             </div>
             <div className="muted" style={{ marginTop: 6 }}>고르면 전담복지사 화면에 &ldquo;생활지원사 직접 표시&rdquo;로 떠요. 119·112 신고와 유선 보고는 직접 해 주세요.</div>

@@ -275,7 +275,7 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
             </div>
           ) : (
             <div className="side-note">
-              <b>팀 DB에 연결됨</b>
+              <b>DB에 연결됨</b>
               <span>어르신은 모두 가상(더미)이에요. 생활지원사가 저장한 기록이 여기로 들어와요.</span>
             </div>
           )}

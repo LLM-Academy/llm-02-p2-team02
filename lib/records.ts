@@ -60,6 +60,17 @@ const columns = () => Object.entries(dbConfig.칸 as Record<string, string | nul
 
 type SavedRecord = Omit<ReturnType<typeof toRecord>, "안전확인_결과"> & { 안전확인_결과: string | null };
 
+/** 소요시간을 안 보냈어도 시작·종료시간이 둘 다 있으면 계산해 넣어요 */
+export function minutesOf(start: string, end: string) {
+  const ok = (t: string) => /^([01]?\d|2[0-3]):[0-5]\d$/.test(t), min = (t: string) => Number(t.split(":")[0]) * 60 + Number(t.split(":")[1]);
+  return ok(start) && ok(end) && min(end) > min(start) ? min(end) - min(start) : null;
+}
+/** "30분", "1시간 30분" → 분 */
+export function minutesIn(text: string) {
+  const hour = Number(/(\d+)\s*시간/.exec(text)?.[1] ?? 0);
+  return hour ? hour * 60 + Number(/(\d+)\s*분/.exec(text)?.[1] ?? 0) : parseInt(text) || null;
+}
+
 /** 기록 하나를 DB 표의 한 줄로 펼쳐요. 말하지 않은 것은 비워 둬요(null). */
 export function toRow(r: SavedRecord) {
   const { 서비스명, 시작시간, 종료시간, 소요시간, ...rest } = r.칸;
@@ -78,7 +89,7 @@ export function toRow(r: SavedRecord) {
     서비스명: services.join(";") || null,
     시작시간: asText(시작시간) || null,
     종료시간: asText(종료시간) || null,
-    소요분: parseInt(asText(소요시간)) || null,
+    소요분: minutesIn(asText(소요시간)) ?? minutesOf(asText(시작시간), asText(종료시간)),
     메모: r.메모,
     업무내용_초안: r.업무내용 || null,
     식사량: said(r.식사량.양?.값 ?? ""),
