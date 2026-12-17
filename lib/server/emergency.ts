@@ -3,7 +3,7 @@
 import type { Form13, RegisterInput } from "@/lib/types";
 import { UserError } from "@/lib/errors.ts";
 import { collectCase, draftKinds, fillForm13, type SavedForm13 } from "./form13.ts";
-import { EMERGENCY_TYPES, hmOf, nowIso, ownElder, ownEmergency, q, STATUSES, SW_ID, text, todayIso, type EmergencyRow } from "./sw.ts";
+import { dayOf, EMERGENCY_TYPES, hmOf, nowIso, ownElder, ownEmergency, q, STATUSES, SW_ID, text, todayIso, type EmergencyRow } from "./sw.ts";
 
 const FORM_KEYS = ["sido", "sigungu", "org", "name", "birth", "sex", "addr", "recv", "start", "grp", "special", "env", "contact",
   "place", "placeEtc", "at", "cause", "found", "finder", "detail", "action", "note"] as const;
@@ -40,6 +40,9 @@ function withScene(form: Form13, em: EmergencyRow): Form13 {
 const setAction = (action: string, status: string) =>
   /전담복지사 처리: .*/.test(action) ? action.replace(/전담복지사 처리: .*/, `전담복지사 처리: ${status}`) : [action, `전담복지사 처리: ${status}`].filter(Boolean).join("\n");
 
+/** 이 단추로 멈춘 분만 알아보게 남기는 중지 사유 (원래 중지였던 분은 사유가 달라서 되돌릴 때 안 건드려요). 입원 중이었으면 [재개] 때 "퇴원 후 상황"을 묻게 "입원"을 남겨요 */
+const STOP_WHY = "긴급 처리", STOP_WHY_HOSPITAL = "입원(긴급 처리)";
+
 /** POST /api/emergencies/[id]/status { status } — null 이면 되돌리기 */
 export async function setStatus(id: string, status: unknown) {
   if (status !== null && !STATUSES.includes(status as string)) throw new UserError("처리 결과가 맞지 않아요.", 400);
@@ -60,14 +63,29 @@ export async function setStatus(id: string, status: unknown) {
     }
   }
 
+  // [서비스 중지]를 되돌리거나 다른 결과로 바꾸면 이 긴급으로 멈춘 분만 서비스중으로 (같은 분의 다른 긴급도 [서비스 중지]면 그대로, 다른 입원 카드가 있으면 처리 중(입원)으로)
+  if (em.처리결과 === "서비스 중지" && st !== "서비스 중지") {
+    const [other] = await q<{ 처리시각: string | null }>(`SELECT "처리시각" FROM "긴급" WHERE "사례번호" = ?1 AND "긴급번호" <> ?2 AND "처리결과" = '입원·사고 처리함' ORDER BY "처리시각" LIMIT 1`, [em.사례번호, id]);
+    await q(`UPDATE "어르신" SET "서비스상태" = ?3, "중지_시작일" = ?4, "중지_사유" = ?5
+      WHERE "사례번호" = ?1 AND "서비스상태" = '중지' AND "중지_사유" IN (?6, ?7)
+        AND NOT EXISTS (SELECT 1 FROM "긴급" WHERE "사례번호" = ?1 AND "긴급번호" <> ?2 AND "처리결과" = '서비스 중지')`,
+      [em.사례번호, id, other ? "처리 중(입원)" : "서비스중", other ? dayOf(other.처리시각 ?? nowIso()) : null, other ? "입원" : null, STOP_WHY, STOP_WHY_HOSPITAL]);
+  }
+
   // [입원·사고 처리함] → 서비스중이던 분은 "처리 중(입원)": 오늘의 목록에서 빠지고 소식 칸으로 가요 (업무매뉴얼 p.44)
   // 다른 결과로 바꾸거나 되돌리면 (다른 입원 카드가 없을 때) 서비스중으로 돌아가요
   if (st === "입원·사고 처리함") {
     await q(`UPDATE "어르신" SET "서비스상태" = '처리 중(입원)', "중지_시작일" = ?2, "중지_사유" = '입원' WHERE "사례번호" = ?1 AND "서비스상태" = '서비스중'`, [em.사례번호, todayIso()]);
-  } else if (em.처리결과 === "입원·사고 처리함") {
+  } else if (em.처리결과 === "입원·사고 처리함" && st !== "서비스 중지") {
     await q(`UPDATE "어르신" SET "서비스상태" = '서비스중', "중지_시작일" = NULL, "중지_사유" = NULL
       WHERE "사례번호" = ?1 AND "서비스상태" = '처리 중(입원)'
         AND NOT EXISTS (SELECT 1 FROM "긴급" WHERE "사례번호" = ?1 AND "긴급번호" <> ?2 AND "처리결과" = '입원·사고 처리함')`, [em.사례번호, id]);
+  }
+
+  // [서비스 중지] → 서비스중이거나 "처리 중(입원)"이던 분은 바로 "중지": 오늘의 목록에서 빠지고 중지 칸으로 가요. 돌아올 때는 [재개]를 눌러요 (채은 12/17)
+  if (st === "서비스 중지") {
+    await q(`UPDATE "어르신" SET "중지_사유" = CASE "서비스상태" WHEN '처리 중(입원)' THEN ?4 ELSE ?3 END, "서비스상태" = '중지', "중지_시작일" = ?2, "중지_예정기간" = NULL
+      WHERE "사례번호" = ?1 AND "서비스상태" IN ('서비스중', '처리 중(입원)')`, [em.사례번호, todayIso(), STOP_WHY, STOP_WHY_HOSPITAL]);
   }
 }
 
