@@ -6,7 +6,7 @@
 
 대구 노인맞춤돌봄서비스의 **생활지원사**(휴대폰)와 **전담복지사**(PC)를 돕는 AI 웹 서비스예요. 실전 AX 프로젝트 2조(데이터2팀)가 만들었어요.
 
-- **배포 주소**: https://auri-team02.vercel.app (가상 데이터 · 로그인 필요)
+- **배포 주소**: https://auri-daegu.vercel.app (가상 데이터 · 로그인 필요)
 - **바로 실행**: `git clone` → `npm install` → `npm run dev` (아래 [실행](#실행))
 - **문서와 자료**: 조사, 인터뷰, 기획, 더미데이터는 [`문서자료` 브랜치](https://github.com/LLM-Academy/llm-02-p2-team02/tree/문서자료)에 있어요
 
@@ -155,7 +155,7 @@ npm run build     # 배포용 빌드
 3. **로그인**: `LOGIN_PASSWORD`와 `LOGIN_SECRET`을 둘 다 넣어요. 하나만 넣으면 사이트가 막혀요.
 4. **Vercel**: 저장소를 연결하고 같은 이름의 값을 넣은 뒤 `main`을 배포해요. 저장소 맨 위가 프로젝트 폴더예요.
 
-Vercel 무료(Hobby) 플랜을 써요. 팀 저장소는 학원 조직 소유라 Vercel에 바로 연결할 수 없어서, 내용이 똑같은 팀원 개인 저장소(포크)의 `main`을 연결했어요.
+Vercel 무료(Hobby) 플랜을 써요. 이 팀 저장소의 `main`을 연결해서, `main`이 바뀌면 새로 배포돼요.
 
 ---
 
@@ -164,7 +164,7 @@ Vercel 무료(Hobby) 플랜을 써요. 팀 저장소는 학원 조직 소유라 
 | 확인한 것 | 결과 | 알아 둘 점 |
 |---|---|---|
 | **메모 정리 AI** (2026-12-16) | 가상 메모 136건 중 **132건**이 정답과 같았어요. 긴급은 9건 중 9건을 찾았어요 | 팀이 만든 메모와 팀이 정한 정답이에요. 현장 정확도는 아직 몰라요 |
-| **규칙 코드** | 자동 시험 **115개** 모두 통과 | `npm test`로 직접 돌려 볼 수 있어요 |
+| **규칙 코드** | 자동 시험 **120개** 모두 통과 | `npm test`로 직접 돌려 볼 수 있어요 |
 | **화면 사용** | 다섯 사람 역할로 50가지 일을 해 보고 불편한 점 86개를 찾아, 급한 것부터 고쳤어요 | AI가 역할을 맡아 눌러 본 결과예요. 작은 불편은 남아 있어요 |
 | **현장의 말** | 대구 수행기관 12곳에 연락해 3곳에서 답을 받았어요 | 답한 곳이 적어서 모든 기관이 같다고 말할 수는 없어요 |
 
@@ -181,14 +181,14 @@ Vercel 무료(Hobby) 플랜을 써요. 팀 저장소는 학원 조직 소유라 
 
 ### 팀원별로 한 일
 
-깃허브 커밋과 Pull Request(PR) 기록으로 정리했어요 (2026-12-16 기준).
+깃허브 커밋과 Pull Request(PR) 기록으로 정리했어요 (2026-12-17 기준).
 
 | 팀원 | 맡은 일 | 한 일 | PR |
 |---|---|---|---|
 | **정채은** | 비서 2(오늘의 목록 · 연계 추천) 기획, 최종 발표 | 비서 2 기획 문서 0~11단계, 오늘의 목록 점수표, 연계 추천 규칙, 비서 2가 쓰는 프롬프트, 화면 요구사항, 전담복지사 화면 12/15 작업, 경로당 같은 사회참여 자료 모으기 | [10번](https://github.com/LLM-Academy/llm-02-p2-team02/pull/10) |
 | **신은혜** | 비서 1(메모 정리 · 태그 규칙), 업무일지 | 메모를 나누는 태그 규칙과 비서 1 문서, 방문 전 알림, 확인 요청을 주고받는 통로, 한 달 업무일지(서식 제10호) 쓰기와 전담복지사용 보기 화면, 기술 스택 제안 | [6번](https://github.com/LLM-Academy/llm-02-p2-team02/pull/6), [7번](https://github.com/LLM-Academy/llm-02-p2-team02/pull/7), [9번](https://github.com/LLM-Academy/llm-02-p2-team02/pull/9) |
-| **권혜림** | 화면 디자인(UI · UX)과 화면 개발 | Next.js 첫 뼈대, 생활지원사 · 전담복지사 화면, 로그인 화면, 아우리 캐릭터와 색감, 팀원 작업을 화면에 합치기, 간트차트 · WBS | [3번](https://github.com/LLM-Academy/llm-02-p2-team02/pull/3), [11번](https://github.com/LLM-Academy/llm-02-p2-team02/pull/11), [12번](https://github.com/LLM-Academy/llm-02-p2-team02/pull/12) |
-| **이재훈** | DB, 배포, 로그인, 오류 수정, 인터뷰 | DB(Cloudflare D1) 구성과 화면 연결, 음성 인식과 메모 정리 AI 서버, 오늘의 목록 점수 계산 코드, 로그인, 제13호 초안, 태그 시험 136건, 현장 인터뷰와 경쟁사 · 수익구조 조사, 최종본 합치기와 배포 | [2번](https://github.com/LLM-Academy/llm-02-p2-team02/pull/2), [5번](https://github.com/LLM-Academy/llm-02-p2-team02/pull/5), [14번](https://github.com/LLM-Academy/llm-02-p2-team02/pull/14), [16번](https://github.com/LLM-Academy/llm-02-p2-team02/pull/16), [19번](https://github.com/LLM-Academy/llm-02-p2-team02/pull/19) 등 |
+| **권혜림** | 화면 디자인(UI · UX)과 화면 개발 | Next.js 첫 뼈대, 생활지원사 · 전담복지사 화면, 로그인 화면, 아우리 캐릭터와 색감, 팀원 작업을 화면에 합치기, 간트차트 · WBS | [3번](https://github.com/LLM-Academy/llm-02-p2-team02/pull/3), [11번](https://github.com/LLM-Academy/llm-02-p2-team02/pull/11), [12번](https://github.com/LLM-Academy/llm-02-p2-team02/pull/12), [25번](https://github.com/LLM-Academy/llm-02-p2-team02/pull/25) |
+| **이재훈** | DB, 배포, 로그인, 오류 수정, 인터뷰 | DB(Cloudflare D1) 구성과 화면 연결, 음성 인식과 메모 정리 AI 서버, 오늘의 목록 점수 계산 코드, 로그인, 제13호 초안, 태그 시험 136건, 현장 인터뷰와 경쟁사 · 수익구조 조사, 최종본 합치기와 배포 | [2번](https://github.com/LLM-Academy/llm-02-p2-team02/pull/2), [5번](https://github.com/LLM-Academy/llm-02-p2-team02/pull/5), [14번](https://github.com/LLM-Academy/llm-02-p2-team02/pull/14), [16번](https://github.com/LLM-Academy/llm-02-p2-team02/pull/16), [19번](https://github.com/LLM-Academy/llm-02-p2-team02/pull/19), [24번](https://github.com/LLM-Academy/llm-02-p2-team02/pull/24), [26번](https://github.com/LLM-Academy/llm-02-p2-team02/pull/26) 등 |
 | **지해나** | 시나리오, 더미데이터, 발표 내용 | 사업안내 요약과 대구 독거노인 통계, 가상 어르신 241명 데이터와 만드는 규칙, 중간발표 자료, 최종 발표 대본과 슬라이드, 시연 영상 | [1번](https://github.com/LLM-Academy/llm-02-p2-team02/pull/1), [4번](https://github.com/LLM-Academy/llm-02-p2-team02/pull/4), [8번](https://github.com/LLM-Academy/llm-02-p2-team02/pull/8) |
 
 PR 12번의 화면은 14번에 함께 담아 `main`에 합쳤어요.
@@ -215,7 +215,7 @@ PR 12번의 화면은 14번에 함께 담아 `main`에 합쳤어요.
 | [`data/`](data/) | 예시 어르신 1명 |
 | [`public/`](public/) | 어르신 그림, 아이콘, 아우리 캐릭터 |
 | [`readme-images/`](readme-images/) | 이 설명에 쓴 화면 사진 |
-| [`tests/`](tests/) | 자동 시험 115개 (인터넷과 키 없이) |
+| [`tests/`](tests/) | 자동 시험 120개 (인터넷과 키 없이) |
 | `run.bat` | Windows에서 더블클릭으로 실행 |
 | `.env.example` | 키 이름 견본 |
 

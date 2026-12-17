@@ -2285,3 +2285,9 @@ body:has(.dash) :is(.btn.pri, .chip.on, .hok, .pause-btn.pause-go, .acts3 button
 .rep-box blockquote { margin: 10px 0 0; color: var(--sub); font-size: 15px; line-height: 1.55; }
 .rep-box .rep-more { padding: 0; border: 0; text-align: center; }
 @media (prefers-reduced-motion: reduce) { .side-bot.ring:not(.run) :is(.sb-live, .sb-bell), .sb-bell svg, .modal-bg.rep-bg, .modal.rep-box { animation: none; } }
+/* 좁은 창(화면 절반 등): 기록과 "요즘 모습" 표를 한 칸으로. 표시("나빠진 기록 있음")가 칸 밖으로 잘리지 않게 (12/17) */
+@media (max-width: 1100px) {
+  .wb.tri:is(:not(.a3), .a3) .cr.embed .cr-2 { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .wb.tri .cr.embed .cr-2s .cr-t > div { grid-template-columns: 84px 64px minmax(0, 1fr) !important; gap: 12px; font-size: 14.5px; }
+  .wb.tri .cr.embed .cr-2s .cr-t strong { display: inline-block; margin-left: 0; }
+}
