@@ -3,7 +3,7 @@
 **아우리**는 생활지원사의 기록을 전담복지사의 할 일로 이어 주는 AI 웹 서비스예요. DB와 AI 서버를 만들어 두 화면에 잇고, 로그인 · 검증 · 배포를 맡았어요. 코드는 Claude Code와 함께 만들었어요.
 
 - **최종 코드와 실행 방법**: [`main` 브랜치](https://github.com/LLM-Academy/llm-02-p2-team02/blob/main/README.md)
-- **배포 주소**: https://auri-team02.vercel.app (가상 데이터 · 로그인 필요)
+- **배포 주소**: https://auri-daegu.vercel.app (가상 데이터 · 로그인 필요)
 
 > 이 브랜치에는 이재훈의 작업만 모았어요. 앱은 `main`에서 실행해 주세요. 문서는 쓴 날의 내용 그대로라 나중에 바뀐 결정이 남아 있을 수 있어요.
 
