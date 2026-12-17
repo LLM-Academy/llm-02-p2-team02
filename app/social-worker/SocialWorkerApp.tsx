@@ -33,6 +33,7 @@ import TryToday from "./TryToday";
 import GlassHand from "@/components/GlassHand";
 import LinkGo from "./LinkGo";
 import { Auri, SideAuri } from "./Auri";
+import ReportBox, { isNewReport, reportsOf } from "./ReportBox";
 import ServiceLogDesk from "./ServiceLogDesk";
 import LinkBoard, { LinkBadges, linkRows } from "./LinkBoard";
 import LinkPrograms from "./LinkPrograms";
@@ -74,6 +75,10 @@ const ymd = (d: string) => (/^\d{4}-\d{2}-\d{2}/.test(d) ? `${Number(d.slice(5, 
 // 순위가 올라온 분을 열어 봤는지. 이 브라우저에만 남아요. 값은 올라온 시각이라서, 나중에 또 오르면 다시 빛나요
 const SEEN_KEY = "auri-seen-rise";
 const DONE_KEY = "auri-todo-done"; // "아직 안 끝난 일"에서 체크한 것. 이 브라우저에만 남아요
+const REPORT_KEY = "auri-report-seen"; // 창을 열어 본 전담복지사 보고. 이 브라우저에만 남아요
+const readReports = (): string[] => { try { const x = JSON.parse(localStorage.getItem(REPORT_KEY) ?? "[]"); return Array.isArray(x) ? x : []; } catch { return []; } };
+const EM_KEY = "auri-em-seen"; // 긴급 상황 화면에서 본 긴급. 아우리 빨간 알림만 꺼져요 (메뉴 숫자와 맨 위 긴급 줄은 처리할 때까지 남아요)
+const readEms = (): string[] => { try { const x = JSON.parse(localStorage.getItem(EM_KEY) ?? "[]"); return Array.isArray(x) ? x : []; } catch { return []; } };
 const readDone = (): string[] => { try { const x = JSON.parse(localStorage.getItem(DONE_KEY) ?? "[]"); return Array.isArray(x) ? x : []; } catch { return []; } };
 const readSeen = (): Record<string, string> => { try { return JSON.parse(localStorage.getItem(SEEN_KEY) ?? "{}") ?? {}; } catch { return {}; } };
 const scrollTo = (id: string) => setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }), 30);
@@ -98,7 +103,9 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
   // 채은 12/15: 오늘의 목록 접기 · 이름 줄 ⋯ 메뉴 · 비서 3 연계 추천 창
   const [listOpen, setListOpen] = useState(true); // 처음에는 목록 + 상세. [확대]를 누르면 목록을 접고 상세를 넓게 (혜림 12/16)
   const [revisit, setRevisit] = useState<string | null>(null); // [검토 완료] → 다시 볼 날 고르기
+  const [emSeen, setEmSeen] = useState<string[]>(readEms); // 본 긴급 (혜림 12/17)
   const [doneTodos, setDoneTodos] = useState<string[]>(readDone);
+  const [repOpen, setRepOpen] = useState<string[] | null>(null), [repSeen, setRepSeen] = useState<string[]>(readReports); // 가운데 보고 창 (열 때 새 보고였던 것) · 이미 본 보고 (혜림 12/17)
   const [askOpen, setAskOpen] = useState<string | null>(null), [sending, setSending] = useState(false); // 오른쪽에서 펼쳐지는 확인 요청 창 · 아우리 로딩 화면 (혜림 12/16)
   const [seenRise, setSeenRise] = useState<Record<string, string>>(readSeen); // 순위가 올라온 분 중 열어 본 분 (혜림 12/16)
   const [menuOf, setMenuOf] = useState<string | null>(null);
@@ -145,6 +152,13 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
   useEffect(() => { if (linkOf) document.querySelectorAll(".dash .dscroll").forEach((x) => x.scrollTo(0, 0)); }, [linkOf]); // 연계 추천 페이지는 맨 위부터
   useEffect(() => { window.scrollTo(0, 0); document.querySelectorAll(".dash .pg, .dash .dmain").forEach((x) => x.scrollTo(0, 0)); }, [tab]); // 메뉴를 바꾸면 맨 위부터 (맨 위 긴급을 놓치지 않게)
+  // 긴급 상황 화면을 열면 거기 있는 긴급은 본 것으로 적어요. 새 긴급이 오면 아우리가 다시 빨개져요 (혜림 12/17)
+  useEffect(() => {
+    if (tab !== "em" || !db) return;
+    const ids = db.emergencies.filter((x) => !x.status).map((x) => x.id);
+    later(() => setEmSeen(ids), 0);
+    try { localStorage.setItem(EM_KEY, JSON.stringify(ids)); } catch { /* 저장이 막혀 있으면 이번 화면에서만 꺼져요 */ }
+  }, [tab, db]);
   // 새 활동 줄이 들어오면 하나씩 보여 주고, 생활지원사 메모로 들어온 긴급이면 마지막에 크게 알려요
   useEffect(() => {
     if (!db) return;
@@ -218,7 +232,7 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
     timers.current.forEach(clearTimeout);
     timers.current = [];
     seenRef.current = null;
-    setNotices([]); setHighlights([]); setNewLinks([]); setAlarm(false); setSeenRise({}); setDoneTodos([]); setAskOpen(null); try { localStorage.removeItem(SEEN_KEY); localStorage.removeItem(DONE_KEY); } catch { /* 없어도 괜찮아요 */ }
+    setNotices([]); setHighlights([]); setNewLinks([]); setAlarm(false); setSeenRise({}); setDoneTodos([]); setAskOpen(null); setRepOpen(null); setRepSeen([]); setEmSeen([]); try { localStorage.removeItem(SEEN_KEY); localStorage.removeItem(DONE_KEY); localStorage.removeItem(REPORT_KEY); localStorage.removeItem(EM_KEY); } catch { /* 없어도 괜찮아요 */ }
     setAlertEm(null); setAlertMore(0); setEmHold(false); setEmLast(null); const fresh = await api.resetDemo(); setDb(fresh); setSel(fresh.today[0]?.elderId ?? null); setFbOpen(null); setMade({}); setLtc({}); setMore(false); setReject(null); setNcOpen(null); setResumeOpen(null); setRec(null); setBackRec(null); setTab("today"); setLinkOf(null); setRunning(0); setReqNotes({}); setSaveFail(""); // 열어 둔 연계 추천도 닫아요 (혜림 12/16)
   };
   // 시연 장면: 생활지원사가 긴급 메모를 저장한 것처럼
@@ -242,6 +256,14 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
 
   // 왼쪽 아래 아우리가 움직이는 때 (혜림 12/16): 새 메모를 처리할 때 · 연계 추천을 만들 때
   const working = running > 0 || Object.values(made).includes("wait");
+  // 아우리 알림 (혜림 12/17): 안 본 긴급 = 빨간색으로 뛰기 → 누르면 긴급 상황 / 새 보고 = 원래 색으로 움직이기 → 누르면 보고 창. 긴급이 먼저예요
+  const reports = reportsOf(db?.elders ?? []), newReports = reports.filter((r) => isNewReport(r, repSeen)).map((r) => r.key);
+  const urgent = (db?.emergencies ?? []).filter((x) => !x.status && !emSeen.includes(x.id)).length;
+  const goEm = () => { setTab("em"); setBack(null); setCasePick(null); setCaseDraft(null); setRec(null); setBackRec(null); setLinkOf(null); };
+  const openReports = () => {
+    const next = reports.map((r) => r.key); setRepOpen(newReports); setRepSeen(next);
+    try { localStorage.setItem(REPORT_KEY, JSON.stringify(next)); } catch { /* 저장이 막혀 있으면 이번 화면에서만 꺼져요 */ }
+  };
 
   /* ---------- 대시보드 틀: 왼쪽 메뉴 + 오른쪽 내용 ---------- */
   const shell = (content: ReactNode, top?: ReactNode) => (
@@ -265,7 +287,8 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
           <Link href="/"><IconHome />처음 화면</Link>
         </nav></>}
         <div className="side-foot">
-          <SideAuri working={working} />
+          <SideAuri working={working} urgent={urgent} fresh={newReports.length} total={reports.length} onOpen={urgent ? goEm : openReports} />
+          {(urgent > 0 || reports.length > 0) && <button className={`rep-alt ${urgent ? "urgent" : newReports.length ? "new" : ""}`} onClick={urgent ? goEm : openReports}>{urgent ? `🔔 긴급 ${urgent}건` : newReports.length ? `🔔 새 보고 ${newReports.length}건` : `보고 ${reports.length}건`}</button>}
           {DEMO ? (
             <div className="side-note">
               <b>시연용 가상 데이터</b>
@@ -666,14 +689,6 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
             requests={Object.entries(db.requests).filter(([k]) => k.startsWith(`${e.id}|`)).map(([, q]) => ({ topic: q.topic, date: q.date }))} doneTodos={doneTodos} onCheck={checkTodo}
             onGo={(k, topic) => { if (k === "link") { setLinkOf(e.id); return; } openAsk(e.id, topic); }} />
           : <div className="box record-state"><b>아직 기록이 없어요</b><span>첫 방문 기록이 들어오면 여기에 쌓여요.</span></div>}
-        {e.reports?.length ? (
-          <div className="dsec sw-report"><h4>전담복지사 보고 <small>긴급은 아니에요 · 판단은 전담복지사가 해요</small></h4>
-            {e.reports.map((r) => (
-              <div key={r.date + r.text} className="swr"><span className="tx"><b>{r.date}</b> {r.text}</span>
-                <button className="up-btn" onClick={() => setReg({ elderId: e.id, from: `${r.date} 기록: ${r.text}` })}>긴급으로 올리기</button></div>
-            ))}
-          </div>
-        ) : null}
         </>)}
         </div>
       </div>
@@ -1045,6 +1060,7 @@ export default function SocialWorkerApp({ login = false }: { login?: boolean }) 
         {saveFail === "stale" && <button className="link" onClick={() => { setSaveFail(""); load(); }}>다시 불러오기</button>}
         <button className="link" onClick={() => setSaveFail("")}>닫기</button></div>}
       {/* [확인하기]: 오른쪽에서 왼쪽으로 펼쳐지고 나머지는 어두워져요 (혜림 12/16) */}
+      {repOpen && <ReportBox list={reports} fresh={repOpen} elder={byId} onClose={() => setRepOpen(null)} onElder={(id) => { setRepOpen(null); choose(id); }} onUp={(id, from) => { setRepOpen(null); setReg({ elderId: id, from }); }} />}
       {askOpen && (
         <div className="modal-bg slide" onClick={(ev) => { if (ev.target === ev.currentTarget && !sending) setAskOpen(null); }} onKeyDown={(ev) => { if (ev.key === "Escape" && !sending) setAskOpen(null); }}>
           <div className="modal a3" role="dialog" aria-modal="true" aria-label="확인 요청"><aside className="panel a3-side try">
