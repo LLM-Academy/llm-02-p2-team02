@@ -25,7 +25,7 @@ export const SCENES = Object.entries({ s1: S1, s1b: S1b, s2: S2, s3: S3, s4: S4,
     at += l.dur + (i < all.length - 1 ? gaps[i] ?? 0.3 : tail);
     return { ...l, from, to };
   });
-  if (dur) at = dur; // 해설이 없는 장면(s1b)은 길이를 바로 정해요
+  if (dur) at = dur; // 해설이 없는 장면은 길이를 바로 정해요
   return { id, Comp: m.default, lines, caption, frames: Math.round((at / SPEED) * FPS) };
 });
 export const TOTAL = SCENES.reduce((n, s) => n + s.frames, 0);

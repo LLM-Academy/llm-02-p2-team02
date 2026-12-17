@@ -1,7 +1,7 @@
 // 3장면 · 말하면 업무일지 초안 (앱 화면 사진으로 만든 것). 혜림의 S3가 오면 V3.jsx에서 바꿔 끼워요
 // 음성 안의 때: 1) 휴대폰에 1.68 · 2) 빠진 이유가 1.88, 한 번 더 3.48 · 3) 근거가 된 말을 1.56, 함께 2.8 · 4) 업무일지 1.72
 import React from 'react';
-import { C, Source, useLine } from './공통.jsx';
+import { AiNote, AiTime, C, Source, ease, useLine } from './공통.jsx';
 import { Mood, NOTE, PURPLE, Screen, Side, at } from './사진틀.jsx';
 
 export const timing = { lead: 0.4, gaps: [2.2, 2.6, 2.4], tail: 2.4 };
@@ -32,6 +32,7 @@ export default function S3({ lines }) {
         taps={[{ at: done, x: 303, y: 862 }, { at: opt + 20, x: 46, y: 565 }, { at: save, x: 215, y: 862 }]}>
         {(k) => f < b && <div style={{ position: 'absolute', left: 31 * k, top: 582.2 * k, width: 368 * k, height: 96 * k, boxSizing: 'border-box', borderRadius: 16 * k, background: '#fff', border: '3px solid #C9BBF2', padding: `${5 * k}px ${12 * k}px`, fontSize: 14.2 * k, lineHeight: 1.3, fontWeight: 600, color: C.ink }}>{typed}<span style={{ color: C.cg, opacity: f % 16 < 9 ? 1 : 0 }}>|</span></div>}
       </Screen>
+      {f >= b && f < c && <><AiTime x={120} y={720} p={ease(f, b + 10, b + 18)} /><AiNote x={124} y={812} size={22} p={ease(f, b + 14, b + 22)} /></>}
       <Source label="참고">{NOTE}</Source>
     </>
   );

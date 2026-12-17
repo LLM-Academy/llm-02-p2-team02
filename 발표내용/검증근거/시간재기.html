@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>기록 시간 재기 · 팀 모의 측정</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'Pretendard', 'Malgun Gothic', sans-serif; color: #231B2E; background: #F6F1FE; word-break: keep-all; }
+  header { background: #5A31AE; color: #fff; padding: 14px 28px; display: flex; align-items: center; gap: 18px; }
+  header h1 { font-size: 22px; margin: 0; }
+  header small { opacity: .85; font-size: 14px; }
+  main { display: grid; grid-template-columns: 300px 1fr; gap: 22px; padding: 22px 28px; }
+  .card { background: #fff; border-radius: 18px; padding: 20px 22px; box-shadow: 0 8px 24px rgba(70,40,130,.08); }
+  ol.steps { list-style: none; margin: 0; padding: 0; }
+  ol.steps li { padding: 10px 12px; border-radius: 12px; margin-bottom: 6px; font-size: 15px; cursor: pointer; display: flex; justify-content: space-between; gap: 8px; }
+  ol.steps li.on { background: #EDE4FD; font-weight: 800; }
+  ol.steps li .t { color: #6B6175; font-variant-numeric: tabular-nums; }
+  ol.steps li.done .t { color: #2E9E6B; font-weight: 800; }
+  .tag { display: inline-block; font-size: 15px; font-weight: 800; color: #fff; padding: 4px 14px; border-radius: 99px; }
+  .tag.ga { background: #6B6175; } .tag.na { background: #E0641F; }
+  h2 { font-size: 30px; margin: 10px 0 6px; letter-spacing: -1px; }
+  .how { font-size: 17px; color: #4A4155; line-height: 1.6; margin: 0 0 14px; }
+  .memo { font-size: 25px; line-height: 1.6; background: #FFF6EE; border-left: 8px solid #E0641F; padding: 16px 20px; border-radius: 12px; margin-bottom: 16px; }
+  .memo b { display: block; font-size: 15px; color: #E0641F; margin-bottom: 4px; }
+  .clock { font-size: 84px; font-weight: 900; font-variant-numeric: tabular-nums; letter-spacing: -2px; margin: 6px 0; }
+  .clock.run { color: #E0641F; }
+  .marks { display: flex; gap: 10px; flex-wrap: wrap; margin: 4px 0 12px; }
+  .mark { padding: 8px 14px; border-radius: 12px; background: #F1ECF7; font-size: 16px; color: #6B6175; }
+  .mark.now { background: #5A31AE; color: #fff; font-weight: 800; }
+  .mark.ok { background: #E3F4EB; color: #2E9E6B; font-weight: 800; }
+  textarea { width: 100%; height: 150px; font-size: 21px; font-family: inherit; padding: 12px 14px; border: 3px solid #C9BBF2; border-radius: 12px; }
+  textarea:disabled { background: #F4F2F7; }
+  .btns { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+  button { font-family: inherit; font-size: 18px; font-weight: 800; border: 0; border-radius: 12px; padding: 12px 22px; cursor: pointer; background: #EDE4FD; color: #5A31AE; }
+  button.main { background: #5A31AE; color: #fff; font-size: 22px; padding: 16px 30px; }
+  button:disabled { opacity: .4; cursor: default; }
+  .key { display: inline-block; border: 2px solid currentColor; border-radius: 6px; padding: 0 6px; font-size: .85em; }
+  input.note { width: 100%; font-size: 16px; font-family: inherit; padding: 8px 12px; border: 2px solid #E2DAEE; border-radius: 10px; margin-top: 10px; }
+  table { border-collapse: collapse; width: 100%; font-size: 16px; margin-top: 8px; }
+  th, td { border-bottom: 1px solid #EEE8F5; padding: 8px 10px; text-align: left; font-variant-numeric: tabular-nums; }
+  th { color: #6B6175; font-weight: 700; }
+  .rule { font-size: 15px; color: #6B6175; line-height: 1.6; margin: 14px 0 0; }
+  .warn { color: #D2344C; font-weight: 800; }
+</style>
+</head>
+<body>
+<header><h1>기록 시간 재기</h1><small>팀 모의 측정 · 가상 메모 3건 · 현장 시간이 아니에요</small></header>
+<main>
+  <section class="card">
+    <div style="font-weight:800;margin-bottom:10px">순서 (위에서부터)</div>
+    <ol class="steps" id="steps"></ol>
+    <p class="rule">
+      · 두 번째로 하는 쪽이 손에 익어서 빨라져요. 그래서 메모마다 가/나 순서를 바꿨어요.<br>
+      · 아우리에서는 <span class="warn">저장 버튼을 누르지 않아요.</span> 누르면 팀 DB에 남아요.<br>
+      · 틀렸거나 멈춘 것도 "있었던 일"에 적어 주세요.
+    </p>
+    <label style="display:block;margin-top:12px;font-size:15px;line-height:1.5;cursor:pointer"><input type="checkbox" id="two"> <b>두 사람이 재요</b> (② 전화·③ 다시 적기를 전담복지사 역할이 이 화면으로 재고, 메모를 가려요)</label>
+  </section>
+
+  <section>
+    <div class="card" id="run"></div>
+    <div class="card" style="margin-top:18px">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <b>결과</b>
+        <span><button id="copy">결과 복사</button> <button id="save">결과 내려받기 (.md)</button> <button id="reset">모두 지우기</button></span>
+      </div>
+      <table id="table"></table>
+      <div style="font-weight:800;margin:18px 0 0">지금 방식 전체 (① 기록 → ② 전화 → ③ 다시 적기)</div>
+      <table id="table2"></table>
+    </div>
+  </section>
+</main>
+
+<script>
+// 가상 메모 3건. 재훈 측정(시간측정_결과.md)과 같은 문장이에요. 실제 어르신이 아니에요.
+const MEMOS = [
+  { name: '배끝분 어르신 (가상) · 식사가 줄어든 날', text: '어르신 아침에 끓여 둔 죽이 반 넘게 남아 있었고요, 어제 점심은 안 드셨다고 하세요. 틀니 끼면 잇몸이 아프다고 하십니다. 이번 주는 경로당에 한 번도 안 가셨대요. 평소보다 말씀이 적으셨어요.' },
+  { name: '권순옥 어르신 (가상) · 넘어진 날', text: '어르신 댁에 가 보니 화장실 앞에 넘어져 계셨습니다. 오른쪽 다리를 못 움직이셔서 119를 불렀고, 병원에 입원하셨습니다.' },
+  { name: '장영호 어르신 (가상) · 평소와 같은 날', text: '어르신 점심으로 밥 한 공기 다 드셨다고 하세요. 어젯밤에도 잘 주무셨대요. 오전에 경로당에 다녀오셨고요, 아픈 데는 없다고 하십니다. 평소처럼 이야기 잘 나누고 왔어요.' },
+];
+// 메모마다 가/나 순서를 바꿔요: 1번 가→나, 2번 나→가, 3번 가→나
+// 7~12번: 지금 방식의 나머지 (② 생활지원사가 전화로 전하기 → ③ 전담복지사가 들은 걸 다시 적기)
+const PLAN = [[0,'ga'],[0,'na'],[1,'na'],[1,'ga'],[2,'ga'],[2,'na'],[0,'call'],[0,'re'],[1,'call'],[1,'re'],[2,'call'],[2,'re']];
+const WAY = {
+  ga: { short: '가', tag: '가. 직접 쓰기', how: '메모를 보고, 업무일지에 들어갈 글을 아래 칸에 직접 써요. 날짜·시간 칸은 빼고 "업무내용"만 써요.', marks: ['시작', '다 썼어요'] },
+  na: { short: '나', tag: '나. 아우리 (휴대폰)', how: '휴대폰 아우리에서 이 어르신을 골라 [만났어요]까지 눌러 두세요. 시작하면 키보드 마이크로 메모를 말하고, AI 질문에 답하고, 초안을 읽고 고쳐요. <span class="warn">저장 버튼만 남으면 끝이에요 (누르지 않아요).</span>', marks: ['시작', '[메모 완료] 누름', 'AI 정리 끝 (질문이 보임)', '확인·고치기 끝 (저장 직전)'] },
+  call: { short: '② 전화', tag: '② 전화로 전하기 (지금 방식)', how: '생활지원사가 되어 전담복지사에게 전화로 이 내용을 전한다고 생각하고, <b>소리 내어</b> 전해요. 팀원과 실제로 통화하면 더 좋아요. 인사와 끊는 말은 빼고 내용만 전해요.', marks: ['시작', '다 전했어요'] },
+  re: { short: '③ 다시 적기', tag: '③ 다시 적기 (전담복지사, 지금 방식)', how: '전담복지사가 되어, 방금 전화로 들은 내용을 아래 칸에 적어요. <b>메모는 가려 뒀어요.</b> 들은 것을 떠올려 적어요.', marks: ['시작', '다 적었어요'] },
+};
+const KEY = 'auri-timing-1217';
+const LS = (() => { try { localStorage.setItem('t', '1'); return localStorage; } catch { return null; } })(); // 저장이 안 되는 곳에서도 움직여요
+let rec = JSON.parse(LS?.getItem(KEY) || '{}'); // { n: { marks: [ms...], text, note, at } }
+let cur = PLAN.findIndex((_, n) => !rec[n]?.done); if (cur < 0) cur = 0;
+if (location.hash === '#call' && cur < 6) cur = 6; // 주소 끝에 #call을 붙이면 ② 전화부터 시작해요
+let two = LS?.getItem(KEY + '-two') === '1'; // 두 사람이 잴 때: 전담복지사 역할이 이 화면을 쓰고, ②에서도 메모를 가려요
+let live = null, tick = null; // 재는 중: { t0, marks: [] }
+
+const $ = (id) => document.getElementById(id);
+const sec = (ms) => (ms / 1000).toFixed(1) + '초';
+const mmss = (ms) => { const s = ms / 1000; return Math.floor(s / 60) + ':' + (s % 60).toFixed(1).padStart(4, '0'); };
+const store = () => LS?.setItem(KEY, JSON.stringify(rec));
+
+function steps() {
+  $('steps').innerHTML = PLAN.map(([m, w], n) => {
+    const r = rec[n], t = r?.done ? sec(r.marks.at(-1)) : '';
+    return `<li class="${n === cur ? 'on' : ''} ${r?.done ? 'done' : ''}" data-n="${n}"><span>${n + 1}. 메모 ${m + 1} · ${WAY[w].short}</span><span class="t">${t}</span></li>`;
+  }).join('');
+  [...$('steps').children].forEach((li) => li.onclick = () => { if (!live) { cur = +li.dataset.n; draw(); } });
+}
+
+function draw() {
+  const [m, w] = PLAN[cur], W = WAY[w], r = rec[cur], ms = live ? live.marks : (r?.marks ?? []);
+  const step = live ? live.marks.length : (r?.done ? W.marks.length : 0);
+  $('run').innerHTML = `
+    <span class="tag ${w}">${W.tag}</span> <span style="color:#6B6175;font-size:15px">${cur + 1}번째 / ${PLAN.length}</span>
+    <h2>메모 ${m + 1} · ${MEMOS[m].name}</h2>
+    <p class="how">${w === 'call' && two ? '<b>두 사람이 재요.</b> 생활지원사 역할이 전화로 메모를 전해 줘요. 이 화면은 전담복지사 역할이 써요. 상대가 내용을 말하기 시작하면 스페이스, 다 전하면 스페이스를 눌러요. 들으면서 적지 말고, 끊은 뒤 ③에서 적어요.' : W.how}</p>
+    ${w === 're' || (w === 'call' && two) ? `<div class="memo" style="color:#9A90A6"><b>메모는 가려 뒀어요</b>${w === 're' ? '전화로 들은 내용을 떠올려 적어요' : '생활지원사 역할이 메모를 보고 전해 줘요'}</div>` : `<div class="memo"><b>가상 메모 · 먼저 끝까지 읽고 시작해요</b>${MEMOS[m].text}</div>`}
+    <div class="clock ${live ? 'run' : ''}" id="clock">${mmss(live ? Date.now() - live.t0 : (r?.marks.at(-1) ?? 0))}</div>
+    <div class="marks">${W.marks.map((k, i) => `<span class="mark ${i < step ? 'ok' : i === step && (live || i === 0) ? 'now' : ''}">${k}${i && ms[i - 1] != null ? ' · ' + sec(ms[i - 1]) : ''}</span>`).join('')}</div>
+    ${typing(w) ? `<textarea id="txt" placeholder="시작을 누르면 여기에 써요" ${live ? '' : 'disabled'}>${live ? (live.text ?? '') : (r?.text ?? '')}</textarea>` : ''}
+    <div class="btns">
+      <button class="main" id="go">${!live ? (r?.done ? '다시 재기' : '시작') : W.marks[step]}</button>
+      ${live ? '<button id="stop">그만두기 (기록 안 함)</button>' : ''}
+      ${!live && r?.done && cur < PLAN.length - 1 ? '<button id="next">다음으로 →</button>' : ''}
+    </div>
+    <div style="color:#6B6175;font-size:15px;margin-top:10px">${typing(w) ? (live ? '다 썼으면 <span class="key">Ctrl</span>+<span class="key">Enter</span> 또는 버튼' : '<span class="key">스페이스</span>로 시작') : '<span class="key">스페이스</span>를 누를 때마다 다음 칸으로 넘어가요'}</div>
+    <input class="note" id="note" placeholder="있었던 일 (예: 마이크가 잘못 알아들어 다시 말함, AI 질문 2개에 답함)" value="${(r?.note ?? '').replace(/"/g, '&quot;')}">`;
+  $('go').onclick = press;
+  if ($('stop')) $('stop').onclick = () => { live = null; clearInterval(tick); draw(); };
+  if ($('next')) $('next').onclick = () => { cur++; draw(); };
+  $('note').oninput = (e) => { rec[cur] = { ...(rec[cur] ?? { marks: [] }), note: e.target.value }; store(); table(); };
+  if (live && $('txt')) { $('txt').focus(); $('txt').oninput = (e) => { live.text = e.target.value; }; } // 쓰는 글을 계속 담아 둬요
+  steps(); table();
+}
+
+function press() {
+  const [, w] = PLAN[cur], W = WAY[w];
+  if (!live) {
+    live = { t0: Date.now(), marks: [] };
+    tick = setInterval(() => { const c = $('clock'); if (c && live) c.textContent = mmss(Date.now() - live.t0); }, 100);
+    draw(); return;
+  }
+  live.marks.push(Date.now() - live.t0);
+  if (live.marks.length >= W.marks.length - 1) { // 끝
+    clearInterval(tick);
+    rec[cur] = { marks: live.marks, text: $('txt')?.value ?? live.text ?? '', note: $('note').value, at: new Date().toLocaleString('ko-KR'), done: true };
+    store(); live = null;
+  }
+  draw();
+}
+
+document.addEventListener('keydown', (e) => {
+  const inText = e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT';
+  if (e.code === 'Space' && !inText) { e.preventDefault(); if (live || !rec[cur]?.done) press(); } // 다 잰 칸은 실수로 다시 시작하지 않게 버튼으로만
+  if (e.key === 'Enter' && e.ctrlKey && live) { e.preventDefault(); press(); }
+});
+
+function rows() {
+  return MEMOS.map((M, m) => {
+    const g = PLAN.findIndex(([x, w]) => x === m && w === 'ga'), n = PLAN.findIndex(([x, w]) => x === m && w === 'na');
+    const G = rec[g]?.done ? rec[g].marks[0] : null, N = rec[n]?.done ? rec[n].marks : null;
+    const parts = N ? [N[0], N[1] - N[0], N[2] - N[1]] : null;
+    return { m, first: g < n ? '가' : '나', G, N: N ? N[2] : null, parts, gnote: rec[g]?.note ?? '', nnote: rec[n]?.note ?? '', text: rec[g]?.text ?? '' };
+  });
+}
+const typing = (w) => w === 'ga' || w === 're';
+function rows2() { // 지금 방식의 나머지: 메모마다 ② 전화, ③ 다시 적기
+  return MEMOS.map((M, m) => { const c = PLAN.findIndex(([x, w]) => x === m && w === 'call'), r = PLAN.findIndex(([x, w]) => x === m && w === 're');
+    return { m, C: rec[c]?.done ? rec[c].marks[0] : null, R: rec[r]?.done ? rec[r].marks[0] : null, cnote: rec[c]?.note ?? '', rnote: rec[r]?.note ?? '', text: rec[r]?.text ?? '' }; });
+}
+const median = (a) => { a = a.filter((x) => x != null).sort((x, y) => x - y); return a.length === 3 ? a[1] : null; };
+
+function table() {
+  const R = rows();
+  $('table2').innerHTML = table2();
+  $('table').innerHTML = `<tr><th>메모</th><th>먼저 한 것</th><th>가. 직접 쓰기</th><th>나. 아우리</th><th>나 · 말하기 / AI 정리 / 확인·고치기</th><th>차이 (가−나)</th></tr>` +
+    R.map((r) => `<tr><td>${r.m + 1}</td><td>${r.first}</td><td>${r.G != null ? sec(r.G) : '-'}</td><td>${r.N != null ? sec(r.N) : '-'}</td><td>${r.parts ? r.parts.map(sec).join(' / ') : '-'}</td><td>${r.G != null && r.N != null ? sec(r.G - r.N) : '-'}</td></tr>`).join('') +
+    `<tr><th>가운데값</th><th></th><th>${median(R.map((r) => r.G)) != null ? sec(median(R.map((r) => r.G))) : '-'}</th><th>${median(R.map((r) => r.N)) != null ? sec(median(R.map((r) => r.N))) : '-'}</th><th></th><th></th></tr>`;
+}
+
+function table2() {
+  const R = rows(), Q = rows2();
+  return `<tr><th>메모</th><th>① 생활지원사 기록 (가)</th><th>② 전화</th><th>③ 다시 적기</th><th>지금 방식 합 (①+②+③)</th><th>아우리 (나)</th></tr>` +
+    Q.map((q, k) => { const g = R[k].G, all = g != null && q.C != null && q.R != null ? g + q.C + q.R : null;
+      return `<tr><td>${q.m + 1}</td><td>${g != null ? sec(g) : '-'}</td><td>${q.C != null ? sec(q.C) : '-'}</td><td>${q.R != null ? sec(q.R) : '-'}</td><td>${all != null ? sec(all) : '-'}</td><td>${R[k].N != null ? sec(R[k].N) : '-'}</td></tr>`; }).join('');
+}
+function md() {
+  const R = rows(), mg = median(R.map((r) => r.G)), mn = median(R.map((r) => r.N));
+  return [
+    '# 기록 시간 재기 결과 (해나 직접 측정)', '',
+    `- 날짜: ${new Date().toLocaleString('ko-KR')}`,
+    '- 잰 사람: 해나 (1명). 가상 메모 3건. 현장 시간이 아니에요.',
+    '- 가. 직접 쓰기: 메모를 보고 업무내용을 컴퓨터에 직접 타자로 씀 (날짜·시간 칸 제외)',
+    '- 나. 아우리: https://auri-team02.vercel.app 를 휴대폰으로 열고 키보드 마이크로 말함. 저장 버튼은 누르지 않음 (저장 직전까지)',
+    '- 시작: 메모를 끝까지 읽은 뒤 / 끝: 가는 다 쓴 때, 나는 저장 버튼만 남은 때',
+    '- 메모마다 가/나 순서를 바꿈 (1번 가→나, 2번 나→가, 3번 가→나)', '',
+    '| 메모 | 먼저 | 가. 직접 쓰기 | 나. 아우리 | 나: 말하기 / AI 정리 / 확인·고치기 | 차이 (가−나) |', '|---|---|---|---|---|---|',
+    ...R.map((r) => `| ${r.m + 1}. ${MEMOS[r.m].name} | ${r.first} | ${r.G != null ? sec(r.G) : '안 잼'} | ${r.N != null ? sec(r.N) : '안 잼'} | ${r.parts ? r.parts.map(sec).join(' / ') : '-'} | ${r.G != null && r.N != null ? sec(r.G - r.N) : '-'} |`),
+    `| **가운데값** | | ${mg != null ? sec(mg) : '-'} | ${mn != null ? sec(mn) : '-'} | | |`, '',
+    '## 지금 방식 전체 (① 생활지원사 기록 → ② 전화로 전하기 → ③ 전담복지사가 다시 적기)', '',
+    '| 메모 | ① 기록 (가) | ② 전화 | ③ 다시 적기 | 지금 방식 합 | 아우리 (나) |', '|---|---|---|---|---|---|',
+    ...rows2().map((q, k) => { const g = R[k].G, all = g != null && q.C != null && q.R != null ? g + q.C + q.R : null; return `| ${q.m + 1} | ${g != null ? sec(g) : '안 잼'} | ${q.C != null ? sec(q.C) : '안 잼'} | ${q.R != null ? sec(q.R) : '안 잼'} | ${all != null ? sec(all) : '-'} | ${R[k].N != null ? sec(R[k].N) : '안 잼'} |`; }),
+    '', `- ②는 생활지원사가 소리 내어 전한 시간, ③은 들은 내용을 떠올려 타자로 적은 시간이에요. ${two ? '두 사람이 쟀어요 (전담복지사 역할은 메모를 보지 않음).' : '같은 사람이 두 역할을 했다면 내용을 이미 알아서 실제보다 빠를 수 있어요.'}`, '',
+    '## 있었던 일', ...R.flatMap((r) => [r.gnote && `- 메모 ${r.m + 1} 가: ${r.gnote}`, r.nnote && `- 메모 ${r.m + 1} 나: ${r.nnote}`].filter(Boolean)), ...rows2().flatMap((q) => [q.cnote && `- 메모 ${q.m + 1} ②: ${q.cnote}`, q.rnote && `- 메모 ${q.m + 1} ③: ${q.rnote}`].filter(Boolean)), '',
+    '## 가. 직접 쓴 글', ...R.map((r) => `- 메모 ${r.m + 1}: ${r.text || '(없음)'}`), '', '## ③ 전담복지사가 다시 적은 글', ...rows2().map((q) => `- 메모 ${q.m + 1}: ${q.text || '(없음)'}`), '',
+    '## 한계', '- 1명이 가상 메모 3건으로 잰 팀 모의 측정이에요. 현장 시간이 아니에요.', '- 직접 쓰기는 컴퓨터 타자로 했어요. 실제로는 손글씨나 다른 기기일 수 있어요.', '- 아우리는 저장 직전까지만 쟀어요.', '',
+  ].join('\n');
+}
+$('copy').onclick = () => navigator.clipboard.writeText(md()).then(() => { $('copy').textContent = '복사했어요'; setTimeout(() => $('copy').textContent = '결과 복사', 1500); });
+$('save').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([md()], { type: 'text/markdown' })); a.download = '시간재기_결과_해나.md'; a.click(); };
+$('reset').onclick = () => { if (confirm('지금까지 잰 것을 모두 지울까요?')) { rec = {}; LS?.removeItem(KEY); cur = 0; live = null; draw(); } };
+$('two').checked = two;
+$('two').onchange = (e) => { two = e.target.checked; LS?.setItem(KEY + '-two', two ? '1' : '0'); if (!live) draw(); };
+draw();
+</script>
+</body>
+</html>

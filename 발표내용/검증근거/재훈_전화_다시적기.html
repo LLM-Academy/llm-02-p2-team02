@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>재훈 · 전화와 다시 적기 시간 재기</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'Pretendard', 'Malgun Gothic', sans-serif; color: #231B2E; background: #F6F1FE; word-break: keep-all; }
+  header { background: #5A31AE; color: #fff; padding: 16px 32px; }
+  header h1 { font-size: 24px; margin: 0; }
+  header p { margin: 4px 0 0; opacity: .85; font-size: 15px; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 22px 28px 60px; }
+  .card { background: #fff; border-radius: 18px; padding: 22px 26px; box-shadow: 0 8px 24px rgba(70,40,130,.08); margin-bottom: 18px; }
+  h2 { font-size: 22px; margin: 0 0 12px; }
+  p, li { font-size: 17px; line-height: 1.65; }
+  .flow { display: grid; grid-template-columns: 150px 1fr; gap: 10px 16px; align-items: center; margin: 8px 0 14px; }
+  .flow .who { font-weight: 800; font-size: 17px; }
+  .chain { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .box { padding: 10px 16px; border-radius: 12px; font-size: 16px; font-weight: 700; background: #F1ECF7; }
+  .box.cg { background: #FFE7D8; color: #B44A10; } .box.sw { background: #EDE4FD; color: #5A31AE; } .box.gone { background: #fff; color: #B9B0C4; border: 2px dashed #D6CFE3; text-decoration: line-through; }
+  .box.ok { background: #E3F4EB; color: #2E9E6B; }
+  .arrow { color: #9A90A6; font-weight: 900; }
+  .mine { font-size: 16px; color: #4A4155; background: #FAF7FE; border-radius: 12px; padding: 12px 16px; }
+  .two { display: grid; grid-template-columns: 260px 1fr; gap: 18px; }
+  ol.steps { list-style: none; margin: 0; padding: 0; }
+  ol.steps li { padding: 10px 12px; border-radius: 12px; margin-bottom: 6px; font-size: 16px; cursor: pointer; display: flex; justify-content: space-between; }
+  ol.steps li.on { background: #EDE4FD; font-weight: 800; }
+  ol.steps li .t { color: #6B6175; font-variant-numeric: tabular-nums; }
+  ol.steps li.done .t { color: #2E9E6B; font-weight: 800; }
+  .tag { display: inline-block; font-size: 15px; font-weight: 800; color: #fff; padding: 4px 14px; border-radius: 99px; }
+  .tag.call { background: #E0641F; } .tag.re { background: #5A31AE; }
+  h3 { font-size: 26px; margin: 10px 0 6px; letter-spacing: -1px; }
+  .how { font-size: 17px; color: #4A4155; line-height: 1.6; margin: 0 0 14px; }
+  .memo { font-size: 24px; line-height: 1.6; background: #FFF6EE; border-left: 8px solid #E0641F; padding: 16px 20px; border-radius: 12px; margin-bottom: 14px; }
+  .memo b { display: block; font-size: 15px; color: #E0641F; margin-bottom: 4px; }
+  .memo.hide { background: #F4F2F7; border-color: #C9C2D2; color: #9A90A6; }
+  .memo.hide b { color: #9A90A6; }
+  .clock { font-size: 80px; font-weight: 900; font-variant-numeric: tabular-nums; letter-spacing: -2px; margin: 4px 0; }
+  .clock.run { color: #E0641F; }
+  textarea { width: 100%; height: 150px; font-size: 21px; font-family: inherit; padding: 12px 14px; border: 3px solid #C9BBF2; border-radius: 12px; }
+  textarea:disabled { background: #F4F2F7; }
+  .btns { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+  button { font-family: inherit; font-size: 18px; font-weight: 800; border: 0; border-radius: 12px; padding: 12px 22px; cursor: pointer; background: #EDE4FD; color: #5A31AE; }
+  button.main { background: #5A31AE; color: #fff; font-size: 22px; padding: 16px 30px; }
+  .key { display: inline-block; border: 2px solid currentColor; border-radius: 6px; padding: 0 6px; font-size: .85em; }
+  .hint { color: #6B6175; font-size: 15px; margin-top: 10px; }
+  input.note { width: 100%; font-size: 16px; font-family: inherit; padding: 8px 12px; border: 2px solid #E2DAEE; border-radius: 10px; margin-top: 10px; }
+  table { border-collapse: collapse; width: 100%; font-size: 16px; margin-top: 8px; }
+  th, td { border-bottom: 1px solid #EEE8F5; padding: 9px 10px; text-align: left; font-variant-numeric: tabular-nums; }
+  th { color: #6B6175; }
+  .warn { color: #D2344C; font-weight: 800; }
+</style>
+</head>
+<body>
+<header>
+  <h1>재훈 · 전화로 전하기와 다시 적기, 시간 재기</h1>
+  <p>팀 모의 측정 · 가상 메모 3건 · 혼자 30분쯤 · 아우리 사이트는 쓰지 않아요 (DB에 남는 것 없음)</p>
+</header>
+<div class="wrap">
+
+  <section class="card">
+    <h2>1. 왜 재나요?</h2>
+    <div class="flow">
+      <div class="who">지금 방식</div>
+      <div class="chain"><span class="box cg">① 생활지원사가 기록</span><span class="arrow">→</span><span class="box cg">② 전담복지사에게 전화로 전하기</span><span class="arrow">→</span><span class="box sw">③ 전담복지사가 들은 걸 다시 적기</span></div>
+      <div class="who">아우리</div>
+      <div class="chain"><span class="box cg">① 말로 남기고 확인</span><span class="arrow">→</span><span class="box ok">저장하면 전담복지사 화면에 바로 도착</span><span class="box gone">② 전화</span><span class="box gone">③ 다시 적기</span></div>
+    </div>
+    <p class="mine"><b>해나가 잰 것 (①만):</b> 가상 메모 3건 모두 아우리가 더 짧았어요. 3건 합은 직접 쓰기 242.3초, 아우리 165.0초예요. (팀 모의 측정, 1명)<br>
+    그런데 아우리의 큰 효과는 <b>②와 ③이 아예 없어지는 것</b>이에요. 이 두 개를 재면 "두 번 하던 일이 한 번이 된다"를 숫자로 보여 줄 수 있어요.</p>
+    <p><b>혼자 해도 괜찮아요.</b> 혼자 하면 ③에서 이미 내용을 알아서 실제보다 빨리 적어요. 그러면 지금 방식이 짧게 잡혀서, 아우리와의 차이가 실제보다 <b>작게</b> 나와요. 부풀리지 않고 아껴서 잰 결과가 돼요.</p>
+  </section>
+
+  <section class="card">
+    <h2>2. 이렇게 해요</h2>
+    <ol style="margin:0;padding-left:22px">
+      <li><b>② 전화로 전하기 (생활지원사 역할):</b> 메모를 끝까지 읽고 <span class="key">스페이스</span>로 시작해요. 전담복지사에게 전화한다고 생각하고 <b>소리 내어</b> 전해요. 인사는 빼고 내용만 전해요. 다 전하면 <span class="key">스페이스</span>.</li>
+      <li><b>③ 다시 적기 (전담복지사 역할):</b> 메모가 가려져요. <span class="key">스페이스</span>로 시작해서 방금 전한 내용을 떠올려 칸에 타자로 적어요. 다 적으면 <span class="key">Ctrl</span>+<span class="key">Enter</span>.</li>
+      <li>[다음으로]를 눌러 메모 3개를 모두 해요 (모두 6번).</li>
+      <li>끝나면 맨 아래 <b>[결과 내려받기]</b>를 눌러서 받은 파일을 해나에게 보내 주세요.</li>
+    </ol>
+    <p style="margin:10px 0 0">틀리거나 멈춘 것도 "있었던 일" 칸에 적어 주세요. 더 오래 걸려도 그대로 알려 주세요.</p>
+  </section>
+
+  <section class="two">
+    <div class="card"><b>순서</b><ol class="steps" id="steps" style="margin-top:10px"></ol></div>
+    <div class="card" id="run"></div>
+  </section>
+
+  <section class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+      <h2 style="margin:0">3. 결과</h2>
+      <span><button id="save" class="main" style="font-size:18px;padding:12px 22px">결과 내려받기 (.md)</button> <button id="copy">결과 복사</button> <button id="reset">모두 지우기</button></span>
+    </div>
+    <table id="table"></table>
+  </section>
+</div>
+
+<script>
+// 가상 메모 3건 (해나·재훈 측정에 쓴 것과 같은 문장). 실제 어르신이 아니에요.
+const MEMOS = [
+  { name: '배끝분 어르신 (가상) · 식사가 줄어든 날', text: '어르신 아침에 끓여 둔 죽이 반 넘게 남아 있었고요, 어제 점심은 안 드셨다고 하세요. 틀니 끼면 잇몸이 아프다고 하십니다. 이번 주는 경로당에 한 번도 안 가셨대요. 평소보다 말씀이 적으셨어요.' },
+  { name: '권순옥 어르신 (가상) · 넘어진 날', text: '어르신 댁에 가 보니 화장실 앞에 넘어져 계셨습니다. 오른쪽 다리를 못 움직이셔서 119를 불렀고, 병원에 입원하셨습니다.' },
+  { name: '장영호 어르신 (가상) · 평소와 같은 날', text: '어르신 점심으로 밥 한 공기 다 드셨다고 하세요. 어젯밤에도 잘 주무셨대요. 오전에 경로당에 다녀오셨고요, 아픈 데는 없다고 하십니다. 평소처럼 이야기 잘 나누고 왔어요.' },
+];
+const PLAN = [[0, 'call'], [0, 're'], [1, 'call'], [1, 're'], [2, 'call'], [2, 're']];
+const WAY = {
+  call: { tag: '② 전화로 전하기 · 생활지원사 역할', short: '② 전화', how: '메모를 끝까지 읽은 뒤 시작해요. 전담복지사에게 전화한다고 생각하고 <b>소리 내어</b> 전해요. 인사는 빼고 내용만 전해요.', end: '다 전했어요' },
+  re: { tag: '③ 다시 적기 · 전담복지사 역할', short: '③ 다시 적기', how: '방금 전화로 들은 내용을 떠올려 아래 칸에 타자로 적어요. 메모는 가려 뒀어요.', end: '다 적었어요' },
+};
+// 해나가 잰 ① 직접 쓰기와 아우리 (시간재기_결과_해나.md, 2026-12-17). 비교 표에만 써요.
+const HANA = [{ ga: 86.6, na: 65.5 }, { ga: 84.2, na: 46.8 }, { ga: 71.5, na: 52.7 }];
+
+const KEY = 'auri-timing-jaehoon-1217';
+const LS = (() => { try { localStorage.setItem('t', '1'); return localStorage; } catch { return null; } })();
+let rec = JSON.parse(LS?.getItem(KEY) || '{}');
+let cur = PLAN.findIndex((_, n) => !rec[n]?.done); if (cur < 0) cur = 0;
+let live = null, tick = null;
+const $ = (id) => document.getElementById(id);
+const sec = (ms) => (ms / 1000).toFixed(1) + '초';
+const mmss = (ms) => { const s = ms / 1000; return Math.floor(s / 60) + ':' + (s % 60).toFixed(1).padStart(4, '0'); };
+const store = () => LS?.setItem(KEY, JSON.stringify(rec));
+const esc = (t) => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+
+function draw() {
+  const [m, w] = PLAN[cur], W = WAY[w], r = rec[cur];
+  $('steps').innerHTML = PLAN.map(([x, y], n) => `<li class="${n === cur ? 'on' : ''} ${rec[n]?.done ? 'done' : ''}" data-n="${n}"><span>${n + 1}. 메모 ${x + 1} · ${WAY[y].short}</span><span class="t">${rec[n]?.done ? sec(rec[n].ms) : ''}</span></li>`).join('');
+  [...$('steps').children].forEach((li) => li.onclick = () => { if (!live) { cur = +li.dataset.n; draw(); } });
+  const hide = w === 're';
+  $('run').innerHTML = `
+    <span class="tag ${w}">${W.tag}</span> <span style="color:#6B6175;font-size:15px">${cur + 1}번째 / ${PLAN.length}</span>
+    <h3>메모 ${m + 1} · ${MEMOS[m].name}</h3>
+    <p class="how">${W.how}</p>
+    ${hide ? '<div class="memo hide"><b>메모는 가려 뒀어요</b>전화로 들은 내용을 떠올려 적어요</div>' : `<div class="memo"><b>가상 메모 · 먼저 끝까지 읽고 시작해요</b>${MEMOS[m].text}</div>`}
+    <div class="clock ${live ? 'run' : ''}" id="clock">${mmss(live ? Date.now() - live.t0 : (r?.ms ?? 0))}</div>
+    ${hide ? `<textarea id="txt" placeholder="시작을 누르면 여기에 적어요" ${live ? '' : 'disabled'}>${esc(live ? live.text : r?.text)}</textarea>` : ''}
+    <div class="btns">
+      <button class="main" id="go">${live ? W.end : r?.done ? '다시 재기' : '시작'}</button>
+      ${live ? '<button id="stop">그만두기 (기록 안 함)</button>' : ''}
+      ${!live && r?.done && cur < PLAN.length - 1 ? '<button id="next">다음으로 →</button>' : ''}
+    </div>
+    <div class="hint">${live ? (hide ? '다 적으면 <span class="key">Ctrl</span>+<span class="key">Enter</span> 또는 버튼' : '다 전하면 <span class="key">스페이스</span> 또는 버튼') : r?.done ? '다 쟀어요. [다음으로]를 눌러요' : '<span class="key">스페이스</span>로 시작'}</div>
+    <input class="note" id="note" placeholder="있었던 일 (예: 중간에 막혀서 다시 말함)" value="${esc(r?.note)}">`;
+  $('go').onclick = press;
+  if ($('stop')) $('stop').onclick = () => { live = null; clearInterval(tick); draw(); };
+  if ($('next')) $('next').onclick = () => { cur++; draw(); };
+  $('note').oninput = (e) => { rec[cur] = { ...(rec[cur] ?? {}), note: e.target.value }; store(); };
+  if (live && $('txt')) { $('txt').focus(); $('txt').oninput = (e) => { live.text = e.target.value; }; }
+  table();
+}
+
+function press() {
+  if (!live) {
+    live = { t0: Date.now(), text: '' };
+    tick = setInterval(() => { const c = $('clock'); if (c && live) c.textContent = mmss(Date.now() - live.t0); }, 100);
+    draw(); return;
+  }
+  clearInterval(tick);
+  rec[cur] = { ms: Date.now() - live.t0, text: $('txt')?.value ?? live.text ?? '', note: $('note').value, at: new Date().toLocaleString('ko-KR'), done: true };
+  store(); live = null; draw();
+}
+
+document.addEventListener('keydown', (e) => {
+  const inText = e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT';
+  if (e.code === 'Space' && !inText) { e.preventDefault(); if (live || !rec[cur]?.done) press(); }
+  if (e.key === 'Enter' && e.ctrlKey && live) { e.preventDefault(); press(); }
+});
+
+function rows() {
+  return MEMOS.map((M, m) => {
+    const c = rec[PLAN.findIndex(([x, w]) => x === m && w === 'call')], r = rec[PLAN.findIndex(([x, w]) => x === m && w === 're')];
+    const C = c?.done ? c.ms / 1000 : null, R = r?.done ? r.ms / 1000 : null;
+    return { m, C, R, all: C != null && R != null ? HANA[m].ga + C + R : null, na: HANA[m].na, cn: c?.note ?? '', rn: r?.note ?? '', text: r?.text ?? '' };
+  });
+}
+const s1 = (x) => x == null ? '-' : x.toFixed(1) + '초';
+function table() {
+  $('table').innerHTML = `<tr><th>메모</th><th>② 전화 (재훈)</th><th>③ 다시 적기 (재훈)</th><th>① 직접 쓰기 (해나)</th><th>지금 방식 합 ①+②+③</th><th>아우리 (해나)</th></tr>` +
+    rows().map((q) => `<tr><td>${q.m + 1}</td><td>${s1(q.C)}</td><td>${s1(q.R)}</td><td>${s1(HANA[q.m].ga)}</td><td><b>${s1(q.all)}</b></td><td>${s1(q.na)}</td></tr>`).join('');
+}
+function md() {
+  const R = rows();
+  return [
+    '# 전화로 전하기와 다시 적기 시간 재기 결과 (재훈)', '',
+    `- 날짜: ${new Date().toLocaleString('ko-KR')}`,
+    '- 잰 사람: 재훈 혼자 (생활지원사·전담복지사 두 역할). 가상 메모 3건. 팀 모의 측정, 현장 시간이 아니에요.',
+    '- ② 전화: 메모를 읽은 뒤, 전화로 전한다고 생각하고 소리 내어 전한 시간 (인사 제외)',
+    '- ③ 다시 적기: 메모를 가린 채, 들은 내용을 떠올려 타자로 적은 시간',
+    '- 혼자 두 역할을 해서 ③은 실제보다 빠를 수 있어요 (지금 방식이 짧게 잡힘 → 아우리와의 차이가 작게 나옴)', '',
+    '| 메모 | ② 전화 | ③ 다시 적기 |', '|---|---|---|',
+    ...R.map((q) => `| ${q.m + 1}. ${MEMOS[q.m].name} | ${q.C != null ? s1(q.C) : '안 잼'} | ${q.R != null ? s1(q.R) : '안 잼'} |`), '',
+    '## 있었던 일', ...R.flatMap((q) => [q.cn && `- 메모 ${q.m + 1} ②: ${q.cn}`, q.rn && `- 메모 ${q.m + 1} ③: ${q.rn}`].filter(Boolean)), '',
+    '## ③ 다시 적은 글', ...R.map((q) => `- 메모 ${q.m + 1}: ${q.text || '(없음)'}`), '',
+  ].join('\n');
+}
+$('save').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([md()], { type: 'text/markdown' })); a.download = '시간재기_결과_재훈.md'; a.click(); };
+$('copy').onclick = () => navigator.clipboard.writeText(md()).then(() => { $('copy').textContent = '복사했어요'; setTimeout(() => $('copy').textContent = '결과 복사', 1500); });
+$('reset').onclick = () => { if (confirm('지금까지 잰 것을 모두 지울까요?')) { rec = {}; LS?.removeItem(KEY); cur = 0; live = null; draw(); } };
+draw();
+</script>
+</body>
+</html>

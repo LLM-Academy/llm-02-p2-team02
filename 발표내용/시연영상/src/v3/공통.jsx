@@ -86,3 +86,9 @@ export const Todo = ({ n, who, name, list }) => (
     <ul style={{ margin: '14px 0 0', paddingLeft: 34 }}>{list.map((x) => <li key={x}>{x}</li>)}</ul>
   </div>
 );
+
+/** AI 정리 시간 (재훈 측정 2026-12-17, 발표내용/검증근거/시간측정_결과.md). 숫자와 문구를 바꾸지 않아요.
+ *  배포된 사이트에서 [메모 완료]를 누른 뒤 AI 답이 올 때까지만 잰 값이에요. 가운데값 3.1초 (2.6~3.5초, 가상 메모 3건) */
+const Watch = ({ c }) => <svg width="46" height="46" viewBox="0 0 46 46"><circle cx="23" cy="26" r="16" fill="none" stroke={c} strokeWidth="5" /><path d="M23 26 V16 M18 5 H28" stroke={c} strokeWidth="5" strokeLinecap="round" /></svg>;
+export const AiTime = ({ x, y, p, color = C.sw }) => <div style={{ position: 'absolute', left: x, top: y, display: 'flex', alignItems: 'center', gap: 14, background: '#fff', border: `5px solid ${color}`, color, fontSize: 46, fontWeight: 900, letterSpacing: -1.5, padding: '10px 34px 10px 24px', borderRadius: 99, whiteSpace: 'nowrap', boxShadow: '0 14px 34px rgba(70,40,130,.18)', opacity: p, transform: `scale(${0.85 + 0.15 * p})` }}><Watch c={color} />AI 정리 약 3초</div>;
+export const AiNote = ({ x, y, p, size = 24 }) => <div style={{ position: 'absolute', left: x, top: y, fontSize: size, fontWeight: 600, lineHeight: 1.4, color: C.sub, whiteSpace: 'nowrap', opacity: p }}>팀 모의 측정, 가상 메모 3건, AI 정리 시간만 잰 값이에요.<br />사람이 기록한 시간이나 현장 시간이 아니에요.</div>;

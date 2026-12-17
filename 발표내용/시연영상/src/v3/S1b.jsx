@@ -1,16 +1,17 @@
-// 1장면과 2장면 사이 · 아우리 서비스 소개 (약 10초) · 만드는 사람: 해나 (다른 사람은 고치지 않아요)
-// 해설 음성이 없는 장면이에요. 아우리가 나타나 말을 받고, 먼저 챙길 일을 알려 주고, 이름으로 끝나요.
+// 1장면과 2장면 사이 · 아우리 서비스 소개 (약 13초) · 만드는 사람: 해나 (다른 사람은 고치지 않아요)
+// 같은 글이 화면에 크게 나와서 자막은 끄고, 글자가 해설과 같은 때에 나와요. 아우리가 나타나 말을 받고, 먼저 챙길 일을 알려 주고, 이름으로 끝나요.
 // 아우리는 앱 캐릭터(ai-bot)와 같은 모양·색으로 다시 그린 그림이에요. 크게 봐도 선명해요.
 import React from 'react';
-import { AbsoluteFill, Img, OffthreadVideo, Sequence, staticFile, useCurrentFrame, interpolate, Easing } from 'remotion';
+import { AbsoluteFill, Audio, Img, OffthreadVideo, Sequence, staticFile, useCurrentFrame, interpolate, Easing } from 'remotion';
 import { C, Source, ease } from './공통.jsx';
 
-// 해설이 없어서 길이를 dur로 바로 정해요 (1배 기준 초. 화면에서는 1.5로 나눈 만큼 나와요)
-export const timing = { dur: 14.9 };
+export const timing = { lead: 5.5, gaps: [0.29], tail: 0.5, caption: false };
 
 const BRAND = '#5A31AE';
-const TALK = 34, CATCH = 92, NAME = 148; // 말풍선 / 받아서 알림 / 이름이 시작하는 프레임
-const POPS = [42, 55, 68]; // 말풍선이 나오는 때
+// 아래 시간은 해설에 맞춘 프레임이에요. 첫 문장이 48, 둘째 문장이 168에 시작해요 (화면 프레임 - 62)
+const L1 = 48, L2 = 168, say = (line, sec) => line + Math.round(sec * 20); // sec = 음성 파일 속 초 (1.5배라서 1초가 20프레임)
+const TALK = L1, CATCH = 78, CARD = say(L1, 3.45), NAME = 160; // 말하면 / 받아서 물들기 / 알림 / 이름
+const POPS = [36, 47, 58]; // 말풍선이 나오는 때
 const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' };
 const mix = (p, a, b) => a + (b - a) * p;
 /** 살짝 튀어 올랐다가 멈추는 움직임 (0→1) */
@@ -52,7 +53,7 @@ export const Auri = ({ cx, cy, size, t, look = 0, blink = 0, sx = 1, sy = 1, rot
 export const Words = ({ words, at, gap = 4, style, f: own }) => {
   const now = useCurrentFrame(), f = own ?? now;
   return <div style={{ whiteSpace: 'nowrap', ...style }}>{words.map(([w, color], k) => {
-    const p = ease(f, at + k * gap, at + k * gap + 9);
+    const s = Array.isArray(at) ? at[k] : at + k * gap, p = ease(f, s, s + 9); // at을 배열로 주면 낱말마다 때를 정해요
     return <span key={k} style={{ display: 'inline-block', color, marginRight: k < words.length - 1 ? '.26em' : 0, opacity: p, filter: p < 1 ? `blur(${(1 - p) * 10}px)` : 'none', transform: `translateY(${(1 - p) * 26}px)` }}>{w}</span>;
   })}</div>;
 };
@@ -72,23 +73,23 @@ function Main() {
   const real = useCurrentFrame(), hi = real >= RISE && real < RISE + HELLO; // 인사 화면이 나오는 동안 아래 시간은 멈춰요
   const f = real < RISE ? Math.min(real, 24) : hi ? 24 : real - RISE - HELLO + 24, t = real / 30;
   // 아우리가 있는 자리: 크게 등장 → 왼쪽에서 듣기 → 알림 속 → 이름 옆
-  const at = [0, 13, 24, 38, CATCH + 12, CATCH + 26, NAME, NAME + 15];
+  const at = [0, 13, 24, 38, CATCH + 3, CATCH + 14, CARD - 6, CARD + 4, NAME, NAME + 15]; // 물들 때 작아져서 글자를 가리지 않아요
   const key = (v) => interpolate(f, at, v, { ...clamp, easing: Easing.inOut(Easing.cubic) });
-  const back = real >= RISE, cx = hi ? mix(ease(real, RISE, RISE + 12), 960, SPOT[0]) : key([960, 960, back ? SPOT[0] : 960, 440, 440, 510, 510, 960]), cy = hi ? mix(ease(real, RISE, RISE + 12), 880, SPOT[1]) : key([1400, 900, back ? SPOT[1] : 880, 540, 540, 600, 600, 270]), size = hi ? mix(ease(real, RISE, RISE + 12), 1500, SPOT[2]) : key([1500, 1500, back ? SPOT[2] : 1500, 520, 520, 210, 210, 330]);
+  const back = real >= RISE, cx = hi ? mix(ease(real, RISE, RISE + 12), 960, SPOT[0]) : key([960, 960, back ? SPOT[0] : 960, 440, 440, 510, 510, 510, 510, 960]), cy = hi ? mix(ease(real, RISE, RISE + 12), 880, SPOT[1]) : key([1400, 900, back ? SPOT[1] : 880, 540, 540, 630, 630, 600, 600, 270]), size = hi ? mix(ease(real, RISE, RISE + 12), 1500, SPOT[2]) : key([1500, 1500, back ? SPOT[2] : 1500, 520, 520, 340, 340, 210, 210, 330]);
   // 말풍선이 나올 때마다, 또 말을 받을 때 통통 튀어요
   const hit = (a, n, k) => (f >= a && f < a + n ? Math.sin(((f - a) / n) * Math.PI) * k : 0);
-  const bounce = POPS.reduce((s, a) => s + hit(a, 10, 0.06), 0) + hit(CATCH + 6, 12, 0.18) + hit(NAME + 13, 10, 0.07) - hit(11, 9, 0.05);
-  const blink = hit(17, 6, 1) + hit(80, 6, 1) + hit(132, 6, 1) + hit(NAME + 32, 6, 1);
+  const bounce = POPS.reduce((s, a) => s + hit(a, 10, 0.06), 0) + hit(CATCH + 6, 12, 0.18) + hit(NAME + 13, 10, 0.07) + hit(say(L2, 6), 14, 0.1) - hit(11, 9, 0.05);
+  const blink = hit(17, 6, 1) + hit(70, 6, 1) + hit(140, 6, 1) + hit(NAME + 32, 6, 1);
   const look = interpolate(f, [24, 38, CATCH + 14, CATCH + 24, NAME, NAME + 12], [0, 1, 1, 0.5, 0.5, 0], clamp);
   // 보라색이 아우리에게서 퍼졌다가, 이름이 나올 때 걷혀요
   const flood = interpolate(f, [CATCH + 10, CATCH + 25], [0, 1], { ...clamp, easing: Easing.inOut(Easing.cubic) });
   const clear = ease(f, NAME - 2, NAME + 10);
-  const card = pop(f, CATCH + 18, 14), out = 1 - ease(f, NAME - 6, NAME + 2), talkOut = 1 - ease(f, CATCH, CATCH + 8);
+  const card = pop(f, CARD, 14), out = 1 - ease(f, NAME - 6, NAME + 2), talkOut = 1 - ease(f, CATCH + 2, CATCH + 10);
   return (
     <>
       {/* 말하면 */}
       <div style={{ position: 'absolute', left: 800, top: 168, opacity: talkOut }}>
-        <Words f={f} at={TALK} words={[['생활지원사가', C.cg], ['말하면', C.ink]]} style={{ fontSize: 78, fontWeight: 900, letterSpacing: -4 }} />
+        <Words f={f} at={[TALK, say(L1, 1.05)]} words={[['생활지원사가', C.cg], ['말하면', C.ink]]} style={{ fontSize: 78, fontWeight: 900, letterSpacing: -4 }} />
       </div>
 
       {/* 화면이 보라색으로 물들어요 */}
@@ -96,7 +97,7 @@ function Main() {
 
       {/* 먼저 챙길 일을 알려 줘요 */}
       {out > 0 && f >= CATCH + 14 && <div style={{ opacity: out }}>
-        <Words f={f} at={CATCH + 16} words={[['전담복지사에게', '#FFE9A8'], ['먼저 챙길 일을', '#fff'], ['알려 줘요', '#fff']]} style={{ position: 'absolute', left: 0, right: 0, top: 230, textAlign: 'center', fontSize: 88, fontWeight: 900, letterSpacing: -4 }} />
+        <Words f={f} at={[say(L1, 2.14), say(L1, 3.6), say(L1, 4.5)]} words={[['전담복지사에게', '#FFE9A8'], ['먼저 챙길 일을', '#fff'], ['알려 줘요', '#fff']]} style={{ position: 'absolute', left: 0, right: 0, top: 230, textAlign: 'center', fontSize: 88, fontWeight: 900, letterSpacing: -4 }} />
         <div style={{ position: 'absolute', left: 340, top: 450, width: 1240, height: 300, borderRadius: 64, background: 'rgba(255,255,255,.96)', boxShadow: '0 30px 80px rgba(50,20,110,.35)', opacity: Math.min(1, card * 1.4), transform: `scale(${0.82 + 0.18 * card})` }}>
           <div style={{ position: 'absolute', left: 46, top: 26, width: 248, height: 248, borderRadius: 58, background: 'linear-gradient(150deg, #8F72F7, #6238C6)' }} />
           <div style={{ position: 'absolute', left: 346, top: 62, whiteSpace: 'nowrap' }}>
@@ -108,15 +109,15 @@ function Main() {
 
       {[0, 1, 2].map((k) => <Bubble key={k} f={f} k={k} to={{ x: 440, y: 600 }} />)}
 
-      {!(real >= RISE + 12 && real < RISE + HELLO - 4) && <Auri cx={cx} cy={cy + Math.sin(t * 3) * size * 0.012} size={size} t={t * 1.5} look={look} blink={Math.min(1, blink)} sx={1 + bounce} sy={1 - bounce} rot={Math.sin(t * 2.2) * 3} shadow={f > CATCH + 16 && f < NAME ? 0.5 : 1} />}
+      {!(real >= RISE + 12 && real < RISE + HELLO - 4) && <Auri cx={cx} cy={cy + Math.sin(t * 3) * size * 0.012} size={size} t={t * 1.5} look={look} blink={Math.min(1, blink)} sx={1 + bounce} sy={1 - bounce} rot={Math.sin(t * 2.2) * 3} shadow={f > CARD && f < NAME ? 0.5 : 1} />}
 
       {/* 이름 */}
       {f >= NAME && <>
-        <Words f={f} at={NAME + 8} words={[['생활지원사는', C.cg], ['말하고,', C.ink], ['전담사회복지사는', C.sw], ['판단하는', C.ink]]} style={{ position: 'absolute', left: 0, right: 0, top: 490, textAlign: 'center', fontSize: 78, fontWeight: 900, letterSpacing: -3.5 }} />
-        <Words f={f} at={NAME + 24} words={[['돌봄 AI 서비스,', C.ink], ['아우리입니다', BRAND]]} style={{ position: 'absolute', left: 0, right: 0, top: 625, textAlign: 'center', fontSize: 132, fontWeight: 900, letterSpacing: -7 }} />
+        <Words f={f} at={[L2, say(L2, 1), say(L2, 2.03), say(L2, 3.2)]} words={[['생활지원사는', C.cg], ['말하고,', C.ink], ['전담사회복지사는', C.sw], ['판단하는', C.ink]]} style={{ position: 'absolute', left: 0, right: 0, top: 490, textAlign: 'center', fontSize: 78, fontWeight: 900, letterSpacing: -3.5 }} />
+        <Words f={f} at={[say(L2, 4.24), say(L2, 6)]} words={[['돌봄 AI 서비스,', C.ink], ['아우리입니다', BRAND]]} style={{ position: 'absolute', left: 0, right: 0, top: 625, textAlign: 'center', fontSize: 132, fontWeight: 900, letterSpacing: -7 }} />
       </>}
 
-      {f >= TALK && f < NAME && <Source label="참고" color={flood > 0.8 ? '#EDE6FF' : C.sub}>말풍선과 알림 글은 이해를 돕는 예시예요 (가상 데이터)</Source>}
+      {f >= POPS[0] && f < NAME && <Source label="참고" color={flood > 0.8 ? '#EDE6FF' : C.sub}>말풍선과 알림 글은 이해를 돕는 예시예요 (가상 데이터)</Source>}
     </>
   );
 }
@@ -141,6 +142,8 @@ export default function S1b() {
     <>
       <AbsoluteFill style={{ background: 'radial-gradient(circle at 50% 46%, #fff 40%, #F4EEFD 100%)' }} />
       <Sequence from={RISE} durationInFrames={HELLO} layout="none"><Hello /></Sequence>
+      {/* 효과음: 올라올 때 뽀용 → 휴대폰 속으로 쏙 → 인사할 때 딩동. 해설(3.7초)이 나오기 전에 끝나요. 직접 만든 소리예요 */}
+      <Audio src={staticFile('s1b/sfx.wav')} />
       <Main />
     </>
   );
