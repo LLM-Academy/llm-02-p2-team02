@@ -1,6 +1,6 @@
 # 권혜림 — 화면 디자인과 화면 개발
 
-**아우리**는 생활지원사의 기록을 전담복지사의 할 일로 이어 주는 AI 웹 서비스예요. 두 화면을 디자인하고 만들었어요. 마지막 디자인(12월 16일)까지 `main`에 들어갔어요.
+**아우리**는 생활지원사의 기록을 전담복지사의 할 일로 이어 주는 AI 웹 서비스예요. 두 화면을 디자인하고 만들었어요. 12월 17일 아우리 알림까지 `main`에 들어갔어요.
 
 - **최종 코드와 실행 방법**: [`main` 브랜치](https://github.com/LLM-Academy/llm-02-p2-team02/blob/main/README.md)
 - **배포 주소**: https://auri-team02.vercel.app (가상 데이터 · 로그인 필요)
@@ -22,7 +22,8 @@
 | 전담복지사: 오늘의 목록, 긴급 상황, 확인 요청 (정채은과 함께) | [SocialWorkerApp.tsx](app/social-worker/SocialWorkerApp.tsx) |
 | 연계 추천과 연계 진행 중 (정채은과 함께) | [LinkPrograms.tsx](app/social-worker/LinkPrograms.tsx) · [LinkBoard.tsx](app/social-worker/LinkBoard.tsx) |
 | 긴급 직접 등록, 제13호 창 | [EmergencyRegister.tsx](app/social-worker/EmergencyRegister.tsx) · [Form13Drawer.tsx](app/social-worker/Form13Drawer.tsx) |
-| 아우리 캐릭터 | [Auri.tsx](app/social-worker/Auri.tsx) |
+| 아우리 캐릭터와 알림 (긴급이면 빨갛게 뛰고, 새 보고는 종과 같이 움직여요) | [Auri.tsx](app/social-worker/Auri.tsx) |
+| 전담복지사 보고 창 | [ReportBox.tsx](app/social-worker/ReportBox.tsx) |
 | 색, 글자, 유리 느낌 디자인 | [globals.css](app/globals.css) · [screens.css](app/screens.css) |
 | 어르신 얼굴 그림과 아이콘 | [public](public) |
 
@@ -50,3 +51,4 @@
 | [3번](https://github.com/LLM-Academy/llm-02-p2-team02/pull/3) | Next.js 첫 뼈대 |
 | [11번](https://github.com/LLM-Academy/llm-02-p2-team02/pull/11) | 정채은의 12월 15일 전담복지사 화면 합치기 |
 | [12번](https://github.com/LLM-Academy/llm-02-p2-team02/pull/12) | 아우리 새 화면. 같은 화면을 이재훈이 [14번](https://github.com/LLM-Academy/llm-02-p2-team02/pull/14)에 담아 `main`에 합쳤어요 |
+| [25번](https://github.com/LLM-Academy/llm-02-p2-team02/pull/25) | 아우리 알림, 전담복지사 보고 창, 생활지원사 인사 화면 (12월 17일) |
