@@ -474,6 +474,7 @@ export function mockSaveRecord(input: SaveRecordInput) {
 }
 export function mockSetEmergency(id: string, status: EmergencyStatus | null) {
   const db = loadDB(); const em = db.emergencies.find((x) => x.id === id); if (!em) return db;
+  const prev = em.status;
   em.status = status; em.isNew = false; em.decidedAt = status ? nowHM() : "";
   if (!status) em.checked = false;
   const elder = db.elders.find((x) => x.id === em.elderId)!;
@@ -488,10 +489,22 @@ export function mockSetEmergency(id: string, status: EmergencyStatus | null) {
     if (em.form13 && status !== "오분류") db.log.push(L(nowHM(), "02", `${nameOf(em.elderId)} · 제13호 초안을 만들었어요 · 확인과 제출은 사람이 해요`, { elderId: em.elderId }));
   }
   db.news = db.news.filter((n) => n.fromEm !== em.id);
-  if (status === "입원·사고 처리함") {
-    elder.svc = "처리 중(입원)"; elder.svcNote = `${DEMO_TODAY.md} ${em.decidedAt} 처리`;
-    db.news.unshift({ id: `nw-${em.id}`, elderId: elder.id, kind: "확인만", text: `${em.type} · 입원·사고 처리함 → 서비스 중지 여부는 입원 기간을 보고 정해요`, date: DEMO_TODAY.md, fromEm: em.id });
-  } else if (elder.svc === "처리 중(입원)") { elder.svc = undefined; elder.svcNote = undefined; }
+  const others = db.emergencies.filter((x) => x.id !== em.id && x.elderId === elder.id), inHospital = others.find((x) => x.status === "입원·사고 처리함");
+  const tell = (x: Emergency, text: string) => db.news.unshift({ id: `nw-${x.id}`, elderId: elder.id, kind: "확인만", text: `${x.type} · ${text}`, date: DEMO_TODAY.md, fromEm: x.id });
+  const hospital = (x: Emergency) => { elder.svc = "처리 중(입원)"; elder.svcNote = `${DEMO_TODAY.md} ${x.decidedAt} 처리`; tell(x, "입원·사고 처리함 → 서비스 중지 여부는 입원 기간을 보고 정해요"); };
+  // [서비스 중지]를 되돌리거나 바꾸면 이 긴급으로 멈춘 분만 돌아가요 (원래 중지였던 분은 그대로 · lib/server/emergency.ts 와 같은 규칙)
+  if (prev === "서비스 중지" && status !== "서비스 중지" && /긴급 처리/.test(elder.svcNote ?? "") && !others.some((x) => x.status === "서비스 중지")) {
+    elder.svc = undefined; elder.svcNote = undefined;
+    if (inHospital && status !== "입원·사고 처리함") hospital(inHospital);
+  }
+  const was = svcOf(elder);
+  if (status === "서비스 중지") {
+    if (was === "서비스중" || was === "처리 중(입원)") {
+      elder.svc = "서비스 중지"; elder.svcNote = was === "서비스중" ? "긴급 처리" : "입원(긴급 처리)";
+      db.news = db.news.filter((n) => n.elderId !== elder.id); tell(em, "서비스 중지");
+    }
+  } else if (status === "입원·사고 처리함") hospital(em);
+  else if (was === "처리 중(입원)" && !inHospital) { elder.svc = undefined; elder.svcNote = undefined; }
   saveDB(db); return db;
 }
 export function mockSaveForm13(id: string, form: Form13, checked: boolean) {
