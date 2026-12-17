@@ -4,7 +4,7 @@
 // - /caregiver 를 열 때마다 한 번 나와요. [건너뛰기]나 [시작하기]를 누르면 메인 화면이 보여요.
 // - "움직임 줄이기"를 켠 기기에서는 다 써진 모습이 바로 나와요.
 // - 글씨 획은 greetingScript.ts, 꾸밈과 시간은 greeting.css 에 있어요.
-import { useState, type CSSProperties } from "react";
+import { useLayoutEffect, useState, type CSSProperties } from "react";
 import { writeLine } from "./greetingScript";
 import "./greeting.css";
 
@@ -17,6 +17,8 @@ const sec = (v: number) => `${v.toFixed(2)}s`;
 
 export default function Greeting() {
   const [open, setOpen] = useState(true);
+  // 다른 화면으로 나가도 이 화면의 상태가 남아 있어서, 나갈 때 다시 켜 둬요. 그래야 돌아왔을 때 인사가 또 나와요 (혜림 12/16)
+  useLayoutEffect(() => () => setOpen(true), []);
   if (!open) return null;
   const done = () => setOpen(false);
   return (
