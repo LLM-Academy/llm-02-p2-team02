@@ -8,7 +8,7 @@ import { C, Source, ease, useLine } from './공통.jsx';
 export const timing = { lead: 0.3, gaps: [0.3, 0.3, 0.3], tail: 1.5 };
 
 // 캐릭터 그림 둘레가 하얘서, 그림 뒤는 하얗게 둬요
-const Back = ({ x, color }) => <AbsoluteFill style={{ background: `radial-gradient(circle at ${x}% 52%, #fff 38%, ${color} 92%)` }} />;
+const Back = ({ x }) => <AbsoluteFill style={{ background: `radial-gradient(circle at ${x}% 50%, #fff 38%, #EBE1FC 100%)` }} />; // 서비스 소개와 같은 연보라
 const Pic = ({ src, cx, h, p = 1 }) => <Img src={staticFile(`${src}.png`)} style={{ position: 'absolute', left: cx, top: 892 - h, height: h, opacity: p, transform: `translateX(-50%) translateY(${(1 - p) * 24}px)` }} />;
 const up = (p, y = 24) => ({ opacity: p, transform: `translateY(${(1 - p) * y}px)` });
 
@@ -118,7 +118,7 @@ const Handover = ({ t, d }) => {
   const h = ease(t, 0, 8), k = ease(t, d * 0.1, d * 0.1 + 10);
   return (
     <>
-      <AbsoluteFill style={{ background: 'linear-gradient(180deg,#fff,#FFF1E8)' }} />
+      <AbsoluteFill style={{ background: 'radial-gradient(circle at 50% 46%, #fff 40%, #EBE1FC 100%)' }} />
       <div style={{ position: 'absolute', left: 0, right: 0, top: 56, textAlign: 'center', fontSize: 92, fontWeight: 900, letterSpacing: -5, ...up(h) }}>담당자가 바뀌어도, <span style={{ color: C.cg }}>기록은 이어져요</span></div>
       <div style={{ position: 'absolute', left: 85, top: 220, display: 'flex', gap: 50 }}>
         <Card src="handover_cg" name="생활지원사" color={C.cg} p={ease(t, 2, 12)} pos="30% 50%" />

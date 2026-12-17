@@ -8,7 +8,7 @@ import { C, Source, ease, useLine } from './공통.jsx';
 export const timing = { lead: 0.3, gaps: [0.2], tail: 1.8 };
 
 // 캐릭터 그림 둘레가 하얘서, 그림 뒤는 하얗게 둬요
-const Back = ({ x, color }) => <AbsoluteFill style={{ background: `radial-gradient(circle at ${x}% 52%, #fff 38%, ${color} 92%)` }} />;
+const Back = ({ x }) => <AbsoluteFill style={{ background: `radial-gradient(circle at ${x}% 50%, #fff 38%, #EBE1FC 100%)` }} />; // 서비스 소개와 같은 연보라
 const Pic = ({ src, cx, h, dx = 0 }) => <Img src={staticFile(`char/${src}.png`)} style={{ position: 'absolute', left: cx, top: 892 - h, height: h, transform: `translateX(-50%) translateX(${dx}px)` }} />;
 
 /* ---------- 1. 오늘 다녀왔어요 ---------- */

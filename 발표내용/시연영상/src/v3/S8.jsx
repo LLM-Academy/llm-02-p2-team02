@@ -19,7 +19,7 @@ export default function S8({ lines }) {
   const a = ease(t, 0, 8), b = ease(t, d * 0.45, d * 0.45 + 8), c = ease(f, l.to - 6, l.to + 4), e = ease(f, l.to + 4, l.to + 14);
   return (
     <>
-      <AbsoluteFill style={{ background: 'radial-gradient(ellipse at 50% 62%, #fff 46%, #FFE9D6 100%)' }} />
+      <AbsoluteFill style={{ background: 'radial-gradient(ellipse at 50% 58%, #fff 44%, #EBE1FC 100%)' }} />
       <div style={{ position: 'absolute', top: 70, left: 0, right: 0, display: 'flex', justifyContent: 'center', gap: 44, fontSize: 138, fontWeight: 900, letterSpacing: -7, lineHeight: 1.2, whiteSpace: 'nowrap' }}>
         <div style={up(a)}>기록은 <span style={{ color: C.cg }}>가볍게</span>,</div>
         <div style={up(b)}>돌봄은 <span style={{ color: C.sw }}>깊게</span>.</div>
