@@ -845,8 +845,6 @@ table.f td:first-child .ai{margin:4px 0 0;display:inline-block}
 .badge.reg-b { background: #EEF0F4; color: var(--ink); font-size: 10.5px; flex-shrink: 0; }
 .up-btn { border: 1px solid #F2B8C0; background: #fff; color: var(--attn-600); border-radius: 8px; font-size: 12px; font-weight: 800; padding: 2px 9px; cursor: pointer; white-space: nowrap; }
 .up-btn:hover { background: var(--attn-50); }
-.sw-report { background: #FFF8F9; border: 1px solid #F6D3D9; border-radius: 12px; padding: 10px 12px; }
-.sw-report h4 { color: var(--attn-600); }
 .swr { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 .swr .tx { flex: 1 1 auto; min-width: 0; }
 .swr-note { font-size: 12px; }
@@ -2224,3 +2222,49 @@ body:has(.dash) :is(.btn.pri, .chip.on, .hok, .pause-btn.pause-go, .acts3 button
 /* 기록의 "지난 모니터링 뒤" 칸: 위아래를 40% 줄여요 (혜림 12/16) */
 .dash .cr.embed .cr-2 .cr-2m > section.cr-tl { padding-block: 11px !important; }
 .dash .cr.embed .cr-2 .cr-2m > section.cr-tl h4 { margin-bottom: 0; }
+/* 전담복지사 보고 (혜림 12/17): 왼쪽 아래 아우리가 알려요. 새 보고 = 원래 색으로 종과 같이 살랑살랑 → 누르면 가운데 보고 창 / 긴급 = 빨간색으로 종과 같이 뛰기 → 누르면 긴급 상황 */
+.sb-live, .sb-rest { transition: opacity .45s ease, filter .6s ease; }
+/* 알릴 때는 멈춘 그림 대신 움직이는 아우리가 나와서 종과 같이 통통 뛰어요 */
+.side-bot.ring .sb-live { display: block; opacity: 1; transform-origin: 50% 90%; }
+.side-bot.urgent .sb-live { filter: url(#sbRed) drop-shadow(0 0 4px rgba(255, 255, 255, .9)) drop-shadow(0 0 9px rgba(226, 40, 66, .55)); }
+.side-bot.ring:not(.run) :is(.sb-live, .sb-rest) { transition-delay: 0s; }
+.side-bot.ring:not(.run) .sb-live { animation: sb-sway 3.2s ease-in-out infinite; }
+.side-bot.ring:not(.run) .sb-bell { animation: sb-sway-bell 3.2s ease-in-out infinite; }
+.side-bot.urgent:not(.run) .sb-live { animation: sb-hop 2.2s ease-in-out infinite; }
+.side-bot.urgent:not(.run) .sb-bell { animation: sb-hop-bell 2.2s ease-in-out infinite; }
+@keyframes sb-sway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg) translateY(-3px); } }
+@keyframes sb-sway-bell { 0%, 100% { transform: translateX(-5px); } 50% { transform: translate(5px, -3px); } }
+@keyframes sb-hop { 0%, 46%, 100% { transform: none; } 5%, 20%, 35% { transform: scale(1.06, .93); } 12% { transform: translateY(-11px) scale(.97, 1.05) rotate(-5deg); } 27% { transform: translateY(-11px) scale(.97, 1.05) rotate(5deg); } 40% { transform: translateY(-4px); } }
+@keyframes sb-hop-bell { 0%, 46%, 100% { transform: none; } 5%, 20%, 35% { transform: translateY(7px); } 12% { transform: translate(-8px, -14px); } 27% { transform: translate(8px, -14px); } 40% { transform: translateY(-4px); } }
+.side-bot.ring .sb-rest { opacity: 0; }
+.sb-hit { position: absolute; z-index: 3; inset: 4px 0 18px; border: 0; border-radius: 50%; background: none; cursor: pointer; pointer-events: auto; }
+.sb-hit:focus-visible { outline: 3px solid var(--brand-600); outline-offset: 2px; }
+.sb-hit:hover ~ :is(.sb-rest, .sb-live) { transform: scale(1.04); }
+.sb-bell { position: absolute; z-index: 2; left: 50%; bottom: calc(100% - 24px); width: 46px; margin-left: -29px; filter: drop-shadow(0 4px 6px rgba(160, 70, 10, .35)); transition: opacity .3s ease; }
+.sb-bell svg { display: block; width: 100%; transform-origin: 50% 12%; animation: sb-ring 2.2s ease-in-out infinite; }
+.sb-bell b { position: absolute; top: -5px; left: 31px; min-width: 22px; padding: 0 6px; box-sizing: border-box; border: 2px solid #fff; border-radius: 999px; background: var(--brand-600); color: #fff; font-size: 13px; font-weight: 800; line-height: 20px; text-align: center; }
+.side-bot.urgent .sb-bell b { background: #D62F45; }
+.side-bot.run .sb-bell { opacity: 0; } /* 일하는 중에는 "아우르는 중.." 말풍선 자리 */
+@keyframes sb-ring { 0%, 46%, 100% { transform: rotate(0); } 6%, 22%, 38% { transform: rotate(17deg); } 14%, 30% { transform: rotate(-17deg); } }
+.rep-alt { display: none; min-height: 40px; margin-bottom: 8px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--ink); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.rep-alt.new { border-color: var(--brand-100); background: var(--brand-50); color: var(--brand-700); }
+.rep-alt.urgent { border-color: #F2B8C0; background: #FFF0F2; color: var(--attn-600); }
+@media (max-width: 1100px), (max-height: 759px) { .rep-alt { display: block; width: 100%; } } /* 창이 낮아 아우리가 숨는 화면 */
+.modal-bg.rep-bg { align-items: center; justify-content: center; padding: 24px; box-sizing: border-box; background: rgb(18 10 40 / 58%); animation: dim-in .25s ease-out; }
+.modal.rep-box { width: min(760px, 100%); height: auto; max-height: min(780px, 100%); overflow: hidden; border-radius: 28px; outline: 0; animation: rep-pop .32s cubic-bezier(.2, .9, .3, 1.15); }
+@keyframes rep-pop { from { opacity: 0; transform: translateY(16px) scale(.96); } }
+.rep-box > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 22px 24px 16px 28px; border-bottom: 1px solid var(--line); background: linear-gradient(160deg, #F3EEFF, #fff 75%); }
+.rep-box h2 { margin: 0; font-size: 23px; } .rep-box h2 b { color: var(--brand-600); }
+.rep-box header p { margin: 4px 0 0; color: var(--sub); font-size: 14.5px; }
+.rep-x { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 50%; background: #fff; color: var(--ink); font-size: 18px; font-weight: 700; cursor: pointer; } .rep-x:hover { background: #F6F4FA; }
+.rep-box > ul { display: flex; flex: 1 1 auto; flex-direction: column; gap: 12px; min-height: 0; margin: 0; padding: 18px 24px 24px; overflow-y: auto; list-style: none; }
+.rep-box li { flex: none; padding: 14px 16px; border: 1px solid var(--line); border-radius: 20px; background: #fff; }
+.rep-box li.new { border-color: #CDBDF8; background: #FBF9FF; }
+.rep-box li > div { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.rep-box li img { border-radius: 50%; background: #FCE9D8; }
+.rep-box li p { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin: 0; font-size: 15px; } .rep-box li p > span { flex: 1 0 100%; font-size: 15.5px; }
+.rep-who { padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: 18px; font-weight: 800; cursor: pointer; } .rep-who:hover { color: var(--brand-700); text-decoration: underline; text-underline-offset: 3px; }
+.rep-box li i { padding: 1px 9px; border-radius: 999px; background: var(--brand-600); color: #fff; font-size: 12.5px; font-style: normal; font-weight: 700; }
+.rep-box blockquote { margin: 10px 0 0; color: var(--sub); font-size: 15px; line-height: 1.55; }
+.rep-box .rep-more { padding: 0; border: 0; text-align: center; }
+@media (prefers-reduced-motion: reduce) { .side-bot.ring:not(.run) :is(.sb-live, .sb-bell), .sb-bell svg, .modal-bg.rep-bg, .modal.rep-box { animation: none; } }

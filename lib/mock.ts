@@ -385,12 +385,14 @@ export function draftForm13(em: Emergency, elder: Elder): Form13 {
 }
 
 /* ---------- 브라우저 저장소 ---------- */
-const KEY = "ax-demo-v14"; // v14: 오늘의 목록 15명 (12/16) · v13: 혜림·채은 합침 (12/15) · v11: 이유 문구 "최근 4주 중 n주" · v10: 임시 태그 10명 · v7: B 요구사항 버전 2 (실시간 목록·연계 카드)
+const KEY = "ax-demo-v15"; // v15: 전담복지사 보고 예시 (12/17) · v14: 오늘의 목록 15명 (12/16) · v13: 혜림·채은 합침 (12/15) · v11: 이유 문구 "최근 4주 중 n주" · v10: 임시 태그 10명 · v7: B 요구사항 버전 2 (실시간 목록·연계 카드)
 // 오늘 아침부터 지금까지 비서들이 한 일 (예시). 숫자는 가상 데이터에서 센 값이에요
 let logSeq = 0;
 const L = (at: string, who: AgentLog["who"], text: string, more: Partial<AgentLog> = {}): AgentLog => ({ id: `lg-${Date.now()}-${logSeq++}`, at, who, text, ...more });
 export function seedDashboard(): Dashboard {
   const elders = seedElders(), md = DEMO_TODAY.md, live = elders.filter((e) => svcOf(e) === "서비스중");
+  // 전담복지사 보고 예시 (12/17): 실제 연결에서는 DB "체크할점"에서 와요. 여기서는 세 분의 가장 최근 나빠진 기록으로 같은 모양을 만들어요
+  for (const id of ["E-232", "E-169", "E-009"]) { const e = elders.find((x) => x.id === id), m = e && itemMarks(e).filter((x) => x.dir === "나빠짐" && /복약|거동/.test(x.item)).at(-1); if (e && m) e.reports = [{ date: m.r.date, text: `${m.item} 상태를 전담복지사에게 알리기` }]; }
   const today = buildToday(elders, (r) => lt(r.date, md));
   const db: Dashboard = { builtAt: `${md} 08:00`, elders, emergencies: seedEmergencies(elders), today, feedback: {}, requests: {}, news: seedNews(), noContact: seedNoContact(), answers: {}, log: [
     L("08:00", "02", `어르신 ${live.length}명의 기록 ${DEMO.meta.records.toLocaleString()}건을 읽고, 한 분 한 분 평소와 비교했어요`),
