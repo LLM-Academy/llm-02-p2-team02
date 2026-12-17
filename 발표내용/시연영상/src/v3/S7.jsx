@@ -115,7 +115,7 @@ const Card = ({ src, name, color, p, pos }) => (
   </div>
 );
 const Handover = ({ t, d }) => {
-  const h = ease(t, 0, 8), k = ease(t, d * 0.36, d * 0.36 + 10);
+  const h = ease(t, 0, 8), k = ease(t, d * 0.1, d * 0.1 + 10);
   return (
     <>
       <AbsoluteFill style={{ background: 'linear-gradient(180deg,#fff,#FFF1E8)' }} />
