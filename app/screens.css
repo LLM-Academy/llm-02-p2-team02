@@ -234,7 +234,7 @@ table.f td:first-child .ai{margin:4px 0 0;display:inline-block}
 .recs .memo b{font-size:12px;color:var(--sub);display:block}
 .cause{display:flex;gap:10px;align-items:flex-start;background:var(--ok-50);border-radius:var(--r-md);padding:10px 12px;font-size:14px}
 .cause b{display:block}
-.req{border:1px solid var(--brand-100);background:#F8FAFF;border-radius:var(--r-md);padding:12px;display:flex;flex-direction:column;gap:8px}
+.req:not(.badge){border:1px solid var(--brand-100);background:#F8FAFF;border-radius:var(--r-md);padding:12px;display:flex;flex-direction:column;gap:8px}
 .known{margin:0;padding-left:18px;font-size:13.5px}
 /* 연계 추천 */
 .f7{width:100%;border-collapse:separate;border-spacing:0;font-size:14px;border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden}
